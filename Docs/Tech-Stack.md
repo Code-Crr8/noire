@@ -16,28 +16,31 @@ This document outlines the technology choices for the e-commerce application.
 
 ## Database
 
-*   **Provider**: PostgreSQL or MongoDB (To be decided)
-    *   **Why?**: This will be managed directly by Payload CMS. Payload will handle all database interactions for content, users, and orders, providing a unified data layer. We will use its powerful local API for all data operations.
+*   **Provider**: PostgreSQL (hosted on Supabase)
+    *   **Why?**: We are using PostgreSQL for its robustness and reliability as a relational database. Hosting it on Supabase provides us with a fully managed, scalable database infrastructure, backups, and easy setup, allowing us to focus on application development. Payload CMS has first-class support for PostgreSQL.
 
 ## Styling
 
-*   **UI Components**: Shadcn/UI (Recommended)
-*   **CSS Framework**: Tailwind CSS (Recommended)
+*   **UI Components**: Shadcn/UI 
+*   **CSS Framework**: Tailwind CSS 
     *   **Why?**: Tailwind is a utility-first CSS framework that allows for rapid UI development. Shadcn/UI provides beautifully designed, accessible, and unstyled components that we can copy/paste into our app and customize with Tailwind.
 
 ## Authentication
 
-*   **Provider**: Payload's built-in Auth + NextAuth.js (Recommended)
+*   **Provider**: Payload's built-in Auth + NextAuth.js 
     *   **Why?**: Payload has a robust, built-in authentication system for both admin users and API access (for customers). We can use NextAuth.js on the frontend to manage customer sessions seamlessly with the Payload backend.
 
 ## Payments
 
-*   **Provider**: Stripe (Recommended)
+*   **Provider**: Stripe 
     *   **Why?**: Stripe has excellent developer APIs, comprehensive documentation, and is a trusted standard for online payments. It integrates well with a custom backend like Payload.
+
+## Media Storage
+
+*   **Provider**: Backblaze B2 
+    *   **Why?**: Backblaze B2 provides highly cost-effective, S3-compatible cloud storage. We can use the official `@payloadcms/plugin-cloud-storage` plugin to seamlessly upload all media from our CMS directly to a B2 bucket, keeping our server stateless and scalable.
 
 ## Deployment
 
-*   **Frontend Hosting (Next.js)**: Vercel (Recommended)
-*   **Backend Hosting (Payload CMS)**: Railway, Render, or a VPS like DigitalOcean (Recommended)
-    *   **Why?**: We will need two separate hosting environments. Vercel is the best-in-class platform for deploying a Next.js frontend. The Payload backend is a standard Node.js application and can be deployed on any service that supports it.
-
+*   **Hosting**: Vercel 
+    *   **Why?**: By integrating Payload CMS directly within our Next.js application, we can deploy the entire full-stack project—frontend, backend API, and CMS admin panel—as a single, unified application to Vercel. This simplifies our deployment process, reduces infrastructure management overhead, and leverages Vercel's global CDN and serverless architecture for excellent performance.

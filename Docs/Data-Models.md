@@ -40,12 +40,14 @@ The core collection for our store's inventory.
 *   **`name`**: `text` (required)
 *   **`slug`**: `text` (required, unique, auto-generated from `name`)
 *   **`description`**: `richText` - A full-featured editor for product details.
-*   **`price`**: `number` (required) - Stored in cents to avoid floating-point issues.
 *   **`images`**: `relationship` (has-many, to `Media`) - A gallery of product images.
 *   **`category`**: `relationship` (has-one, to `Categories`)
-*   **`sku`**: `text` (unique) - Stock Keeping Unit.
-*   **`inventory`**: `number` - Number of items in stock.
 *   **`isFeatured`**: `checkbox` - A flag to mark products for the homepage.
+*   **`options`**: `array` (This field allows for variants like size, color, or weight. If a product has only one version, create a single option.)
+    *   **`name`**: `text` (required, e.g., "Standard", "Large", "500g")
+    *   **`price`**: `number` (required, in cents)
+    *   **`sku`**: `text` (unique)
+    *   **`inventory`**: `number`
 
 ---
 

@@ -8,7 +8,8 @@ This document is the central hub for all visual designs, from low-fidelity wiref
 
 ## Design Link
 
-**Master Figma File:** `[Link to your shared Figma project]`
+**Master Figma File:** 
+`https://www.figma.com/design/Fwk8CRBHP2SBOFwvLed1wN/EcommerceTemplateCMS?node-id=0-1&p=f&t=B8qgjl7iWCsRhudK-0`
 
 ---
 
@@ -19,22 +20,24 @@ Below are the key pages identified in our `Features-MVP.md`. We should create wi
 ### 1. Homepage
 *   **Purpose:** To welcome users, showcase featured products, and guide them to key categories.
 *   **Wireframe:**
-    *   *(Embed image or link to Figma frame here)*
-
+      ![alt text](image-1.png)
+<style>
+  img[alt="Homepage"] { border: 1px solid black; }
+</style>
 ### 2. Product Listing Page (PLP) / Category Page
 *   **Purpose:** To display a grid of products, with options for basic filtering and sorting.
 *   **Wireframe:**
-    *   *(Embed image or link to Figma frame here)*
+![alt text](image.png)
 
 ### 3. Product Detail Page (PDP)
 *   **Purpose:** To provide all necessary information about a single product and allow the user to add it to their cart, including selecting variants.
 *   **Wireframe:**
-    *   *(Embed image or link to Figma frame here)*
+ ![alt text](image-2.png)
 
 ### 4. Shopping Cart
 *   **Purpose:** To allow users to review their selected items, adjust quantities, and proceed to checkout.
 *   **Wireframe:**
-    *   *(Embed image or link to Figma frame here)*
+    ![alt text](image-3.png)
 
 ### 5. Checkout Flow
 *   **Purpose:** A multi-step process for collecting shipping information, billing information, and payment details.

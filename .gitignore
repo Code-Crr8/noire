@@ -1,0 +1,131 @@
+
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+# optional stuff you might want to ignore
+.vscode/
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.log
+
+
+
+# Upload directories
+# Depending on your configuration, this might be different
+uploads/
+
+
+
+# Environment files - already included above, but good to reiterate
+# .env
+
+gitignore
+.idx/
+dev.nix
+# ===================================================================
+#      .gitignore for a Next.js (Frontend) + Payload (Backend) Project
+# ===================================================================
+# Dit bestand voorkomt dat onnodige, tijdelijke of gevoelige bestanden
+# in je Git-repository terechtkomen.
+
+# --- Algemeen & Systeem ---
+# Bestanden van besturingssystemen
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# --- Logs & Tijdelijke Bestanden ---
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+*.temp
+
+# --- IDE / Editor Configuratie ---
+# Voorkomt dat persoonlijke editor-instellingen worden gedeeld.
+# Je kunt specifieke bestanden (zoals .vscode/settings.json) toevoegen
+# met een '!' regel als je team-instellingen wilt delen.
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sublime-project
+*.sublime-workspace
+
+# --- Dependency Directories ---
+# De meest belangrijke regel!
+node_modules/
+
+# --- Gevoelige Informatie (ZEER BELANGRIJK) ---
+# Negeer alle .env bestanden. Commit NOOIT je geheimen (API keys, DB wachtwoorden).
+# Maak in plaats daarvan een .env.example bestand met de benodigde variabelen.
+.env
+.env.*
+!.env.example
+!.env.template
+
+# Payload CMS specific ignores
+# Build directories
+dist/
+build/
+
+# Cache files
+.payload-cache/
+
+# --- Next.js Frontend Specifiek ---
+# Build output en cache van Next.js
+.next/
+out/
+
+# Next.js specifieke .env bestanden (worden al gedekt door .env.* hierboven, maar voor de duidelijkheid)
+.env.local
+.env.development.local
+.env.production.local
+
+# --- Payload CMS Backend Specifiek ---
+# Build output van Payload
+build/
+
+# Uploads map
+# Je wilt nooit door gebruikers geüploade media in je Git repo.
+uploads/
+media/
+
+# Database bestanden (voor lokale ontwikkeling met SQLite)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Payload Typegen (Optioneel, maar aanbevolen om te negeren)
+# Het is beter om dit type-bestand te genereren tijdens je build-stap.
+# Sommige teams kiezen ervoor om dit wél te committen voor type-veiligheid
+# tussen de front- en backend zonder een build-stap. Pas aan naar wens.
+payload-types.ts
+
+# --- Testen ---
+# Testrapporten en cache
+coverage/
+.jest-cache
+
+# --- BELANGRIJK: WAT NIET TE NEGEREN ---
+# De volgende bestanden MOETEN in je Git repository blijven om ervoor te
+# zorgen dat elke ontwikkelaar en de server exact dezelfde dependencies
+# installeert. Ze staan hier met een '#' ervoor als herinnering.
+#
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml

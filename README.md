@@ -16,4 +16,4 @@ All detailed documentation is located in the `/docs` directory.
 *   **Data Models**: The design and structure of our database schema (e.g., Users, Products, Orders).
 *   **API Design**: Specifications for our backend API endpoints.
 *   **UI/UX Wireframes**: Links to or embedded images of user interface mockups and wireframes.
-*   **Setup & Installation**: Instructions for setting up the local development environment.
+*   **Setup & Installation**: Instructions for setting up the local development environment. 

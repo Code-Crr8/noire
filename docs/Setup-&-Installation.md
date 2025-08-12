@@ -1,48 +1,57 @@
 # Setup & Installation
 
-This guide provides instructions for setting up the local development environment. Our stack is designed for a unified deployment on Vercel, but we will run the frontend and backend as separate processes locally for a better development experience.
+This guide provides instructions for setting up the local development environment for our monorepo. The stack is designed for a unified deployment on Vercel, and our local setup mirrors this by running the frontend and backend concurrently from the project root.
 
 ## Prerequisites
 
-*   Node.js (LTS version recommended)
-*   Yarn or npm
+*   Node.js (LTS version recommended, `corepack` must be enabled)
+*   [pnpm](https://pnpm.io/installation)
 *   A Supabase account for the PostgreSQL database.
 *   A Backblaze B2 account for media storage.
 
 ## Project Structure
 
-We will use a monorepo structure to manage both the frontend and backend in a single repository.
+We use a pnpm-powered monorepo to manage both the frontend and backend in a single repository. A single `pnpm-lock.yaml` file at the root manages dependencies for the entire project.
 
 ```
 /
 ├── apps/
-│   ├── backend/  (Payload CMS)
+│   ├── backend/  (Payload CMS & Next.js)
 │   └── frontend/ (Next.js)
-└── package.json
+├── .env                  <-- Single source of truth for all environment variables
+├── pnpm-workspace.yaml   <-- Defines the monorepo structure
+└── package.json          <-- Root package to manage the whole workspace
 ```
 
-## 1. Backend Setup (Payload CMS)
+## 1. Initial Setup
 
-1.  **Navigate to the backend directory:**
+These steps only need to be done once. All subsequent commands should be run from the **root** of the project.
+
+1.  **Enable Corepack:**
+    `corepack` is the modern, built-in way to manage package managers in Node.js. This ensures everyone on the team uses the exact same `pnpm` version.
     ```bash
-    cd apps/backend
+    corepack enable
     ```
 
-2.  **Install dependencies:**
+2.  **Install All Dependencies:**
+    Navigate to the project's root directory and run the install command. This will read the `pnpm-workspace.yaml` file and install dependencies for both the `backend` and `frontend` apps.
     ```bash
-    yarn install
+    pnpm install
     ```
 
-3.  **Install the cloud storage plugin:**
+3.  **Create the Environment File:**
+    From the project root, create a single `.env` file. This file will contain secrets for the backend and public variables for the frontend.
     ```bash
-    yarn add @payloadcms/plugin-cloud-storage
+    cp .env.example .env
     ```
 
-4.  **Create an environment file:**
-    Duplicate the `.env.example` file and rename it to `.env`.
+4.  **Configure Environment Variables in `.env`:**
+    Open the newly created `.env` file and fill in the following values.
 
-5.  **Configure environment variables in `.env`:**
     ```env
+    # ==================================
+    #  BACKEND / SERVER-SIDE SECRETS
+    # ==================================
     # Get your connection string from your Supabase project's Database settings (use the pooler string)
     DATABASE_URI=YOUR_SUPABASE_CONNECTION_STRING
 
@@ -52,36 +61,48 @@ We will use a monorepo structure to manage both the frontend and backend in a si
     S3_SECRET_ACCESS_KEY=YOUR_B2_APPLICATION_KEY
     S3_BUCKET=your-bucket-name
 
-    # This is a secret key used for authentication
-    PAYLOAD_SECRET=YOUR_SUPER_SECRET_KEY
-    ```
+    # This is a secret key used by Payload for authentication and encryption
+    PAYLOAD_SECRET=GENERATE_A_STRONG_RANDOM_30_CHAR_KEY
 
-6.  **Run the development server:**
-    ```bash
-    yarn dev
-    ```
-    The Payload admin panel should now be running at `http://localhost:3000/admin`.
-
-## 2. Frontend Setup (Next.js)
-
-1.  **Navigate to the frontend directory:**
-    ```bash
-    cd apps/frontend
-    ```
-
-2.  **Install dependencies:**
-    ```bash
-    yarn install
-    ```
-
-3.  **Create an environment file (`.env.local`):**
-    ```env
+    # ==============================================
+    #  PUBLIC / CLIENT-SIDE VARIABLES
+    #  (Prefix with NEXT_PUBLIC_ to expose to the browser)
+    # ==============================================
     # The URL of your running Payload backend
     NEXT_PUBLIC_SERVER_URL=http://localhost:3000
     ```
 
-4.  **Run the development server:**
-    ```bash
-    yarn dev
-    ```
-    The Next.js frontend should now be running at `http://localhost:3001` (or another available port).
+## 2. Running in Development
+
+To run the entire project, execute a single command from the **root directory**.
+
+```bash
+pnpm dev
+```
+
+This command will:
+1.  Read the root `package.json` file.
+2.  Use `concurrently` to start both the `backend` and `frontend` development servers at the same time.
+3.  Load the variables from the root `.env` file into both applications.
+
+You should see output for both servers starting up:
+*   **Payload Backend:** Running at `http://localhost:3000`. The admin panel is at `http://localhost:3000/admin`.
+*   **Next.js Frontend:** Running at `http://localhost:3001`.
+
+## 3. Vercel Deployment
+
+This project is configured for deployment on Vercel. You will need to create **two separate projects** on Vercel, both pointing to the same Git repository.
+
+### Backend Deployment
+
+*   **Vercel Project:** Create a new project for the backend.
+*   **Root Directory:** Set to `apps/backend`.
+*   **Install Command:** Override and set to `pnpm install`.
+*   **Environment Variables:** Add `DATABASE_URI`, `PAYLOAD_SECRET`, `S3_*` variables, and the final `NEXT_PUBLIC_SERVER_URL` (which will be its own Vercel URL).
+
+### Frontend Deployment
+
+*   **Vercel Project:** Create a second project for the frontend.
+*   **Root Directory:** Set to `apps/frontend`.
+*   **Install Command:** Override and set to `pnpm install`.
+*   **Environment Variables:** Add `NEXT_PUBLIC_SERVER_URL` and set its value to the URL of your live backend deployment.

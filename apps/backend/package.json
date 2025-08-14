@@ -8,6 +8,7 @@
     "build": "dotenv -e ../../.env -- cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts payload generate:types && next build",
     "postbuild": "next-sitemap --config next-sitemap.config.cjs",
     "dev": "dotenv -e ../../.env -- nodemon --exec \"cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts next dev\"",
+    "devkey": "dotenv -e ../../.env -- cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts next dev",
     "dev:prod": "cross-env NODE_OPTIONS=--no-deprecation rm -rf .next && pnpm build && pnpm start",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "dotenv -e ../../.env -- cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts payload generate:types",
@@ -60,6 +61,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
     "@playwright/test": "1.54.1",
+    "@repo/tailwind-config": "workspace:^",
     "@tailwindcss/typography": "^0.5.13",
     "@testing-library/react": "16.3.0",
     "@types/escape-html": "^1.0.2",
@@ -85,12 +87,5 @@
   "engines": {
     "node": "^18.20.2 || >=20.9.0",
     "pnpm": "^9 || ^10"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "sharp",
-      "esbuild",
-      "unrs-resolver"
-    ]
   }
 }

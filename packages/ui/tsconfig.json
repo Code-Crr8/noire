@@ -1,0 +1,13 @@
+{
+  
+  "compilerOptions": {
+    "jsx": "preserve", // <-- ADD THIS LINE
+    "baseUrl": ".",
+    "paths": {
+      "@/lib/*": ["./src/lib/*"],
+      "@/components/*": ["./src/components/*"]
+    }
+  },
+  "include": ["src"], // I cleaned this up for you, see note below
+  "exclude": ["node_modules", "dist"]
+}

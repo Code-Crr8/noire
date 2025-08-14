@@ -6,15 +6,38 @@ import type { Header as HeaderType } from '@/payload-types'
 
 import { CMSLink } from '@/components/Link'
 import Link from 'next/link'
-import { SearchIcon } from 'lucide-react'
+import { SearchIcon, ShoppingCart, User } from 'lucide-react'
 
 export const HeaderNav: React.FC<{ data: HeaderType }> = ({ data }) => {
   const navItems = data?.navItems || []
 
   return (
     <nav className="flex gap-3 items-center">
-      {navItems.map(({ link }, i) => {
-        return <CMSLink key={i} {...link} appearance="link" />
+      {navItems.map((item, i) => {
+        // Handle different block types
+        switch (item.blockType) {
+          case 'link':
+            return <CMSLink key={i} {...item.link} appearance="link" />
+          
+          case 'cartIcon':
+            return (
+              <Link key={i} href={item.href}>
+                <span className="sr-only">Cart</span>
+                <ShoppingCart className="w-5 text-primary" />
+              </Link>
+            )
+          
+          case 'loginButton':
+            return (
+              <button key={i} className="flex items-center gap-1 text-primary hover:text-primary/80">
+                <User className="w-4" />
+                <span>{item.label}</span>
+              </button>
+            )
+          
+          default:
+            return null
+        }
       })}
       <Link href="/search">
         <span className="sr-only">Search</span>

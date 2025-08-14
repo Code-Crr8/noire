@@ -32,9 +32,9 @@ export default function HomePage() {
               </div>
               {/* Placeholder Product Card 2 */}
               <div className="bg-white rounded-lg shadow-md overflow-hidden">
-                <Image src="/images/kaasplank.jpg" alt="Kaasplank 'Parisian'" width={200} height={150} layout="responsive" className="rounded-t-lg" />
+                <Image src="/images/kaasplank.jpg" alt="Kaasplank &apos;Parisian&apos;" width={200} height={150} layout="responsive" className="rounded-t-lg" />
                 <div className="p-4">
-                  <h3 className="font-semibold text-lg">Kaasplank 'Parisian'</h3>
+                  <h3 className="font-semibold text-lg">Kaasplank &apos;Parisian&apos;</h3>
                 </div>
               </div>
               {/* Placeholder Product Card 3 */}
@@ -43,7 +43,7 @@ export default function HomePage() {
                 <div className="p-4">
                   <h3 className="font-semibold text-lg">Ossobuco van Lecce</h3>
                 </div>
-              </div>
+              </div>21
               {/* Placeholder Product Card 4 */}
               <div className="bg-white rounded-lg shadow-md overflow-hidden">
                 <Image src="/images/beef-wellington.jpg" alt="Beef wellington" width={200} height={150} layout="responsive" className="rounded-t-lg" />
@@ -94,7 +94,7 @@ export default function HomePage() {
                 <Image src="/images/chocomousse.jpg" alt="Desserts" width={300} height={200} layout="responsive" className="rounded-t-lg" />
                 <div className="p-4">
                   <h3 className="font-semibold text-xl mb-2">Desserts</h3>
-                  <p className="text-sm text-gray-500 mb-4">(Chocomousse 'fondant')</p>
+                  <p className="text-sm text-gray-500 mb-4">(Chocomousse &apos;fondant&apos;)</p>
                   <Link href="/desserts" className="inline-block px-6 py-2 border border-[#333] text-[#333] rounded-lg hover:bg-[#333] hover:text-white transition-colors">
                     Ontdekken!
                   </Link>

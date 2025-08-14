@@ -1,108 +1,124 @@
-import Image from "next/image";
-import { Button } from "@repo/components/ui/button"; // <-- 1. Import the button
-export default function Home() {
+import { Header } from '@/components/layout/header';
+import Image from 'next/image';
+import Link from 'next/link';
+
+export default function HomePage() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        {/* 2. ADDED THE BUTTON HERE! */}
-        <div className="flex flex-wrap items-center gap-2 md:flex-row">
-      <Button>Button</Button>
-    </div>
+    <div className="min-h-screen bg-[#FDF0E1] text-[#2F2F2F]">
+      <Header  />
+      <main>
+        {/* Hero Section */}
+        <section className="flex flex-col items-center justify-center py-20 px-4 text-center mt-4">
+          <h1 className="text-6xl font-extrabold text-[#333] mb-4">Cuisine Clement</h1>
+          <p className="text-xl text-[#555] mb-8">
+            Passie voor het pure. Gedreven door smaak.
+          </p>
+          <button className="px-8 py-3 bg-[#333] text-white font-semibold rounded-lg shadow-md hover:bg-[#555] transition-colors">
+            Ontdek ons aanbod
+          </button>
+        </section>
 
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+        {/* In de kijker Section */}
+        <section className="px-4 py-12">
+          <div className="container mx-auto bg-[#FCEFDF] rounded-xl shadow-lg p-8">
+            <h2 className="text-2xl font-bold mb-6">In de kijker</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+              {/* Placeholder Product Card 1 */}
+              <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                <Image src="/images/raclette.jpg" alt="Raclette de Savoie" width={200} height={150} layout="responsive" className="rounded-t-lg" />
+                <div className="p-4">
+                  <h3 className="font-semibold text-lg">Raclette de Savoie</h3>
+                </div>
+              </div>
+              {/* Placeholder Product Card 2 */}
+              <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                <Image src="/images/kaasplank.jpg" alt="Kaasplank 'Parisian'" width={200} height={150} layout="responsive" className="rounded-t-lg" />
+                <div className="p-4">
+                  <h3 className="font-semibold text-lg">Kaasplank 'Parisian'</h3>
+                </div>
+              </div>
+              {/* Placeholder Product Card 3 */}
+              <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                <Image src="/images/ossobuco.jpg" alt="Ossobuco van Lecce" width={200} height={150} layout="responsive" className="rounded-t-lg" />
+                <div className="p-4">
+                  <h3 className="font-semibold text-lg">Ossobuco van Lecce</h3>
+                </div>
+              </div>
+              {/* Placeholder Product Card 4 */}
+              <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                <Image src="/images/beef-wellington.jpg" alt="Beef wellington" width={200} height={150} layout="responsive" className="rounded-t-lg" />
+                <div className="p-4">
+                  <h3 className="font-semibold text-lg">Beef wellington</h3>
+                </div>
+              </div>
+              {/* Placeholder Product Card 5 */}
+              <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                <Image src="/images/mosselen.jpg" alt="Mosselen" width={200} height={150} layout="responsive" className="rounded-t-lg" />
+                <div className="p-4">
+                  <h3 className="font-semibold text-lg">Mosselen</h3>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-        <div className="flex gap-4 items-center flex-col smr:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
+        {/* Een greep uit het aanbod Section */}
+        <section className="px-4 py-12">
+          <div className="container mx-auto bg-[#FCEFDF] rounded-xl shadow-lg p-8">
+            <h2 className="text-2xl font-bold mb-6">Een greep uit het aanbod</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Category Card 1: Kazen */}
+              <div className="bg-white rounded-lg shadow-md overflow-hidden text-center">
+                <Image src="/images/kaas.jpg" alt="Kazen" width={300} height={200} layout="responsive" className="rounded-t-lg" />
+                <div className="p-4">
+                  <h3 className="font-semibold text-xl mb-2">Kazen</h3>
+                  <p className="text-sm text-gray-500 mb-4">(Brie)</p>
+                  <Link href="/kazen" className="inline-block px-6 py-2 border border-[#333] text-[#333] rounded-lg hover:bg-[#333] hover:text-white transition-colors">
+                    Ontdekken!
+                  </Link>
+                </div>
+              </div>
+              {/* Category Card 2: Warme gerechten */}
+              <div className="bg-white rounded-lg shadow-md overflow-hidden text-center">
+                <Image src="/images/rode-curry.jpg" alt="Warme gerechten" width={300} height={200} layout="responsive" className="rounded-t-lg" />
+                <div className="p-4">
+                  <h3 className="font-semibold text-xl mb-2">Warme gerechten</h3>
+                  <p className="text-sm text-gray-500 mb-4">(Rode Curry)</p>
+                  <Link href="/warme-gerechten" className="inline-block px-6 py-2 border border-[#333] text-[#333] rounded-lg hover:bg-[#333] hover:text-white transition-colors">
+                    Ontdekken!
+                  </Link>
+                </div>
+              </div>
+              {/* Category Card 3: Desserts */}
+              <div className="bg-white rounded-lg shadow-md overflow-hidden text-center">
+                <Image src="/images/chocomousse.jpg" alt="Desserts" width={300} height={200} layout="responsive" className="rounded-t-lg" />
+                <div className="p-4">
+                  <h3 className="font-semibold text-xl mb-2">Desserts</h3>
+                  <p className="text-sm text-gray-500 mb-4">(Chocomousse 'fondant')</p>
+                  <Link href="/desserts" className="inline-block px-6 py-2 border border-[#333] text-[#333] rounded-lg hover:bg-[#333] hover:text-white transition-colors">
+                    Ontdekken!
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="w-full py-8 px-4 bg-[#FCEFDF] text-[#555] text-center shadow-inner mt-8">
+          <div className="container mx-auto flex flex-col sm:flex-row justify-between items-center">
+            <div className="flex space-x-4 mb-4 sm:mb-0">
+              {/* Social Media Icons (placeholders) */}
+              <a href="#" className="text-xl hover:text-[#333] transition-colors">f</a> {/* Facebook */}
+              <a href="#" className="text-xl hover:text-[#333] transition-colors">i</a> {/* Instagram */}
+              <a href="#" className="text-xl hover:text-[#333] transition-colors">w</a> {/* WhatsApp */}
+            </div>
+            <div className="text-sm">
+              BE 1108.347.471 - <Link href="/privacy" className="hover:underline">Privacyverklaring</Link> - <Link href="/cookies" className="hover:underline">Cookies</Link>
+            </div>
+          </div>
+        </footer>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
     </div>
   );
 }

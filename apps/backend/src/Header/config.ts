@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
-import { link } from '@/fields/link'
+import { link } from '../fields/link'
 import { revalidateHeader } from './hooks/revalidateHeader'
 
 export const Header: GlobalConfig = {
@@ -11,18 +11,54 @@ export const Header: GlobalConfig = {
   fields: [
     {
       name: 'navItems',
-      type: 'array',
-      fields: [
-        link({
-          appearances: false,
-        }),
+      type: 'blocks',
+      blocks: [
+        {
+          slug: 'link',
+          labels: {
+            singular: 'Link',
+            plural: 'Links',
+          },
+          fields: [
+            link({
+              appearances: false,
+            }),
+          ],
+        },
+        {
+          slug: 'cartIcon',
+          labels: {
+            singular: 'Cart Icon',
+            plural: 'Cart Icons',
+          },
+          fields: [
+            {
+              name: 'href',
+              label: 'URL to Cart Page',
+              type: 'text',
+              required: true,
+            },
+          ],
+        },
+        {
+          slug: 'loginButton',
+          labels: {
+            singular: 'Login Button',
+            plural: 'Login Buttons',
+          },
+          fields: [
+            {
+              name: 'label',
+              label: 'Button Label',
+              type: 'text',
+              required: true,
+            },
+          ],
+        },
       ],
-      maxRows: 6,
+      maxRows: 8,
       admin: {
         initCollapsed: true,
-        components: {
-          RowLabel: '@/Header/RowLabel#RowLabel',
-        },
       },
     },
   ],

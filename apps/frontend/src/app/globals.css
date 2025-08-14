@@ -2,28 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-    --radius: 0.5rem;
-  }
+:root {
+  /* These are your DEFAULT/FALLBACK colors */
+  --background: 24 80% 98%;
+  --foreground: 20 14% 21%;
+
+  /* The header will use these if no colors are provided from the backend */
+  --primary: 220 14% 21%; /* Default: Dark Theme */
+  --primary-foreground: 0 0% 100%; /* Default: White text */
+
+  --card: 30 100% 99%;
+  --card-foreground: 20 14% 21%;
+  
+  /* ... other default variables for Shadcn ... */
+  --border: 30 50% 90%;
+  --input: 30 50% 90%;
+  --ring: 220 14% 21%;
+  --radius: 0.75rem;
+}
 
   .dark {
     --background: 222.2 84% 4.9%;

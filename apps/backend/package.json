@@ -8,6 +8,7 @@
     "build": "dotenv -e ../../.env -- cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts payload generate:types && next build",
     "postbuild": "next-sitemap --config next-sitemap.config.cjs",
     "dev": "dotenv -e ../../.env -- nodemon --exec \"cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts next dev\"",
+    "devkey": "dotenv -e ../../.env -- cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts next dev",
     "dev:prod": "cross-env NODE_OPTIONS=--no-deprecation rm -rf .next && pnpm build && pnpm start",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "dotenv -e ../../.env -- cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts payload generate:types",

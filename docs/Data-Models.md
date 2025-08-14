@@ -1,75 +1,102 @@
-# Data Models (Payload CMS Collections)
+# Data Models (Payload CMS Collections & Globals)
 
-This document defines the structure of our data collections within Payload CMS. Each section represents a collection in our `payload.config.ts`.
+This document defines the structure of our data within Payload CMS. The architecture is designed to support a multi-tenant site-builder, allowing each company to define its own branding and page layouts.
+
+## The "Initial Load" Concept & Page Building
+
+A primary goal is to fetch all necessary data to render a page in a single, cacheable API call. This includes company branding, site navigation, and the page's unique layout.
+
+We achieve this with two key additions:
+
+1.  A new **`Pages` collection** that uses a `blocks` field. This acts as a page builder, allowing users to dynamically assemble pages from a predefined set of components (e.g., Hero, Featured Products, CTA).
+2.  An **`afterChange` hook** on the `Media` collection to automatically generate Low-Quality Image Placeholders (LQIP) for better front-end performance.
+
+When a user visits a page (e.g., a company's homepage), the front-end will make a single request to the `Pages` collection, filtering by the company and the page slug. This one response will contain everything needed to construct the page.
 
 ---
 
-## 1. Users
+## 1. Companies
 
-This collection will manage both customers and admins. Payload's built-in `auth` functionality will be enabled.
+This collection represents the SaaS tenants—the companies using the platform. It holds their branding and core SaaS subscription info.
 
-*   **`email`**: `email` (required, unique)
-*   **`password`**: `text` (handled by Payload auth)
-*   **`name`**: `text`
-*   **`role`**: `select` (options: `admin`, `customer`) - Used to control access to the admin panel and potentially other features.
+*   **`name`**: `text` (required, unique)
+*   **`logo`**: `relationship` (has-one, to `Media`) - Company logo image.
+
+#### SaaS Management Fields
+*   **`stripeCustomerId`**: `text` (indexed, unique) - The ID from Stripe for billing this company.
+*   **`stripeSubscriptionId`**: `text` (indexed, unique) - The ID of their active subscription.
+*   **`subscriptionStatus`**: `select` (options: `trialing`, `active`, `past_due`, `cancelled`)
+*   **`domain`**: `text` (unique) - For custom domain mapping (e.g., `shop.theircompany.com`).
+
+#### Theming Fields
+*   **`font`**: `text` - Name of the preferred font.
+*   **`primaryColor`**, **`onPrimaryColor`**, **`secondaryColor`**, etc. - (All previous color fields remain here)
 
 ---
 
 ## 2. Media
 
-This is Payload's standard `upload` collection for handling all images and site assets. We will use this for product images and promotional banners.
+The standard `upload` collection, now enhanced with automated LQIP generation.
 
 *   **`alt`**: `text` (required) - Crucial for SEO and accessibility.
+*   **`lqip`**: `text` - Low-Quality Image Placeholder.
+    *   ***Note:*** *This is a Base64-encoded, tiny version of the image. It will be auto-generated on upload using a Payload `afterChange` hook and a library like `sharp`. This gives the frontend an instant, blurry placeholder to show while the full-resolution image loads.*
 *   (Payload adds `filename`, `filesize`, `mimeType`, `url`, etc. automatically)
 
 ---
 
-## 3. Categories
+## 3. Pages
 
-A simple collection for organizing products.
+This is the core of the site-builder. Each document in this collection represents a unique page (like a Homepage or About Us page) for a specific company.
 
-*   **`name`**: `text` (required, unique)
-*   **`slug`**: `text` (required, unique, auto-generated from `name`) - Used for clean URLs.
-
----
-
-## 4. Products
-
-The core collection for our store's inventory.
-
-*   **`name`**: `text` (required)
-*   **`slug`**: `text` (required, unique, auto-generated from `name`)
-*   **`description`**: `richText` - A full-featured editor for product details.
-*   **`images`**: `relationship` (has-many, to `Media`) - A gallery of product images.
-*   **`category`**: `relationship` (has-one, to `Categories`)
-*   **`isFeatured`**: `checkbox` - A flag to mark products for the homepage.
-*   **`options`**: `array` (This field allows for variants like size, color, or weight. If a product has only one version, create a single option.)
-    *   **`name`**: `text` (required, e.g., "Standard", "Large", "500g")
-    *   **`price`**: `number` (required, in cents)
-    *   **`sku`**: `text` (unique)
-    *   **`inventory`**: `number`
-
----
-
-## 5. Orders
-
-This collection will store customer order information after a successful checkout. Access will be locked down to admins and the user who placed the order.
-
-*   **`orderedBy`**: `relationship` (has-one, to `Users`)
-*   **`items`**: `array` - A list of products in the order.
-    *   **`product`**: `relationship` (has-one, to `Products`)
-    *   **`quantity`**: `number`
-    *   **`price`**: `number` - The price of the product at the time of purchase (in cents).
-*   **`total`**: `number` (required) - The total order amount in cents.
-*   **`shippingAddress`**: `group`
-    *   **`street`**: `text`
-    *   **`city`**: `text`
-    *   **`state`**: `text`
-    *   **`postalCode`**: `text`
-    *   **`country`**: `text`
-*   **`status`**: `select` (options: `pending`, `processing`, `shipped`, `delivered`, `cancelled`)
-*   **`stripePaymentIntentID`**: `text` (required, unique) - For referencing the transaction in Stripe.
+*   **`title`**: `text` (required, e.g., "Homepage")
+*   **`slug`**: `text` (required, indexed, e.g., "home", "about-us") - Used for routing.
+*   **`company`**: `relationship` (has-one, to `Companies`, required) - Ensures this page belongs to a specific company.
+*   **`layout`**: `blocks`
+    *   ***Rationale:*** *This is the page builder. It's an array of "blocks" that the admin can add, remove, and reorder. Each block represents a component on the front-end.*
+    *   **Available Blocks:**
+        *   **Hero Block (`hero`)**: For a big, impressive introduction.
+            *   `headline`: `text`
+            *   `subheadline`: `text`
+            *   `backgroundImage`: `relationship` (has-one, to `Media`)
+            *   `cta`: `group`
+                *   `label`: `text` (e.g., "Shop Now")
+                *   `href`: `text`
+        *   **Content Block (`content`)**: For free-form text and images.
+            *   `columns`: `array`
+                *   `content`: `richText`
+        *   **Featured Products Block (`featuredProducts`)**: To showcase specific items.
+            *   `headline`: `text`
+            *   `products`: `relationship` (has-many, to `Products`)
+        *   **Call to Action Block (`cta`)**: A simple banner to drive engagement.
+            *   `headline`: `text`
+            *   `button`: `group`
+                *   `label`: `text`
+                *   `href`: `text`
 
 ---
 
-This structure provides a solid foundation for our MVP features. We can expand on this later with variants, reviews, and more complex relationships.
+(Sections 4-9 for Users, Categories, Products, Orders, Carts, and Promotions remain unchanged)
+
+---
+
+## Globals
+
+Globals are for single-instance, site-wide data.
+
+### Site Settings (Global)
+
+*   **`mainNavigation`**: `blocks`
+    *   ***Rationale:*** *Using a `blocks` field here instead of a simple `array` allows for defining different types of navigation items. This gives the CMS user the flexibility to mix standard text links with special components like a cart icon or a login button, all in one reorderable list.*
+    *   **Available Blocks:**
+        *   **Link (`link`)**: A standard navigation link.
+            *   `label`: `text` (required)
+            *   `href`: `text` (required)
+        *   **Cart Icon (`cartIcon`)**: A special component that renders the cart icon.
+            *   `href`: `text` (required) - The URL to the cart page (e.g., `/cart`).
+        *   **Login Button (`loginButton`)**: A special component for user authentication.
+            *   `label`: `text` (required, e.g., "Log In")
+            *   *(Note: The link for this can be a static `/login` or it can trigger a frontend modal, giving you implementation flexibility.)*
+*   **`footerNavigation`**: `array`
+    *   **`label`**: `text` (required)
+    *   **`href`**: `text` (required)

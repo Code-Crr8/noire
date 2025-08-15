@@ -21,6 +21,31 @@ export const Users: CollectionConfig = {
       name: 'name',
       type: 'text',
     },
+    {
+      name: 'company',
+      type: 'relationship',
+      relationTo: 'companies',
+      hasMany: true,
+      access: {
+        // Only admins can create or update this field
+        create: ({ req }) => req.user?.admin ?? false,
+        update: ({ req }) => req.user?.admin ?? false,
+      },
+    },
+    {
+      name: 'admin',
+      type: 'checkbox',
+      defaultValue: false,
+      access: {
+        read: ({ req }) => req.user?.admin ?? false,
+        create: ({ req }) => req.user?.admin ?? false,
+        update: ({ req }) => req.user?.admin ?? false,
+      },
+      admin: {
+        // Show this field only to admins
+        condition: ({ user }) => user?.admin ?? false,
+      },
+    },
   ],
   timestamps: true,
 }

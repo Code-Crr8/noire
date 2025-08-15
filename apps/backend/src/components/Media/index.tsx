@@ -1,25 +1,50 @@
-import React, { Fragment } from 'react'
+import React from 'react';
 
-import type { Props } from './types'
+interface MediaProps {
+  src: string;
+  alt: string;
+  lqip?: string;
+}
 
-import { ImageMedia } from './ImageMedia'
-import { VideoMedia } from './VideoMedia'
-
-export const Media: React.FC<Props> = (props) => {
-  const { className, htmlElement = 'div', resource } = props
-
-  const isVideo = typeof resource === 'object' && resource?.mimeType?.includes('video')
-  const Tag = htmlElement || Fragment
+const MediaComponent: React.FC<MediaProps> = ({
+  src,
+  alt,
+  lqip,
+}) => {
+  const [loaded, setLoaded] = React.useState(false);
 
   return (
-    <Tag
-      {...(htmlElement !== null
-        ? {
-            className,
-          }
-        : {})}
-    >
-      {isVideo ? <VideoMedia {...props} /> : <ImageMedia {...props} />}
-    </Tag>
-  )
-}
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {lqip && !loaded && (
+        <img
+          src={lqip}
+          alt={alt}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            filter: 'blur(16px)',
+            transition: 'filter 0.5s ease-out',
+            objectFit: 'cover',
+          }}
+        />
+      )}
+      <img
+        src={src}
+        alt={alt}
+        onLoad={() => setLoaded(true)}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          opacity: loaded ? 1 : 0,
+          transition: 'opacity 0.5s ease-in',
+        }}
+      />
+    </div>
+  );
+};
+
+export default MediaComponent;

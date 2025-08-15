@@ -4,12 +4,15 @@ This document defines the structure of our data within Payload CMS. The architec
 
 ## The "Initial Load" Concept & Page Building
 
-A primary goal is to fetch all necessary data to render a page in a single, cacheable API call. This includes company branding, site navigation, and the page's unique layout.
+A primary goal is to fetch all necessary data to render a page for a specific company in a single, cacheable API call. This includes that company's branding, site navigation, and the page's unique layout.
+
+Crucially, requests to the backend will need to include a company identifier (e.g., a subdomain in the URL like `company1.ourplatform.com`, or a custom header) to ensure that only data relevant to that company is returned.
 
 We achieve this with two key additions:
 
 1.  A new **`Pages` collection** that uses a `blocks` field. This acts as a page builder, allowing users to dynamically assemble pages from a predefined set of components (e.g., Hero, Featured Products, CTA).
 2.  An **`afterChange` hook** on the `Media` collection to automatically generate Low-Quality Image Placeholders (LQIP) for better front-end performance.
+3.  Configuring Payload CMS access control and queries to automatically filter data based on the incoming company identifier.
 
 When a user visits a page (e.g., a company's homepage), the front-end will make a single request to the `Pages` collection, filtering by the company and the page slug. This one response will contain everything needed to construct the page.
 
@@ -49,7 +52,7 @@ The standard `upload` collection, now enhanced with automated LQIP generation.
 
 This is the core of the site-builder. Each document in this collection represents a unique page (like a Homepage or About Us page) for a specific company.
 
-*   **`title`**: `text` (required, e.g., "Homepage")
+-   **`title`**: `text` (required, e.g., "Homepage", "About Us")
 *   **`slug`**: `text` (required, indexed, e.g., "home", "about-us") - Used for routing.
 *   **`company`**: `relationship` (has-one, to `Companies`, required) - Ensures this page belongs to a specific company.
 *   **`layout`**: `blocks`
@@ -73,6 +76,11 @@ This is the core of the site-builder. Each document in this collection represent
             *   `button`: `group`
                 *   `label`: `text`
                 *   `href`: `text`
+
+#### Filtering & Access Control
+
+*   **Company Filtering:** All queries to the `Pages` collection will be automatically filtered based on the `company` relationship, matching the company identifier provided in the request (e.g., from the subdomain). This ensures that one company cannot access the pages of another.
+*   **Access Control:** Read access will be restricted to authenticated users belonging to the `company` the page is associated with, or potentially publicly accessible depending on the page's settings (TBD). Write access will be restricted to admin users or users within the company with appropriate permissions.
 
 ---
 

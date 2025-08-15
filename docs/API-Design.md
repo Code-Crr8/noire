@@ -1,8 +1,8 @@
 # API Design
 
-This document outlines the design and usage of the API for our e-commerce application. The backend is powered by Payload CMS, which provides comprehensive REST and GraphQL APIs out of the box.
+This document outlines the design and usage of the API for our application, which is designed to serve multiple companies from a single backend instance. The backend is powered by Payload CMS, which provides comprehensive REST and GraphQL APIs out of the box.
 
-The base URL for the API in a local development environment is `http://localhost:3000/api`.
+The base URL for the API in a local development environment is `http://localhost:3000/api`. Data access and filtering for specific companies will be managed primarily through Payload's access control and query parameters, assuming relevant fields (like a `company` ID or slug) are present on collections.
 
 ---
 

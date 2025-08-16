@@ -7,10 +7,18 @@ import { ThemeSelector } from '@/providers/Theme/ThemeSelector'
 import { CMSLink } from '@/components/Link'
 import { Logo } from '@/components/Logo/Logo'
 
-export async function Footer() {
-  const footerData = await getCachedGlobal('footer', 1)() as Footer
+import configPromise from '@payload-config'
+import { getPayload } from 'payload'
 
-  const navItems = footerData?.navItems || []
+export async function Footer() {
+  const payload = await getPayload({ config: configPromise })
+
+  const footerData = await payload.find({
+    collection: 'footers',
+    depth: 1,
+  })
+
+  const navItems = footerData?.docs?.[0]?.navItems || []
 
   return (
     <footer className="mt-auto border-t border-border bg-black dark:bg-card text-white">

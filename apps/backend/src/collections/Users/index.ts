@@ -26,45 +26,7 @@ export const Users: CollectionConfig = {
     admin: authenticated,
     create: authenticated,
     delete: authenticated,
-    read: ({ req }) => {
-      const { user } = req
-
-      if (!user) {
-        return false
-      }
-
-      // Admins can see all users
-      if (user.role === 'admin') {
-        return true
-      }
-
-      // Company moderators can see users from their own company
-      if (user.role === 'companyModerator') {
-        const companyIds = normalizeCompanyIds(user.company)
-
-        // If the moderator has no companies, they can only see themselves as a fallback.
-        if (companyIds.length === 0) {
-          return {
-            id: {
-              equals: user.id,
-            },
-          }
-        }
-
-        return {
-          company: {
-            in: companyIds,
-          },
-        }
-      }
-
-      // Normal users can only see their own profile
-      return {
-        id: {
-          equals: user.id,
-        },
-      }
-    },
+    read: authenticated,
     update: authenticated,
   },
   admin: {

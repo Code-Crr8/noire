@@ -9,7 +9,7 @@ const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
 const supportsPlaceholder = (mimeType: string): boolean => {
-  const supportedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/jpg'];
+  const supportedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/jpg', 'image/svg+xml'];
   return supportedTypes.includes(mimeType);
 };
 
@@ -23,7 +23,13 @@ export const generateMediaPlaceholders: CollectionBeforeChangeHook = async ({
       if (data.mimeType && supportsPlaceholder(data.mimeType)) {
         const filePath = path.join(dirname, '../../public/media/', data.filename || '')
         const fileBuffer = await fs.readFile(filePath);
-        const resizedBuffer = await sharp(fileBuffer).resize(32).toBuffer();
+        
+        // Rasterize SVG before processing if needed
+        const imageBuffer = data.mimeType === 'image/svg+xml'
+          ? await sharp(fileBuffer).toFormat('webp').toBuffer()
+          : fileBuffer;
+
+        const resizedBuffer = await sharp(imageBuffer).resize(32).toBuffer();
         const result = await lqip(resizedBuffer);
         
         data.lqip = result.metadata.dataURIBase64;

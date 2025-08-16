@@ -29,8 +29,6 @@ export const Pages: CollectionConfig<'pages'> = {
     read: authenticatedOrPublished,
     update: authenticated,
   },
-  // Add localization to this collection
-  localization: true,
   defaultPopulate: {
     title: true,
     slug: true,
@@ -38,23 +36,22 @@ export const Pages: CollectionConfig<'pages'> = {
   admin: {
     defaultColumns: ['title', 'slug', 'updatedAt'],
     livePreview: {
-      url: ({ data, req, locale }) => { // Add locale to the url function
+      url: ({ data, req }) => {
         const path = generatePreviewPath({
           slug: typeof data?.slug === 'string' ? data.slug : '',
           collection: 'pages',
           req,
-          locale, // Pass locale to generatePreviewPath
+      
         })
 
         return path
       },
     },
-    preview: (data, { req, locale }) => // Add locale to the preview function
+    preview: (data, { req }) =>
       generatePreviewPath({
         slug: typeof data?.slug === 'string' ? data.slug : '',
         collection: 'pages',
         req,
-        locale, // Pass locale to generatePreviewPath
       }),
     useAsTitle: 'title',
   },

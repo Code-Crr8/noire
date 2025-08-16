@@ -68,6 +68,25 @@ export default buildConfig({
   collections: [Pages, Posts, Media, Categories, Companies, Users], // Add Companies here
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
+  // Add localization settings
+  localization: {
+    locales: [
+      {
+        label: 'English',
+        code: 'en',
+      },
+      {
+        label: 'Nederlands',
+        code: 'nl',
+      },
+      {
+        label: 'French',
+        code: 'fr',
+      },
+    ],
+    defaultLocale: 'nl',
+    fallback: true, // Fallback to the default locale if a translation is missing
+  },
   plugins: [
     ...plugins,
     // storage-adapter-placeholder

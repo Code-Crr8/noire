@@ -29,9 +29,8 @@ export const Pages: CollectionConfig<'pages'> = {
     read: authenticatedOrPublished,
     update: authenticated,
   },
-  // This config controls what's populated by default when a page is referenced
-  // https://payloadcms.com/docs/queries/select#defaultpopulate-collection-config-property
-  // Type safe if the collection slug generic is passed to `CollectionConfig` - `CollectionConfig<'pages'>
+  // Add localization to this collection
+  localization: true,
   defaultPopulate: {
     title: true,
     slug: true,
@@ -39,21 +38,23 @@ export const Pages: CollectionConfig<'pages'> = {
   admin: {
     defaultColumns: ['title', 'slug', 'updatedAt'],
     livePreview: {
-      url: ({ data, req }) => {
+      url: ({ data, req, locale }) => { // Add locale to the url function
         const path = generatePreviewPath({
           slug: typeof data?.slug === 'string' ? data.slug : '',
           collection: 'pages',
           req,
+          locale, // Pass locale to generatePreviewPath
         })
 
         return path
       },
     },
-    preview: (data, { req }) =>
+    preview: (data, { req, locale }) => // Add locale to the preview function
       generatePreviewPath({
         slug: typeof data?.slug === 'string' ? data.slug : '',
         collection: 'pages',
         req,
+        locale, // Pass locale to generatePreviewPath
       }),
     useAsTitle: 'title',
   },
@@ -62,6 +63,8 @@ export const Pages: CollectionConfig<'pages'> = {
       name: 'title',
       type: 'text',
       required: true,
+      // Mark this field as translatable
+      localized: true,
     },
     {
       type: 'tabs',
@@ -77,6 +80,8 @@ export const Pages: CollectionConfig<'pages'> = {
               type: 'blocks',
               blocks: [CallToAction, Content, MediaBlock, Archive, FormBlock],
               required: true,
+              // Mark the layout blocks as translatable
+              localized: true,
               admin: {
                 initCollapsed: true,
               },

@@ -34,11 +34,28 @@ function normalizeCompanyIds(input: unknown): number[] {
 export const Media: CollectionConfig = {
   slug: 'media',
   access: {
-    create: authenticated,
-    delete: authenticated,
+    create: ({ req }) => {
+      return req.user?.role === 'admin' || req.user?.role === 'companyModerator'
+    },
+    delete: ({ req }) => {
+      if (req.user?.role === 'admin') {
+        return true
+      }
+
+      const companyIds = normalizeCompanyIds(req.user?.company)
+      if (companyIds.length === 0) {
+        return false
+      }
+
+      return {
+        company: {
+          in: companyIds,
+        },
+      }
+    },
     read: ({ req }) => {
       // Admins can see all media
-      if (req.user?.admin) {
+      if (req.user?.role === 'admin') {
         return true
       }
 
@@ -48,7 +65,7 @@ export const Media: CollectionConfig = {
         return false
       }
 
-      // Users can only see media from their own company
+      // Users and company moderators can only see media from their own company
       return {
         company: {
           in: companyIds,
@@ -57,7 +74,7 @@ export const Media: CollectionConfig = {
     },
     update: ({ req }) => {
       // Admins can update all media
-      if (req.user?.admin) {
+      if (req.user?.role === 'admin') {
         return true
       }
 
@@ -67,6 +84,7 @@ export const Media: CollectionConfig = {
         return false
       }
 
+      // Company moderators can update media from their own company
       return {
         company: {
           in: companyIds,
@@ -101,7 +119,7 @@ export const Media: CollectionConfig = {
       relationTo: 'companies',
       hasMany: true,
       admin: {
-        condition: (_, { user }) => Boolean(user?.admin), // 👈 Only visible to admins
+        condition: (_, { user }) => user?.role === 'admin', // Only visible to admins
       },
     },
   ],
@@ -123,7 +141,8 @@ export const Media: CollectionConfig = {
     beforeChange: [
       generateMediaPlaceholders,
       ({ req, data, operation }) => {
-        if (req.user && !req.user.admin && operation === 'create') {
+        // Automatically assign the user's company to the media if they are a regular user and it's a new document
+        if (req.user && req.user.role === 'user' && operation === 'create') {
           data.company = req.user.company
         }
         return data

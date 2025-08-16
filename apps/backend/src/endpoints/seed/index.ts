@@ -12,14 +12,17 @@ import { post3 } from './post-3'
 
 const collections: CollectionSlug[] = [
   'categories',
+  'companies', // Added companies collection
   'media',
   'pages',
   'posts',
   'forms',
   'form-submissions',
   'search',
+  'headers', // Added headers as collection
+  'footers', // Added footers as collection
 ]
-const globals: GlobalSlug[] = ['header', 'footer']
+const globals: GlobalSlug[] = [] // Empty array since header and footer are collections
 
 // Next.js revalidation errors are normal when seeding the database without a server running
 // i.e. running `yarn seed` locally instead of using the admin UI within an active app
@@ -41,20 +44,7 @@ export const seed = async ({
   payload.logger.info(`— Clearing collections and globals...`)
 
   // clear the database
-  await Promise.all(
-    globals.map((global) =>
-      payload.updateGlobal({
-        slug: global,
-        data: {
-          navItems: [],
-        },
-        depth: 0,
-        context: {
-          disableRevalidate: true,
-        },
-      }),
-    ),
-  )
+
 
   await Promise.all(
     collections.map((collection) => payload.db.deleteMany({ collection, req, where: {} })),
@@ -66,7 +56,7 @@ export const seed = async ({
       .map((collection) => payload.db.deleteVersions({ collection, req, where: {} })),
   )
 
-  payload.logger.info(`— Seeding demo author and user...`)
+  payload.logger.info(`— Seeding demo company, author and user...`)
 
   await payload.delete({
     collection: 'users',
@@ -75,6 +65,15 @@ export const seed = async ({
       email: {
         equals: 'demo-author@example.com',
       },
+    },
+  })
+
+  // Create a demo company for headers and footers
+  const demoCompany = await payload.create({
+    collection: 'companies',
+    data: {
+      name: 'Demo Company',
+      // Add other required company fields as needed
     },
   })
 
@@ -280,14 +279,17 @@ export const seed = async ({
     }),
   ])
 
-  payload.logger.info(`— Seeding globals...`)
+  payload.logger.info(`— Seeding header and footer collections...`)
 
-  await Promise.all([
-    payload.updateGlobal({
-      slug: 'header',
+  // Create header and footer as collections with required company relationship
+  const [headerDoc, footerDoc] = await Promise.all([
+    payload.create({
+      collection: 'headers',
       data: {
+        company: demoCompany.id, // Required company relationship
         navItems: [
           {
+            blockType: 'link',
             link: {
               type: 'custom',
               label: 'Posts',
@@ -295,6 +297,7 @@ export const seed = async ({
             },
           },
           {
+            blockType: 'link',
             link: {
               type: 'reference',
               label: 'Contact',
@@ -307,9 +310,10 @@ export const seed = async ({
         ],
       },
     }),
-    payload.updateGlobal({
-      slug: 'footer',
+    payload.create({
+      collection: 'footers',
       data: {
+        company: demoCompany.id, // Required company relationship
         navItems: [
           {
             link: {

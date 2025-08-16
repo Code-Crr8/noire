@@ -1,31 +1,45 @@
-import React from 'react';
-import Image from 'next/image';
+'use client'
 
-type MediaProps = {
-  imgClassName?: string;
-  resource: any;
-  src?: any;
-};
+import React from 'react'
+import Image from 'next/image'
 
-export const Media: React.FC<MediaProps> = ({ imgClassName, resource, src }) => {
-  const isVideo = resource?.mimeType?.startsWith('video');
+import { getMediaUrl } from '@/utilities/getMediaUrl'
+import { cn } from '@/utilities/ui'
 
-  if (isVideo) {
-    return (
-      <video controls className={imgClassName}>
-        <source src={resource.url} type={resource.mimeType} />
-        Your browser does not support the video tag.
-      </video>
-    );
+import type { Media as MediaType } from '@/payload-types'
+
+export interface MediaProps extends React.HTMLAttributes<HTMLDivElement> {
+  resource: number | MediaType
+  size?: string
+  priority?: boolean
+  className?: string
+  imgClassName?: string
+}
+
+export const Media: React.FC<MediaProps> = ({
+  resource,
+  size,
+  priority,
+  className,
+  imgClassName,
+}) => {
+  const mediaUrl =
+    resource && typeof resource !== 'number' && getMediaUrl(resource)
+
+  if (!mediaUrl) {
+    return <div className="w-full h-full bg-gray-200" />
   }
 
   return (
-    <Image
-      src={src || resource.url}
-      alt={resource.alt || 'Media'}
-      className={imgClassName}
-      width={resource.width}
-      height={resource.height}
-    />
-  );
-};
+    <div className={cn('relative w-full h-full', className)}>
+      <Image
+        src={mediaUrl}
+        alt={(resource as MediaType).alt || 'Media'}
+        sizes={size || '100vw'}
+        priority={priority}
+        className={cn('absolute inset-0 w-full h-full object-cover', imgClassName)}
+        fill
+      />
+    </div>
+  )
+}

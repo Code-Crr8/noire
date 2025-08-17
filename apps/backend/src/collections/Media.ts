@@ -118,9 +118,6 @@ export const Media: CollectionConfig = {
       type: 'relationship',
       relationTo: 'companies',
       hasMany: true,
-      admin: {
-        condition: (_, { user }) => user?.role === 'admin', // Only visible to admins
-      },
     },
   ],
   upload: {
@@ -142,8 +139,10 @@ export const Media: CollectionConfig = {
       generateMediaPlaceholders,
       ({ req, data, operation }) => {
         // Automatically assign the user's company to the media if they are a regular user and it's a new document
-        if (req.user && req.user.role === 'user' && operation === 'create') {
-          data.company = req.user.company
+        if (req.user && (req.user.role === 'user' || req.user.role === 'companyModerator') && operation === 'create') {
+          if (!data.company) {
+            data.company = req.user.company
+          }
         }
         return data
       },

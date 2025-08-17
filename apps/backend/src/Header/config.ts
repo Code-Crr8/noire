@@ -1,6 +1,5 @@
 import type { CollectionConfig } from 'payload'
 
-import { authenticated } from '../access/authenticated'
 import { link } from '../fields/link'
 import { revalidateHeader } from './hooks/revalidateHeader'
 
@@ -40,13 +39,14 @@ export const Header: CollectionConfig = {
         return true // Admins see all headers
       }
 
-      // Other roles can only see the header of their own company
-      const companyIds = normalizeCompanyIds(user.company)
-      if (companyIds.length > 0) {
-        return {
-          company: {
-            in: companyIds,
-          },
+      if (user.role === 'companyModerator' || user.role === 'user') {
+        const companyIds = normalizeCompanyIds(user.company)
+        if (companyIds.length > 0) {
+          return {
+            company: {
+              in: companyIds,
+            },
+          }
         }
       }
 

@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig, Where } from 'payload'
 
 import { authenticated } from '../../access/authenticated'
 
@@ -26,7 +26,7 @@ export const Users: CollectionConfig = {
     admin: authenticated,
     create: authenticated,
     delete: authenticated,
-    read: ({ req }) => {
+    read: ({ req }): boolean | Where => {
       // If no user is authenticated, deny access
       if (!req.user) return false;
 
@@ -36,11 +36,14 @@ export const Users: CollectionConfig = {
       // If company moderator, allow users from their company
       if (req.user.role === 'companyModerator') {
         const userCompanyIds = normalizeCompanyIds(req.user.company)
-        return {
-          company: {
-            in: userCompanyIds,
-          },
+        if (userCompanyIds.length > 0) {
+          return {
+            company: {
+              in: userCompanyIds,
+            },
+          }
         }
+        return false // If no company IDs, deny access
       }
 
       // If normal user, only allow their own user

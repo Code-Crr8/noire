@@ -34,8 +34,12 @@ export const generateMediaPlaceholders: CollectionBeforeChangeHook = async ({
         
         data.lqip = result.metadata.dataURIBase64;
       }
-    } catch (err: any) {
-      req.payload.logger.error(`Error generating media placeholder for file ${data.filename}: ${err.message}`)
+    } catch (err: unknown) {
+      let message = 'Unknown error';
+      if (err instanceof Error) {
+        message = err.message;
+      }
+      req.payload.logger.error(`Error generating media placeholder for file ${data.filename}: ${message}`)
     }
   }
 

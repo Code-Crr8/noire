@@ -22,7 +22,6 @@ const collections: CollectionSlug[] = [
   'headers', // Added headers as collection
   'footers', // Added footers as collection
 ]
-const globals: GlobalSlug[] = [] // Empty array since header and footer are collections
 
 // Next.js revalidation errors are normal when seeding the database without a server running
 // i.e. running `yarn seed` locally instead of using the admin UI within an active app
@@ -282,7 +281,7 @@ export const seed = async ({
   payload.logger.info(`— Seeding header and footer collections...`)
 
   // Create header and footer as collections with required company relationship
-  const [headerDoc, footerDoc] = await Promise.all([
+  const [_headerDoc, _footerDoc] = await Promise.all([
     payload.create({
       collection: 'headers',
       data: {

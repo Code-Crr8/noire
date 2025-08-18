@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig, Where } from 'payload'
 
 import { authenticated } from '../../access/authenticated'
 
@@ -21,12 +21,38 @@ function normalizeCompanyIds(input: unknown): number[] {
 
 export const Users: CollectionConfig = {
   slug: 'users',
-  access: {
+      access: {
     // Any authenticated user can access the admin panel
     admin: authenticated,
     create: authenticated,
     delete: authenticated,
-    read: authenticated,
+    read: ({ req }): boolean | Where => {
+      // If no user is authenticated, deny access
+      if (!req.user) return false;
+
+      // If admin, allow all
+      if (req.user.role === 'admin') return true
+
+      // If company moderator, allow users from their company
+      if (req.user.role === 'companyModerator') {
+        const userCompanyIds = normalizeCompanyIds(req.user.company)
+        if (userCompanyIds.length > 0) {
+          return {
+            company: {
+              in: userCompanyIds,
+            },
+          }
+        }
+        return false // If no company IDs, deny access
+      }
+
+      // If normal user, only allow their own user
+      return {
+        id: {
+          equals: req.user.id,
+        },
+      }
+    },
     update: authenticated,
   },
   admin: {

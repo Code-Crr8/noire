@@ -41,3 +41,13 @@ The goal of the MVP is to provide a complete end-to-end shopping experience.
 *   **Order Management**: View incoming orders and customer details.
 *   **Media Management**: Upload and manage product images and site assets.
 *   **Homepage Management**: Ability to select which products are "featured" and update hero banners.
+
+## MVP: Remaining Tasks
+
+To complete the MVP, the following tasks need to be addressed:
+
+*   Implement the full frontend for all customer-facing pages (Homepage, PLP, PDP, Cart, Checkout, User Account pages).
+*   Integrate Stripe for secure payment processing during checkout.
+*   Complete the remaining CRUD operations in the Admin panel for all necessary data models (e.g., full order management).
+*   Develop the necessary API endpoints to support frontend functionality.
+*   Basic error handling and input validation on the frontend and backend.

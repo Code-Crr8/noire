@@ -5,11 +5,13 @@ export const post2: (args: PostArgs) => RequiredDataFromCollectionSlug<'posts'> 
   heroImage,
   blockImage,
   author,
+  company,
 }) => {
   return {
     slug: 'global-gaze',
     _status: 'published',
     authors: [author],
+    company: company.id,
     content: {
       root: {
         type: 'root',

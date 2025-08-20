@@ -1,0 +1,34 @@
+import type { Block } from 'payload'
+
+export const CTABlock: Block = {
+  slug: 'cta',
+  fields: [
+    { name: 'headline', type: 'text' },
+    { name: 'subheadline', type: 'text' },
+    {
+      name: 'backgroundImage',
+      type: 'relationship',
+      relationTo: 'media',
+    },
+    { name: 'backgroundColor', type: 'text' },
+    { name: 'textColor', type: 'text' },
+    {
+      name: 'alignment',
+      type: 'select',
+      options: ['left', 'center', 'right'],
+    },
+    {
+      name: 'button',
+      type: 'group',
+      fields: [
+        { name: 'label', type: 'text' },
+        { name: 'href', type: 'text' },
+        {
+          name: 'style',
+          type: 'select',
+          options: ['primary', 'secondary', 'outline'],
+        },
+      ],
+    },
+  ],
+}

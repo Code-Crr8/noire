@@ -7,11 +7,21 @@ import { CallToAction } from '../../blocks/CallToAction/config'
 import { Content } from '../../blocks/Content/config'
 import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
-import { hero } from '@/heros/config'
+
 import { slugField } from '@/fields/slug'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
 import { generatePreviewPath } from '../../utilities/generatePreviewPath'
 import { revalidateDelete, revalidatePage } from './hooks/revalidatePage'
+
+// Import new blocks
+import { SectionBlock } from '../../blocks/SectionBlock/config'
+import { HeroBlock } from '../../blocks/HeroBlock/config'
+import { ImageBlock } from '../../blocks/ImageBlock/config'
+import { FeaturedProductsBlock } from '../../blocks/FeaturedProductsBlock/config'
+import { ProductCategoriesBlock } from '../../blocks/ProductCategoriesBlock/config'
+import { CTABlock } from '../../blocks/CTABlock/config'
+import { SpacerBlock } from '../../blocks/SpacerBlock/config'
+import { NavigationBlock } from '../../blocks/NavigationBlock/config'
 
 import {
   MetaDescriptionField,
@@ -32,18 +42,17 @@ export const Pages: CollectionConfig<'pages'> = {
   defaultPopulate: {
     title: true,
     slug: true,
+    company: true,
   },
   admin: {
-    defaultColumns: ['title', 'slug', 'updatedAt'],
+    defaultColumns: ['title', 'slug', 'company', 'updatedAt'],
     livePreview: {
       url: ({ data, req }) => {
         const path = generatePreviewPath({
           slug: typeof data?.slug === 'string' ? data.slug : '',
           collection: 'pages',
           req,
-      
         })
-
         return path
       },
     },
@@ -60,27 +69,50 @@ export const Pages: CollectionConfig<'pages'> = {
       name: 'title',
       type: 'text',
       required: true,
-      // Mark this field as translatable
       localized: true,
+      admin: {
+        description: 'The page title (e.g., "Homepage", "About Us")',
+      },
+    },
+    {
+      name: 'company',
+      type: 'relationship',
+      relationTo: 'companies',
+      hasMany: false,
+      required: true,
+      admin: {
+        description: 'The company this page belongs to',
+        position: 'sidebar',
+      },
     },
     {
       type: 'tabs',
       tabs: [
         {
-          fields: [hero],
-          label: 'Hero',
-        },
-        {
           fields: [
             {
               name: 'layout',
               type: 'blocks',
-              blocks: [CallToAction, Content, MediaBlock, Archive, FormBlock],
+              blocks: [
+                SectionBlock,
+                HeroBlock,
+                Content,
+                ImageBlock,
+                FeaturedProductsBlock,
+                ProductCategoriesBlock,
+                CTABlock,
+                SpacerBlock,
+                NavigationBlock,
+                CallToAction,
+                MediaBlock,
+                Archive,
+                FormBlock,
+              ],
               required: true,
-              // Mark the layout blocks as translatable
               localized: true,
               admin: {
                 initCollapsed: true,
+                description: 'Page builder - add sections and content blocks to build your page',
               },
             },
           ],
@@ -101,13 +133,9 @@ export const Pages: CollectionConfig<'pages'> = {
             MetaImageField({
               relationTo: 'media',
             }),
-
             MetaDescriptionField({}),
             PreviewField({
-              // if the `generateUrl` function is configured
               hasGenerateFn: true,
-
-              // field paths to match the target field for data
               titlePath: 'meta.title',
               descriptionPath: 'meta.description',
             }),
@@ -132,7 +160,7 @@ export const Pages: CollectionConfig<'pages'> = {
   versions: {
     drafts: {
       autosave: {
-        interval: 100, // We set this interval for optimal live preview
+        interval: 100,
       },
       schedulePublish: true,
     },

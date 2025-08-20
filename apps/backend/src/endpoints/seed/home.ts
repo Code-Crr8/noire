@@ -1,14 +1,16 @@
 import type { RequiredDataFromCollectionSlug } from 'payload'
-import type { Media } from '@/payload-types'
+import type { Company, Media } from '@/payload-types'
 
 type HomeArgs = {
   heroImage: Media
   metaImage: Media
+  company: Company
 }
 
 export const home: (args: HomeArgs) => RequiredDataFromCollectionSlug<'pages'> = ({
   heroImage,
   metaImage,
+  company,
 }) => {
   return {
     slug: 'home',
@@ -671,5 +673,6 @@ export const home: (args: HomeArgs) => RequiredDataFromCollectionSlug<'pages'> =
       title: 'Payload Website Template',
     },
     title: 'Home',
+    company: company.id,
   }
 }

@@ -27,9 +27,19 @@ export async function generateStaticParams() {
     },
   })
 
-  const params = posts.docs.map(({ slug }) => {
-    return { slug }
-  })
+  const params = posts.docs.map((post) => {
+    const slug: any = post.slug; // Temporarily cast to any
+
+    // Check if slug is an object and has the 'nl' property as a string
+    if (typeof slug === 'object' && slug !== null && typeof slug.nl === 'string') {
+      return { slug: slug.nl }
+    }
+    // If slug is already a string, use it directly
+    if (typeof slug === 'string') {
+      return { slug: slug }
+    }
+    return null // Skip if slug is not a valid string or localized object
+  }).filter(Boolean) // Filter out null values
 
   return params
 }

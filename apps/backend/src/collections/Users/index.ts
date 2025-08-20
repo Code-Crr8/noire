@@ -86,15 +86,15 @@ export const Users: CollectionConfig = {
           value: 'admin',
         },
          {
-          label: 'Customer',
+          label: 'Klant',
           value: 'customer',
         },
         {
-          label: 'Company Moderator',
+          label: 'Manager',
           value: 'companyModerator',
         },
         {
-          label: 'User',
+          label: 'Shop bediende',
           value: 'user',
         },
       ],

@@ -1,14 +1,8 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, PayloadRequest, Where } from 'payload'
 
-import {
-  FixedToolbarFeature,
-  InlineToolbarFeature,
-  lexicalEditor,
-} from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
-import { authenticated } from '../access/authenticated'
 import { generateMediaPlaceholders } from '../hooks/generateMediaPlaceholders'
 
 const filename = fileURLToPath(import.meta.url)
@@ -53,27 +47,8 @@ export const Media: CollectionConfig = {
         },
       }
     },
-    read: ({ req }) => {
-      // Admins can see all media
-      if (req.user?.role === 'admin') {
-        return true
-      }
-
-      const companyIds = normalizeCompanyIds(req.user?.company)
-
-      if (companyIds.length === 0) {
-        return false
-      }
-
-      // Users and company moderators can only see media from their own company
-      return {
-        company: {
-          in: companyIds,
-        },
-      }
-    },
+    read: () => true, // All can read
     update: ({ req }) => {
-      // Admins can update all media
       if (req.user?.role === 'admin') {
         return true
       }
@@ -84,7 +59,6 @@ export const Media: CollectionConfig = {
         return false
       }
 
-      // Company moderators can update media from their own company
       return {
         company: {
           in: companyIds,
@@ -96,19 +70,11 @@ export const Media: CollectionConfig = {
     {
       name: 'alt',
       type: 'text',
+      required: true,
     },
     {
-      name: 'caption',
-      type: 'richText',
-      editor: lexicalEditor({
-        features: ({ rootFeatures }) => {
-          return [...rootFeatures, FixedToolbarFeature(), InlineToolbarFeature()]
-        },
-      }),
-    },
-    {
-      name: 'lqip',
-      type: 'textarea',
+      name: 'hashblur',
+      type: 'text',
       admin: {
         readOnly: true,
       },
@@ -125,14 +91,44 @@ export const Media: CollectionConfig = {
     adminThumbnail: 'thumbnail',
     focalPoint: true,
     imageSizes: [
-      { name: 'thumbnail', width: 300 },
-      { name: 'square', width: 500, height: 500 },
-      { name: 'small', width: 600 },
-      { name: 'medium', width: 900 },
-      { name: 'large', width: 1400 },
-      { name: 'xlarge', width: 1920 },
-      { name: 'og', width: 1200, height: 630, crop: 'center' },
+      {
+        name: 'thumbnail',
+        width: 300,
+      },
+      {
+        name: 'square',
+        width: 500,
+        height: 500,
+      },
+      {
+        name: 'small',
+        width: 600,
+      },
+      {
+        name: 'medium',
+        width: 900,
+      },
+      {
+        name: 'large',
+        width: 1400,
+      },
+      {
+        name: 'xlarge',
+        width: 1920,
+      },
+      {
+        name: 'og',
+        width: 1200,
+        height: 630,
+        crop: 'center',
+      },
     ],
+    formatOptions: {
+      format: 'webp', // Convert to WebP
+      options: {
+        quality: 80, // WebP quality (0-100)
+      },
+    },
   },
   hooks: {
     beforeChange: [

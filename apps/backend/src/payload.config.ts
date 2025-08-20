@@ -13,6 +13,11 @@ import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Products } from './collections/Products'
+import { Orders } from './collections/Orders' // Added import
+import { Cart } from './collections/Cart' // Added import
+import { Discounts } from './collections/Discounts' // Added import
+import { ShippingMethods } from './collections/ShippingMethods' // Added import
+import { Payments } from './collections/Payments' // Added import
 import { Users } from './collections/Users'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
@@ -64,7 +69,7 @@ export default buildConfig({
     },
   }),
   // Header and Footer are now collections
-  collections: [Pages, Posts, Media, Categories, Companies, Users, Header, Footer, Products],
+  collections: [Pages, Posts, Media, Categories, Companies, Users, Header, Footer, Products, Orders, Cart, Discounts, ShippingMethods, Payments], // Added Payments
   cors: [getServerSideURL()].filter(Boolean),
   // No longer globals
   globals: [],

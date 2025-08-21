@@ -1,0 +1,45 @@
+import type { Block } from 'payload'
+
+export const HeroBlock: Block = {
+  slug: 'hero',
+  labels: {
+    singular: 'Hero',
+    plural: 'Heros',
+  },
+  fields: [
+    { name: 'headline', type: 'text' },
+    { name: 'subheadline', type: 'text' },
+    {
+      name: 'alignment',
+      type: 'select',
+      options: ['left', 'center', 'right'],
+    },
+    {
+      name: 'backgroundImage',
+      type: 'relationship',
+      relationTo: 'media',
+    },
+    {
+      name: 'overlay',
+      type: 'group',
+      fields: [
+        { name: 'enabled', type: 'checkbox' },
+        { name: 'color', type: 'text' },
+        { name: 'opacity', type: 'number' },
+      ],
+    },
+    {
+      name: 'cta',
+      type: 'group',
+      fields: [
+        { name: 'label', type: 'text' },
+        { name: 'href', type: 'text' },
+        {
+          name: 'style',
+          type: 'select',
+          options: ['primary', 'secondary', 'outline'],
+        },
+      ],
+    },
+  ],
+}

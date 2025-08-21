@@ -1,0 +1,53 @@
+import type { Endpoint } from 'payload';
+
+export const initEndpoint: Endpoint = {
+  path: '/init',
+  method: 'post',
+  handler: async (req) => {
+    const apiKey = req.headers.get('x-api-key');
+    const domain = req.query.domain; // Assuming domain is passed as a query parameter
+
+    if (!apiKey || !domain) {
+      return Response.json({ message: 'API Key and Domain parameters are required.' }, { status: 400 });
+    }
+
+    const companies = await req.payload.find({
+      collection: 'companies',
+      where: {
+        domain: {
+          equals: domain,
+        },
+        apiKey: {
+          equals: apiKey,
+        },
+      },
+      limit: 1, // We expect only one company per domain and API key
+    });
+
+    if (companies.docs.length === 0) {
+      return Response.json({ message: 'Unauthorized or Company not found.' }, { status: 401 });
+    }
+
+    const company = companies.docs[0];
+
+    const colorsAndFonts = {
+      id: company.id,
+      name: company.name,
+      font: company.font,
+      colors: {
+        primaryColor: company.primaryColor,
+        onPrimaryColor: company.onPrimaryColor,
+        secondaryColor: company.secondaryColor,
+        onSecondaryColor: company.onSecondaryColor,
+        accentColor: company.accentColor,
+        onAccentColor: company.onAccentColor,
+        tertiaryColor: company.tertiaryColor,
+        onTertiaryColor: company.onTertiaryColor,
+        backgroundColor: company.backgroundColor,
+        textColor: company.textColor,
+      },
+    };
+
+    return Response.json(colorsAndFonts);
+  },
+};

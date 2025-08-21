@@ -1,12 +1,14 @@
-import type { Form } from '@/payload-types'
+import type { Company, Form } from '@/payload-types'
 import { RequiredDataFromCollectionSlug } from 'payload'
 
 type ContactArgs = {
   contactForm: Form
+  company: Company
 }
 
 export const contact: (args: ContactArgs) => RequiredDataFromCollectionSlug<'pages'> = ({
   contactForm,
+  company,
 }) => {
   return {
     slug: 'contact',
@@ -52,5 +54,6 @@ export const contact: (args: ContactArgs) => RequiredDataFromCollectionSlug<'pag
       },
     ],
     title: 'Contact',
+    company: company.id,
   }
 }

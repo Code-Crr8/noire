@@ -7,6 +7,14 @@ import { CallToActionBlock } from '@/blocks/CallToAction/Component'
 import { ContentBlock } from '@/blocks/Content/Component'
 import { FormBlock } from '@/blocks/Form/Component'
 import { MediaBlock } from '@/blocks/MediaBlock/Component'
+import { SectionBlock } from '@/blocks/SectionBlock/Component'
+import { HeroBlock } from '@/blocks/HeroBlock/Component'
+import { ImageBlock } from '@/blocks/ImageBlock/Component'
+import { FeaturedProductsBlock } from '@/blocks/FeaturedProductsBlock/Component'
+import { ProductCategoriesBlock } from '@/blocks/ProductCategoriesBlock/Component'
+import { CTABlock } from '@/blocks/CTABlock/Component'
+import { SpacerBlock } from '@/blocks/SpacerBlock/Component'
+import { NavigationBlock } from '@/blocks/NavigationBlock/Component'
 
 const blockComponents = {
   archive: ArchiveBlock,
@@ -14,6 +22,14 @@ const blockComponents = {
   cta: CallToActionBlock,
   formBlock: FormBlock,
   mediaBlock: MediaBlock,
+  section: SectionBlock,
+  hero: HeroBlock,
+  image: ImageBlock,
+  featuredProducts: FeaturedProductsBlock,
+  productCategories: ProductCategoriesBlock,
+  ctta: CTABlock,
+  spacer: SpacerBlock,
+  navigation: NavigationBlock,
 }
 
 export const RenderBlocks: React.FC<{

@@ -10,7 +10,6 @@ import RichText from '@/components/RichText'
 
 import type { Post } from '@/payload-types'
 
-import { PostHero } from '@/heros/PostHero'
 import { generateMeta } from '@/utilities/generateMeta'
 import PageClient from './page.client'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
@@ -21,16 +20,26 @@ export async function generateStaticParams() {
     collection: 'posts',
     draft: false,
     limit: 1000,
-    overrideAccess: false,
+    overrideAccess: true,
     pagination: false,
     select: {
       slug: true,
     },
   })
 
-  const params = posts.docs.map(({ slug }) => {
-    return { slug }
-  })
+  const params = posts.docs.map((post) => {
+    const slug: any = post.slug; // Temporarily cast to any
+
+    // Check if slug is an object and has the 'nl' property as a string
+    if (typeof slug === 'object' && slug !== null && typeof slug.nl === 'string') {
+      return { slug: slug.nl }
+    }
+    // If slug is already a string, use it directly
+    if (typeof slug === 'string') {
+      return { slug: slug }
+    }
+    return null // Skip if slug is not a valid string or localized object
+  }).filter(Boolean) // Filter out null values
 
   return params
 }
@@ -58,7 +67,7 @@ export default async function Post({ params: paramsPromise }: Args) {
 
       {draft && <LivePreviewListener />}
 
-      <PostHero post={post} />
+     
 
       <div className="flex flex-col items-center gap-4 pt-8">
         <div className="container">
@@ -91,8 +100,9 @@ const queryPostBySlug = cache(async ({ slug }: { slug: string }) => {
     collection: 'posts',
     draft,
     limit: 1,
-    overrideAccess: draft,
+    overrideAccess: true,
     pagination: false,
+    depth: 1,
     where: {
       slug: {
         equals: slug,

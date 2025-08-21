@@ -68,7 +68,9 @@ export const Companies: CollectionConfig = {
     description: 'Represents the SaaS tenants - the companies using the platform. It holds their branding and core SaaS subscription info.',
     // Hide this collection from the admin panel for regular users
     hidden: ({ user }) => user?.role === 'user',
+    group: 'System Administration', // Added group
   },
+
   fields: [
     {
       name: 'name',
@@ -108,6 +110,7 @@ export const Companies: CollectionConfig = {
       name: 'domain',
       type: 'text',
       unique: true,
+      index: true, // Added index
     },
     {
       name: 'font',
@@ -152,6 +155,20 @@ export const Companies: CollectionConfig = {
     {
       name: 'textColor',
       type: 'text',
+    },
+    {
+      name: 'apiKey',
+      type: 'text',
+      unique: true,
+      access: {
+        read: ({ req }) => req.user?.role === 'admin',
+      },
+      admin: {
+        hidden: true,
+        components: {
+          Field: '@/admin/components/GenerateApiKeyButton#default',
+        },
+      },
     },
   ],
 }

@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Where } from 'payload'
 
 import {
   BlocksFeature,
@@ -27,12 +27,32 @@ import {
 } from '@payloadcms/plugin-seo/fields'
 import { slugField } from '@/fields/slug'
 
+/**
+ * Normalizes the `company` field from the user object into an array of valid numeric IDs.
+ */
+function normalizeCompanyIds(input: unknown): number[] {
+  const arr = Array.isArray(input) ? input : [input]
+
+  return arr
+    .map(item => {
+      if (!item) return null // null or undefined
+      if (typeof item === 'object' && 'id' in item) {
+        return Number((item as { id: unknown }).id)
+      }
+      return Number(item)
+    })
+    .filter((id): id is number => Number.isFinite(id)) // Keep only finite numbers
+}
+
 export const Posts: CollectionConfig<'posts'> = {
   slug: 'posts',
   access: {
     create: authenticated,
     delete: authenticated,
-    read: authenticatedOrPublished,
+    read: ({ req }): boolean | Where => {
+      // Temporarily return true for debugging
+      return true;
+    },
     update: authenticated,
   },
   // This config controls what's populated by default when a post is referenced
@@ -67,12 +87,29 @@ export const Posts: CollectionConfig<'posts'> = {
         req,
       }),
     useAsTitle: 'title',
+    group: 'Site Content', // Added group
   },
   fields: [
     {
       name: 'title',
       type: 'text',
       required: true,
+    },
+    {
+      name: 'company',
+      type: 'relationship',
+      relationTo: 'companies',
+      hasMany: false, // A post belongs to one company
+      required: true,
+      index: true, // Added index
+      admin: {
+        position: 'sidebar',
+      },
+      access: {
+        // Only admins can set or change the company for a post
+        create: ({ req }) => req.user?.role === 'admin',
+        update: ({ req }) => req.user?.role === 'admin',
+      },
     },
     {
       type: 'tabs',

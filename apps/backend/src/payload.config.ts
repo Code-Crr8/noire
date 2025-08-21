@@ -4,6 +4,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import sharp from 'sharp' // sharp-import
 import path from 'path'
 import { buildConfig, PayloadRequest } from 'payload'
+
 import { fileURLToPath } from 'url'
 
 import { Categories } from './collections/Categories'
@@ -11,12 +12,19 @@ import { Companies } from './collections/Companies'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
+import { Products } from './collections/Products'
+import { Orders } from './collections/Orders' // Added import
+import { Cart } from './collections/Cart' // Added import
+import { Discounts } from './collections/Discounts' // Added import
+import { ShippingMethods } from './collections/ShippingMethods' // Added import
+import { Payments } from './collections/Payments' // Added import
 import { Users } from './collections/Users'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
 import { plugins } from './plugins'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
+import { initEndpoint } from './endpoints/init'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -53,6 +61,8 @@ export default buildConfig({
         },
       ],
     },
+    // Add admin groups
+
   },
   editor: defaultLexical,
   db: postgresAdapter({
@@ -61,7 +71,7 @@ export default buildConfig({
     },
   }),
   // Header and Footer are now collections
-  collections: [Pages, Posts, Media, Categories, Companies, Users, Header, Footer],
+  collections: [Pages, Posts, Media, Categories, Companies, Users, Header, Footer, Products, Orders, Cart, Discounts, ShippingMethods, Payments],
   cors: [getServerSideURL()].filter(Boolean),
   // No longer globals
   globals: [],
@@ -102,4 +112,16 @@ export default buildConfig({
     },
     tasks: [],
   },
+  endpoints: [
+    {
+      path: '/hello',
+      method: 'get',
+      handler: async (req) => {
+       return Response.json({
+          message: 'successfully updated tracking info',
+        })
+      },
+    },
+    initEndpoint,
+  ],
 })

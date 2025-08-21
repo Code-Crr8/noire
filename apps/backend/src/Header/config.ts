@@ -25,6 +25,7 @@ export const Header: CollectionConfig = {
   admin: {
     useAsTitle: 'company',
     description: 'Each header is uniquely associated with a company.',
+    group: 'Site Content', // Added group
   },
   access: {
     // Only admins can create, update or delete

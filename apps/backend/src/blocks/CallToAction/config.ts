@@ -10,7 +10,7 @@ import {
 import { linkGroup } from '../../fields/linkGroup'
 
 export const CallToAction: Block = {
-  slug: 'cta',
+  slug: 'ctta',
   interfaceName: 'CallToActionBlock',
   fields: [
     {

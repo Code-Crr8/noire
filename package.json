@@ -12,7 +12,8 @@
     "migrate": "pnpm --filter backend migrate",
     "migrate:create": "pnpm --filter backend migrate:create",
     "migrate:down": "pnpm --filter backend migrate:down",
-    "migrate:status": "pnpm --filter backend migrate:status"
+    "migrate:status": "pnpm --filter backend migrate:status",
+    "build": "pnpm --filter backend run test && pnpm --filter backend build && pnpm --filter frontend build"
   },
   "devDependencies": {
     "concurrently": "^9.2.0",

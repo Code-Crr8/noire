@@ -155,3 +155,46 @@ This plan outlines the key phases and tasks for developing the backend infrastru
 *   **Sub-task 0.3.4.1.2:** Implement the `/api/v1` prefix for all collection and custom API endpoints in Payload. This can often be configured in your `serverURL` or Express router setup.
 *   **Sub-task 0.3.4.1.3:** Create a simple "health check" endpoint (e.g., `/api/v1/health`) that returns the current `apiVersion` and `environment` in its JSON response, similar to your example. This is a great starting point for response metadata.
 *   **Sub-task 0.3.4.1.4:** (Optional for MVP) Begin basic API documentation (e.g., using Payload's built-in Swagger/OpenAPI support) that reflects the v1 endpoints.
+
+---
+
+## EPIC 4: Quality Assurance & Testing
+
+
+
+**Goal:** Ensure the backend is reliable, secure, and free of regressions by implementing a comprehensive, automated testing strategy.
+
+### Feature 0.4.1: Test Infrastructure Setup
+
+**Story 0.4.1.1:** As a developer, I want to set up a robust testing environment so that I can write and run automated tests efficiently.
+
+*   **Sub-task 0.4.1.1.1:** Choose and configure a test runner framework (e.g., Vitest, Jest).
+*   **Sub-task 0.4.1.1.2:** Configure scripts in `package.json` to run tests (e.g., `pnpm test`).
+*   **Sub-task 0.4.1.1.3:** Set up a separate test database configuration to ensure tests do not affect development data.
+*   **Sub-task 0.4.1.1.4:** Integrate testing into the CI/CD pipeline (`Sub-task 0.3.3.1.3`) to run tests automatically before any deployment.
+
+### Feature 0.4.2: Unit & Integration Testing for Core Logic
+
+**Story 0.4.2.1:** As a developer, I want to write unit and integration tests for critical business logic to prevent bugs in core e-commerce functions.
+
+*   **Sub-task 0.4.2.1.1:** Write unit tests for Payload hooks (e.g., the hook that auto-generates the unique `orderNumber`).
+*   **Sub-task 0.4.2.1.2:** Write integration tests for the inventory update logic (`Sub-task 0.2.2.1.3`) to confirm stock is correctly decremented upon order creation.
+*   **Sub-task 0.4.2.1.3:** Write integration tests for the guest-to-user cart merge logic (`Sub-task 0.2.1.2.2`).
+*   **Sub-task 0.4.2.1.4:** Write tests for custom validation rules (`Sub-task 0.1.1.2.2`) to ensure bad data is rejected.
+*   **Sub-task 0.4.2.1.5:** Write tests for the Payload Access Control functions to ensure security rules are correctly enforced (e.g., a customer cannot read another customer's orders).
+
+### Feature 0.4.3: End-to-End API Testing for Critical Flows
+
+**Story 0.4.3.1:** As a QA engineer, I want to test key user flows via the API to ensure the complete system works together as expected from a client's perspective.
+
+*   **Sub-task 0.4.3.1.1:** Develop an E2E test script for the "Happy Path" checkout flow:
+    1.  Create a user.
+    2.  Log in to get a token.
+    3.  Add a product to the cart.
+    4.  Retrieve the cart.
+    5.  Simulate a successful payment (mocking the Stripe API call).
+    6.  Verify the order is created correctly in the database.
+*   **Sub-task 0.4.3.1.2:** Develop an E2E test for protected routes (e.g., verify that a request to `/api/orders` without a valid token fails with a 401 Unauthorized error).
+*   **Sub-task 0.4.3.1.3:** Develop an E2E test for fetching order history, ensuring a user only receives their own orders.
+
+---

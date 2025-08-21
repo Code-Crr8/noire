@@ -3,6 +3,11 @@
   "private": true,
   "scripts": {
     "dev:b": "pnpm --filter backend dev",
+    "devkey:b": "pnpm --filter backend dev:key",
+    "test:b": "pnpm --filter backend run test",
+    "test:int": "pnpm --filter backend run test:int",
+    "test:b:watch": "pnpm --filter backend run test:watch",
+    "test:b:coverage": "pnpm --filter backend run coverage",
     "dev:f": "pnpm --filter frontend dev",
     "migrate": "pnpm --filter backend migrate",
     "migrate:create": "pnpm --filter backend migrate:create",
@@ -14,6 +19,7 @@
     "cross-env": "^7.0.3",
     "dotenv-cli": "^7.4.2",
     "nodemon": "^3.1.10",
+    "supabase": "^2.34.3",
     "typescript": "^5.9.2"
   },
   "pnpm": {

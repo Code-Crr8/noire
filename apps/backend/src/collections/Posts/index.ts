@@ -87,6 +87,7 @@ export const Posts: CollectionConfig<'posts'> = {
         req,
       }),
     useAsTitle: 'title',
+    group: 'Site Content', // Added group
   },
   fields: [
     {
@@ -100,6 +101,7 @@ export const Posts: CollectionConfig<'posts'> = {
       relationTo: 'companies',
       hasMany: false, // A post belongs to one company
       required: true,
+      index: true, // Added index
       admin: {
         position: 'sidebar',
       },

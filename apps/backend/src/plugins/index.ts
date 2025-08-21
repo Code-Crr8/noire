@@ -25,9 +25,14 @@ const generateURL: GenerateURL<Post | Page> = ({ doc }) => {
 }
 
 export const plugins: Plugin[] = [
+  
   redirectsPlugin({
+    
     collections: ['pages', 'posts'],
     overrides: {
+         admin: {
+    group: 'Marketing & SEO',
+  },
       // @ts-expect-error - This is a valid override, mapped fields don't resolve to the same type
       fields: ({ defaultFields }) => {
         return defaultFields.map((field) => {
@@ -56,10 +61,14 @@ export const plugins: Plugin[] = [
     generateURL,
   }),
   formBuilderPlugin({
+    
     fields: {
       payment: false,
     },
     formOverrides: {
+      admin: {
+    group: 'Forms',
+  },
       fields: ({ defaultFields }) => {
         return defaultFields.map((field) => {
           if ('name' in field && field.name === 'confirmationMessage') {
@@ -80,11 +89,20 @@ export const plugins: Plugin[] = [
         })
       },
     },
+    formSubmissionOverrides: {
+      admin: {
+        group: 'Forms',
+      },
+    },
   }),
+  
   searchPlugin({
     collections: ['posts'],
     beforeSync: beforeSyncWithSearch,
     searchOverrides: {
+         admin: {
+    group: 'Marketing & SEO',
+  },
       fields: ({ defaultFields }) => {
         return [...defaultFields, ...searchFields]
       },

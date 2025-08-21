@@ -18,6 +18,9 @@ function normalizeCompanyIds(input: unknown): number[] {
 
 export const Payments: CollectionConfig = {
   slug: 'payments',
+  admin: {
+    group: 'Store Management',
+  },
   access: {
     create: () => false, // System Only: Payments are created programmatically by the server.
     read: async ({ req }: { req: PayloadRequest }): Promise<boolean | Where> => {
@@ -90,6 +93,7 @@ export const Payments: CollectionConfig = {
       relationTo: 'orders',
       required: true,
       hasMany: false,
+      index: true, // Added index
     },
     {
       name: 'amount',

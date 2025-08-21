@@ -5,6 +5,7 @@ export const Orders: CollectionConfig = {
   slug: 'orders',
   admin: {
     useAsTitle: 'orderNumber',
+    group: 'Store Management',
   },
   access: {
     read: ({ req }: { req: PayloadRequest }): boolean | Where => {
@@ -65,6 +66,7 @@ export const Orders: CollectionConfig = {
       type: 'relationship',
       relationTo: 'users',
       required: true,
+      index: true, // Added index
     },
     {
       name: 'orderDate',
@@ -210,6 +212,7 @@ export const Orders: CollectionConfig = {
       ],
       defaultValue: 'pending',
       required: true,
+      index: true, // Added index
     },
     {
       name: 'shippingAddress',

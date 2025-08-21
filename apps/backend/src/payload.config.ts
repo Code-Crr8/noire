@@ -61,6 +61,8 @@ export default buildConfig({
         },
       ],
     },
+    // Add admin groups
+
   },
   editor: defaultLexical,
   db: postgresAdapter({
@@ -69,7 +71,7 @@ export default buildConfig({
     },
   }),
   // Header and Footer are now collections
-  collections: [Pages, Posts, Media, Categories, Companies, Users, Header, Footer, Products, Orders, Cart, Discounts, ShippingMethods, Payments], // Added Payments
+  collections: [Pages, Posts, Media, Categories, Companies, Users, Header, Footer, Products, Orders, Cart, Discounts, ShippingMethods, Payments],
   cors: [getServerSideURL()].filter(Boolean),
   // No longer globals
   globals: [],

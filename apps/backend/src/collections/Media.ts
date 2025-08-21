@@ -27,6 +27,9 @@ function normalizeCompanyIds(input: unknown): number[] {
 
 export const Media: CollectionConfig = {
   slug: 'media',
+  admin: {
+    group: 'Site Content',
+  },
   access: {
     create: ({ req }) => {
       return req.user?.role === 'admin' || req.user?.role === 'companyModerator'

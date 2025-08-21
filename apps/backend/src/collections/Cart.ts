@@ -3,6 +3,9 @@ import type { User } from '../payload-types'
 
 export const Cart: CollectionConfig = {
   slug: 'cart',
+  admin: {
+    group: 'Store Management',
+  },
   access: {
     create: () => true, // Public: Any user or guest can create a cart.
     read: ({ req }: { req: PayloadRequest }): boolean | Where => {
@@ -45,6 +48,7 @@ export const Cart: CollectionConfig = {
       relationTo: 'users',
       hasMany: false,
       required: false, // Optional for guest carts
+      index: true, // Added index
     },
     {
       name: 'company',
@@ -52,6 +56,7 @@ export const Cart: CollectionConfig = {
       relationTo: 'companies',
       hasMany: false,
       required: true,
+      index: true, // Added index
     },
     {
       name: 'items',

@@ -58,6 +58,7 @@ export const Users: CollectionConfig = {
   admin: {
     defaultColumns: ['name', 'email'],
     useAsTitle: 'name',
+    group: 'System Administration',
   },
   auth: true,
   fields: [
@@ -70,6 +71,7 @@ export const Users: CollectionConfig = {
       type: 'relationship',
       relationTo: 'companies',
       hasMany: true,
+      index: true, // Added index
       access: {
         // Only admins can create or update this field
         create: ({ req }) => req.user?.role === 'admin',

@@ -18,6 +18,9 @@ function normalizeCompanyIds(input: unknown): number[] {
 
 export const Discounts: CollectionConfig = {
   slug: 'discounts',
+  admin: {
+    group: 'Store Management',
+  },
   access: {
     read: () => true, // Public: Anyone can read discount information
     create: ({ req }: { req: PayloadRequest }): boolean | Where => {
@@ -78,6 +81,7 @@ export const Discounts: CollectionConfig = {
       type: 'relationship',
       relationTo: 'companies',
       required: true,
+      index: true, // Added index
     },
     {
       name: 'code',

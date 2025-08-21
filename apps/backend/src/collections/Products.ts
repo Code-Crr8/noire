@@ -22,6 +22,7 @@ export const Products: CollectionConfig = {
   slug: 'products',
   admin: {
     useAsTitle: 'name',
+    group: 'Store Management',
   },
   access: {
     read: ({ req }): boolean | Where => {
@@ -107,6 +108,7 @@ export const Products: CollectionConfig = {
       relationTo: 'companies',
       required: true,
       hasMany: false,
+      index: true, // Added index
     },
     {
       name: 'description',
@@ -151,6 +153,7 @@ export const Products: CollectionConfig = {
       ],
       defaultValue: 'draft',
       required: true,
+      index: true, // Added index
       admin: {
         position: 'sidebar',
       },

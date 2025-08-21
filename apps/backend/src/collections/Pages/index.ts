@@ -63,6 +63,7 @@ export const Pages: CollectionConfig<'pages'> = {
         req,
       }),
     useAsTitle: 'title',
+    group: 'Site Content', // Added group
   },
   fields: [
     {
@@ -80,6 +81,7 @@ export const Pages: CollectionConfig<'pages'> = {
       relationTo: 'companies',
       hasMany: false,
       required: true,
+      index: true, // Added index
       admin: {
         description: 'The company this page belongs to',
         position: 'sidebar',

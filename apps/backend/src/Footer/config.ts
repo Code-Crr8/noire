@@ -25,6 +25,7 @@ export const Footer: CollectionConfig = {
   admin: {
     useAsTitle: 'company',
     description: 'Each footer is uniquely associated with a company.',
+    group: 'Site Content', // Added group
   },
   access: {
     // Only admins can create, update or delete

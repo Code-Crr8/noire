@@ -18,6 +18,9 @@ function normalizeCompanyIds(input: unknown): number[] {
 
 export const ShippingMethods: CollectionConfig = {
   slug: 'shippingMethods',
+  admin: {
+    group: 'Store Management',
+  },
   access: {
     read: () => true, // Public: Anyone can read shipping methods
     create: ({ req }: { req: PayloadRequest }): boolean | Where => {
@@ -78,6 +81,7 @@ export const ShippingMethods: CollectionConfig = {
       type: 'relationship',
       relationTo: 'companies',
       required: true,
+      index: true, // Added index
     },
     {
       name: 'name',

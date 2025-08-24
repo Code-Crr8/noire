@@ -244,6 +244,7 @@ export const Orders: CollectionConfig = {
       name: 'paymentIntentID',
       type: 'text',
       index: true,
+      unique: true,
     },
   ],
 }

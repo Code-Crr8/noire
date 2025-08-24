@@ -4,6 +4,11 @@ import { authenticated } from '../access/authenticated'
 
 /**
  * Normalizes the `company` field from the user object into an array of valid numeric IDs.
+ * This function handles cases where the input is a single value or an array,
+ * and extracts the 'id' property if the input contains objects.
+ * It ensures that the output is always an array of numbers.
+ * @param input - The value to normalize, which can be a single ID, an object with an ID, or an array of these.
+ * @returns An array of numeric company IDs.
  */
 function normalizeCompanyIds(input: unknown): number[] {
   const arr = Array.isArray(input) ? input : [input]
@@ -26,24 +31,25 @@ export const Companies: CollectionConfig = {
     plural: 'Companies',
   },
   access: {
-    // Only admins can create, update, or delete companies
+    // Only admins can create, update, or delete companies.
     create: ({ req }) => req.user?.role === 'admin',
     update: ({ req }) => req.user?.role === 'admin',
     delete: ({ req }) => req.user?.role === 'admin',
+    // Read access is more complex:
     read: ({ req }) => {
       const { user } = req
 
-      // Deny access if no user is logged in
+      // Deny access if no user is logged in.
       if (!user) {
         return false
       }
 
-      // Admins can see all companies
+      // Admins can see all companies.
       if (user.role === 'admin') {
         return true
       }
 
-      // Company moderators can only see the companies they are part of
+      // Company moderators can only see the companies they are associated with.
       if (user.role === 'companyModerator') {
         const companyIds = normalizeCompanyIds(user.company)
 
@@ -52,6 +58,7 @@ export const Companies: CollectionConfig = {
           return false
         }
 
+        // Return a query constraint to filter companies by their ID.
         return {
           id: {
             in: companyIds,
@@ -66,9 +73,9 @@ export const Companies: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     description: 'Represents the SaaS tenants - the companies using the platform. It holds their branding and core SaaS subscription info.',
-    // Hide this collection from the admin panel for regular users
+    // Hide this collection from the admin panel for regular users.
     hidden: ({ user }) => user?.role === 'user',
-    group: 'System Administration', // Added group
+    group: 'System Administration', // Group this collection under 'System Administration' in the admin panel.
   },
 
   fields: [
@@ -77,24 +84,34 @@ export const Companies: CollectionConfig = {
       type: 'text',
       required: true,
       unique: true,
+      label: 'Company Name',
     },
     {
       name: 'logo',
       type: 'relationship',
       relationTo: 'media',
       hasMany: false,
+      label: 'Company Logo',
     },
     {
       name: 'stripeCustomerId',
       type: 'text',
       unique: true,
       index: true,
+      label: 'Stripe Customer ID',
+      admin: {
+        description: 'The ID of the customer in Stripe.',
+      },
     },
     {
       name: 'stripeSubscriptionId',
       type: 'text',
       unique: true,
       index: true,
+      label: 'Stripe Subscription ID',
+      admin: {
+        description: 'The ID of the subscription in Stripe.',
+      },
     },
     {
       name: 'subscriptionStatus',
@@ -105,13 +122,19 @@ export const Companies: CollectionConfig = {
         'past_due',
         'cancelled',
       ],
+      label: 'Subscription Status',
     },
     {
       name: 'domain',
       type: 'text',
       unique: true,
-      index: true, // Added index
+      index: true, // Index this field for faster queries.
+      label: 'Domain',
+      admin: {
+        description: 'The custom domain for the company. This is used for multi-tenancy.',
+      },
     },
+    // The following fields are for custom branding of the company's instance.
     {
       name: 'font',
       type: 'text',
@@ -161,11 +184,13 @@ export const Companies: CollectionConfig = {
       type: 'text',
       unique: true,
       access: {
+        // Only admins can read the API key.
         read: ({ req }) => req.user?.role === 'admin',
       },
       admin: {
-        hidden: true,
+        hidden: true, // Hide the API key from the admin panel by default.
         components: {
+          // Use a custom component to generate the API key.
           Field: '@/admin/components/GenerateApiKeyButton#default',
         },
       },

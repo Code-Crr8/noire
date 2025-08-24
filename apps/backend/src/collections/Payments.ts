@@ -1,5 +1,5 @@
 import type { CollectionConfig, PayloadRequest, Where } from 'payload'
-import type { User } from '../payload-types'
+import type { User as _User } from '../payload-types'
 
 // Helper function for company-specific access
 function normalizeCompanyIds(input: unknown): number[] {

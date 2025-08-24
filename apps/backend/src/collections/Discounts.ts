@@ -1,5 +1,5 @@
 import type { CollectionConfig, PayloadRequest, Where } from 'payload'
-import type { User } from '../payload-types'
+import type { User as _User, Discount } from '../payload-types'
 
 // Helper function for company-specific access
 function normalizeCompanyIds(input: unknown): number[] {
@@ -99,10 +99,27 @@ export const Discounts: CollectionConfig = {
       name: 'value',
       type: 'number',
       required: true,
+      validate: (value: any, { siblingData }: any) => {
+        if (typeof value === 'number') {
+          if (siblingData?.type === 'percentage' && (value < 0 || value > 100)) {
+            return 'Percentage value must be between 0 and 100.';
+          }
+          if (value < 0) {
+            return 'Value must be a positive number.';
+          }
+        }
+        return true;
+      },
     },
     {
       name: 'minOrderTotal',
       type: 'number',
+      validate: (value: any) => {
+        if (typeof value === 'number' && value < 0) {
+          return 'Minimum order total must be a positive number.';
+        }
+        return true;
+      },
     },
     {
       name: 'startDate',
@@ -111,10 +128,22 @@ export const Discounts: CollectionConfig = {
     {
       name: 'endDate',
       type: 'date',
+      validate: (value: any, { siblingData }: any) => {
+        if (typeof value === 'string' && siblingData?.startDate && new Date(value) < new Date(siblingData.startDate)) {
+          return 'End date must be after start date.';
+        }
+        return true;
+      },
     },
     {
       name: 'usageLimit',
       type: 'number',
+      validate: (value: any) => {
+        if (typeof value === 'number' && value < 0) {
+          return 'Usage limit must be a positive number.';
+        }
+        return true;
+      },
     },
     {
       name: 'appliesTo',

@@ -1,5 +1,5 @@
 import type { CollectionConfig, PayloadRequest, Where } from 'payload'
-import type { User } from '../payload-types'
+import type { User as _User } from '../payload-types'
 
 export const Orders: CollectionConfig = {
   slug: 'orders',
@@ -48,7 +48,7 @@ export const Orders: CollectionConfig = {
       index: true,
       hooks: {
         beforeValidate: [
-          async ({ value }) => {
+          async ({ value }: any) => {
             if (!value) {
               // Generate a unique order number, e.g., "ORD-YYYY-XXXX"
               const date = new Date()
@@ -94,11 +94,23 @@ export const Orders: CollectionConfig = {
           name: 'price',
           type: 'number',
           required: true,
+          validate: (value: any) => {
+            if (typeof value === 'number' && value < 0) {
+              return 'Price must be a positive number.';
+            }
+            return true;
+          },
         },
         {
           name: 'lineTotal',
           type: 'number',
           required: true,
+          validate: (value: any) => {
+            if (typeof value === 'number' && value < 0) {
+              return 'Line total must be a positive number.';
+            }
+            return true;
+          },
         },
         {
           name: 'purchaseDetails',
@@ -118,6 +130,12 @@ export const Orders: CollectionConfig = {
                   name: 'quantity',
                   type: 'number',
                   required: true,
+                  validate: (value: any) => {
+                    if (typeof value === 'number' && value <= 0) {
+                      return 'Quantity must be a positive number.';
+                    }
+                    return true;
+                  },
                 },
                 {
                   name: 'sku',
@@ -136,6 +154,12 @@ export const Orders: CollectionConfig = {
                   name: 'weight',
                   type: 'number',
                   required: true,
+                  validate: (value: any) => {
+                    if (typeof value === 'number' && value <= 0) {
+                      return 'Weight must be a positive number.';
+                    }
+                    return true;
+                  },
                 },
                 {
                   name: 'unit',
@@ -180,6 +204,12 @@ export const Orders: CollectionConfig = {
       name: 'total',
       type: 'number',
       required: true,
+      validate: (value: any) => {
+        if (typeof value === 'number' && value < 0) {
+          return 'Total must be a positive number.';
+        }
+        return true;
+      },
     },
     {
       name: 'status',

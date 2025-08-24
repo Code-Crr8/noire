@@ -1,5 +1,5 @@
 import type { CollectionConfig, PayloadRequest, Where } from 'payload'
-import type { User } from '../payload-types'
+import type { User as _User } from '../payload-types'
 
 /**
  * The Cart collection holds items that a user intends to purchase.
@@ -116,6 +116,12 @@ export const Cart: CollectionConfig = {
           name: 'quantity',
           type: 'number',
           required: true,
+          validate: (value: any) => {
+            if (typeof value === 'number' && value <= 0) {
+              return 'Quantity must be a positive number.';
+            }
+            return true;
+          },
           label: 'Quantity',
         },
       ],

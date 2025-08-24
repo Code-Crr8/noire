@@ -104,9 +104,9 @@ export default buildConfig({
   },
   jobs: {
     access: {
-      run: ({ req }: { req: PayloadRequest }): boolean => {
-        if (req.user) return true
-        const authHeader = req.headers.get('authorization')
+      run: (args: { req: PayloadRequest }): boolean => {
+        if (args.req.user) return true
+        const authHeader = args.req.headers.get('authorization')
         return authHeader === `Bearer ${process.env.CRON_SECRET}`
       },
     },
@@ -116,7 +116,7 @@ export default buildConfig({
     {
       path: '/hello',
       method: 'get',
-      handler: async (req) => {
+      handler: async (_req) => {
        return Response.json({
           message: 'successfully updated tracking info',
         })

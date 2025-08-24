@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { authenticated } from '../access/authenticated'
+import { authenticated as _authenticated } from '../access/authenticated'
 
 /**
  * Normalizes the `company` field from the user object into an array of valid numeric IDs.
@@ -22,6 +22,18 @@ function normalizeCompanyIds(input: unknown): number[] {
       return Number(item)
     })
     .filter((id): id is number => Number.isFinite(id)) // Keep only finite numbers
+}
+
+const hexColorValidator = (value: string) => {
+  if (!value) {
+    return true; // Allow empty value
+  }
+  // Regular expression for hex color validation
+  const hexColorRegex = /^#(?:[0-9a-fA-F]{3}){1,2}$/;
+  if (!hexColorRegex.test(value)) {
+    return 'Invalid hex color format. Please use #RRGGBB or #RGB format.';
+  }
+  return true;
 }
 
 export const Companies: CollectionConfig = {
@@ -129,6 +141,17 @@ export const Companies: CollectionConfig = {
       type: 'text',
       unique: true,
       index: true, // Index this field for faster queries.
+      validate: (value: any) => {
+        if (!value) {
+          return true; // Allow empty value
+        }
+        // Regular expression for domain validation
+        const domainRegex = /^(?!-)[A-Za-z0-9-]+([\-\.] {1}[a-z0-9]+)*\.[A-Za-z]{2,6}$/;
+        if (!domainRegex.test(value)) {
+          return 'Invalid domain format.';
+        }
+        return true;
+      },
       label: 'Domain',
       admin: {
         description: 'The custom domain for the company. This is used for multi-tenancy.',
@@ -142,42 +165,102 @@ export const Companies: CollectionConfig = {
     {
       name: 'primaryColor',
       type: 'text',
+      validate: (value: any) => {
+        if (typeof value === 'string' && value.length > 0) {
+          return /^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value) || 'Invalid hex color format. Please use #RRGGBB or #RGB format.';
+        }
+        return true;
+      },
     },
     {
       name: 'onPrimaryColor',
       type: 'text',
+      validate: (value: any) => {
+        if (typeof value === 'string' && value.length > 0) {
+          return /^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value) || 'Invalid hex color format. Please use #RRGGBB or #RGB format.';
+        }
+        return true;
+      },
     },
     {
       name: 'secondaryColor',
       type: 'text',
+      validate: (value: any) => {
+        if (typeof value === 'string' && value.length > 0) {
+          return /^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value) || 'Invalid hex color format. Please use #RRGGBB or #RGB format.';
+        }
+        return true;
+      },
     },
     {
       name: 'onSecondaryColor',
       type: 'text',
+      validate: (value: any) => {
+        if (typeof value === 'string' && value.length > 0) {
+          return /^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value) || 'Invalid hex color format. Please use #RRGGBB or #RGB format.';
+        }
+        return true;
+      },
     },
     {
       name: 'accentColor',
       type: 'text',
+      validate: (value: any) => {
+        if (typeof value === 'string' && value.length > 0) {
+          return /^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value) || 'Invalid hex color format. Please use #RRGGBB or #RGB format.';
+        }
+        return true;
+      },
     },
     {
       name: 'onAccentColor',
       type: 'text',
+      validate: (value: any) => {
+        if (typeof value === 'string' && value.length > 0) {
+          return /^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value) || 'Invalid hex color format. Please use #RRGGBB or #RGB format.';
+        }
+        return true;
+      },
     },
     {
       name: 'tertiaryColor',
       type: 'text',
+      validate: (value: any) => {
+        if (typeof value === 'string' && value.length > 0) {
+          return /^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value) || 'Invalid hex color format. Please use #RRGGBB or #RGB format.';
+        }
+        return true;
+      },
     },
     {
       name: 'onTertiaryColor',
       type: 'text',
+      validate: (value: any) => {
+        if (typeof value === 'string' && value.length > 0) {
+          return /^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value) || 'Invalid hex color format. Please use #RRGGBB or #RGB format.';
+        }
+        return true;
+      },
     },
     {
       name: 'backgroundColor',
       type: 'text',
+      validate: (value: any) => {
+        if (typeof value === 'string' && value.length > 0) {
+          return /^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value) || 'Invalid hex color format. Please use #RRGGBB or #RGB format.';
+        }
+        return true;
+      },
     },
     {
       name: 'textColor',
       type: 'text',
+      validate: (value: any) => {
+        if (typeof value === 'string' && value.length > 0) {
+          return /^#(?:[0-9a-fA-F]{3}){1,2}$/.test(value) || 'Invalid hex color format. Please use #RRGGBB or #RGB format.';
+        }
+        return true;
+      },
     },
     {
       name: 'apiKey',

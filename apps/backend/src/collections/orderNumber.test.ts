@@ -1,6 +1,6 @@
 // This file contains unit tests for the orderNumber field's beforeValidate hook.
 // The purpose of these tests is to ensure that the order number generation logic is working correctly.
-import { expect, test, vi, describe, it, afterEach } from 'vitest'
+import { expect, test as _test, vi, describe, it, afterEach } from 'vitest'
 import { Orders } from './Orders'
 
 // Helper function to get the beforeValidate hook from the Orders collection definition.

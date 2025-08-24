@@ -1,4 +1,4 @@
-import type { CollectionConfig, PayloadRequest, Where } from 'payload'
+import type { CollectionConfig, PayloadRequest as _PayloadRequest, Where as _Where } from 'payload'
 
 import path from 'path'
 import { fileURLToPath } from 'url'

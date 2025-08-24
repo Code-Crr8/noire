@@ -180,6 +180,7 @@ export const Products: CollectionConfig = {
             {
               name: 'sku',
               type: 'text',
+              unique: true,
             },
             {
               name: 'stock',
@@ -218,6 +219,7 @@ export const Products: CollectionConfig = {
             {
               name: 'sku',
               type: 'text',
+              unique: true,
             },
             {
               name: 'stockInGrams',
@@ -252,6 +254,7 @@ export const Products: CollectionConfig = {
                 {
                   name: 'sku',
                   type: 'text',
+                  unique: true,
                 },
                 {
                   name: 'stock',

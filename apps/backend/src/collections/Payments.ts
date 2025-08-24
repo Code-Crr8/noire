@@ -116,6 +116,7 @@ export const Payments: CollectionConfig = {
       type: 'text',
       unique: true,
       required: true,
+      index: true,
     },
     {
       name: 'status',

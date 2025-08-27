@@ -1,7 +1,8 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Access } from 'payload'
+import { getPayload } from 'payload'
+import configPromise from '@payload-config'
 
 import { authenticated } from '../../access/authenticated'
-import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
 import { Archive } from '../../blocks/ArchiveBlock/config'
 import { CallToAction } from '../../blocks/CallToAction/config'
 import { Content } from '../../blocks/Content/config'
@@ -31,12 +32,69 @@ import {
   PreviewField,
 } from '@payloadcms/plugin-seo/fields'
 
+const companyAndPublished: Access = async ({ req }) => {
+  const { user } = req
+
+  if (user) {
+    if (user.role === 'admin') {
+      return true
+    }
+
+    const userCompanyIds = Array.isArray(user.company) ? user.company.map(c => (typeof c === 'object' ? c.id : c)) : []
+
+    if (userCompanyIds.length > 0) {
+      return {
+        company: {
+          in: userCompanyIds,
+        },
+        _status: {
+          equals: 'published',
+        },
+      }
+    }
+    
+    return false
+
+  } else {
+    const payload = await getPayload({ config: configPromise })
+    const host = req.headers.get('host')
+    
+    if (host) {
+        const companies = await payload.find({
+          collection: 'companies',
+          where: {
+            domain: {
+              equals: host,
+            },
+          },
+          limit: 1,
+          pagination: false,
+        })
+
+        const company = companies.docs[0]
+
+        if (company) {
+          return {
+            company: {
+              equals: company.id,
+            },
+            _status: {
+              equals: 'published',
+            },
+          }
+        }
+    }
+    
+    return false
+  }
+}
+
 export const Pages: CollectionConfig<'pages'> = {
   slug: 'pages',
   access: {
     create: authenticated,
     delete: authenticated,
-    read: authenticatedOrPublished,
+    read: companyAndPublished,
     update: authenticated,
   },
   defaultPopulate: {

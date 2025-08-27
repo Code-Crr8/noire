@@ -51,3 +51,33 @@ export const initEndpoint: Endpoint = {
     return Response.json(colorsAndFonts);
   },
 };
+
+export const pageSlugEndpoint: Endpoint = {
+  path: '/pages/:slug',
+  method: 'get',
+  handler: async (req) => {
+    const slug = req.params.slug;
+
+    if (!slug) {
+      return Response.json({ message: 'Slug parameter is required.' }, { status: 400 });
+    }
+
+    const pages = await req.payload.find({
+      collection: 'pages',
+      where: {
+        slug: {
+          equals: slug,
+        },
+      },
+      limit: 1,
+    });
+
+    if (pages.docs.length === 0) {
+      return Response.json({ message: 'Page not found.' }, { status: 404 });
+    }
+
+    const page = pages.docs[0];
+
+    return Response.json(page);
+  },
+};

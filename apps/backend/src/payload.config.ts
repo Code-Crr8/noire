@@ -24,12 +24,13 @@ import { Header } from './Header/config'
 import { plugins } from './plugins'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
-import { initEndpoint } from './endpoints/init'
+import { initEndpoint, pageSlugEndpoint } from './endpoints/init'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 export default buildConfig({
+  debug: true,
   admin: {
     components: {
       beforeLogin: ['@/components/BeforeLogin'],
@@ -122,6 +123,8 @@ export default buildConfig({
         })
       },
     },
-    initEndpoint,
+        initEndpoint,
+        pageSlugEndpoint,
   ],
 })
+

@@ -58,13 +58,17 @@ const companyAndPublished: Access = async ({ req }) => {
   } else {
     const payload = await getPayload({ config: configPromise })
     const host = req.headers.get('host')
-    
-    if (host) {
+    const apiKey = req.headers.get('x-api-key')
+
+    if (host && apiKey) {
         const companies = await payload.find({
           collection: 'companies',
           where: {
             domain: {
               equals: host,
+            },
+            apiKey: {
+              equals: apiKey,
             },
           },
           limit: 1,

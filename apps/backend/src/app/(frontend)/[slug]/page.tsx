@@ -149,7 +149,7 @@ const queryPageBySlug = cache(async ({ slug, companyId }: { slug: string, compan
     draft,
     limit: 1,
     pagination: false,
-    overrideAccess: draft,
+    overrideAccess: true,
     where: {
       and: [
         {

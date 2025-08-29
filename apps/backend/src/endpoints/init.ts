@@ -57,17 +57,52 @@ export const pageSlugEndpoint: Endpoint = {
   method: 'get',
   handler: async (req) => {
     const slug = req.params.slug;
+    const host = req.headers.get('host');
 
     if (!slug) {
       return Response.json({ message: 'Slug parameter is required.' }, { status: 400 });
     }
 
-    const pages = await req.payload.find({
+    const payload = req.payload;
+
+    let companyId: string | number | null = null;
+
+    if (host) {
+      const companies = await payload.find({
+        collection: 'companies',
+        where: {
+          domain: {
+            equals: host,
+          },
+        },
+        limit: 1,
+        pagination: false,
+      });
+      
+      if (companies.docs.length > 0) {
+        companyId = companies.docs[0].id;
+      }
+    }
+
+    if (!companyId) {
+      return Response.json({ message: 'Company not found for this domain.' }, { status: 404 });
+    }
+
+    const pages = await payload.find({
       collection: 'pages',
       where: {
-        slug: {
-          equals: slug,
-        },
+        and: [
+          {
+            slug: {
+              equals: slug,
+            },
+          },
+          {
+            company: {
+              equals: companyId,
+            },
+          },
+        ]
       },
       limit: 1,
     });

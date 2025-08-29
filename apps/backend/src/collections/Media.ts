@@ -94,44 +94,21 @@ export const Media: CollectionConfig = {
     adminThumbnail: 'thumbnail',
     focalPoint: true,
     imageSizes: [
-      {
-        name: 'thumbnail',
-        width: 300,
-      },
-      {
-        name: 'square',
-        width: 500,
-        height: 500,
-      },
-      {
-        name: 'small',
-        width: 600,
-      },
-      {
-        name: 'medium',
-        width: 900,
-      },
-      {
-        name: 'large',
-        width: 1400,
-      },
-      {
-        name: 'xlarge',
-        width: 1920,
-      },
-      {
-        name: 'og',
-        width: 1200,
-        height: 630,
-        crop: 'center',
-      },
+      { name: 'thumbnail', width: 300, formatOptions: { format: 'webp', options: { quality: 80 } } },
+      { name: 'thumbnail_avif', width: 300, formatOptions: { format: 'avif', options: { quality: 50 } } },
+      { name: 'square', width: 500, height: 500, formatOptions: { format: 'webp', options: { quality: 80 } } },
+      { name: 'square_avif', width: 500, height: 500, formatOptions: { format: 'avif', options: { quality: 80 } } },
+      { name: 'small', width: 600, formatOptions: { format: 'webp', options: { quality: 80 } } },
+      { name: 'small_avif', width: 600, formatOptions: { format: 'avif', options: { quality: 80 } } },
+      { name: 'medium', width: 900, formatOptions: { format: 'webp', options: { quality: 80 } } },
+      { name: 'medium_avif', width: 900, formatOptions: { format: 'avif', options: { quality: 80 } } },
+      { name: 'large', width: 1400, formatOptions: { format: 'webp', options: { quality: 80 } } },
+      { name: 'large_avif', width: 1400, formatOptions: { format: 'avif', options: { quality: 80 } } },
+      { name: 'xlarge', width: 1920, formatOptions: { format: 'webp', options: { quality: 80 } } },
+      { name: 'xlarge_avif', width: 1920, formatOptions: { format: 'avif', options: { quality: 80 } } },
+      { name: 'og', width: 1200, height: 630, crop: 'center', formatOptions: { format: 'webp', options: { quality: 80 } } },
+      { name: 'og_avif', width: 1200, height: 630, crop: 'center', formatOptions: { format: 'avif', options: { quality: 80 } } },
     ],
-    formatOptions: {
-      format: 'webp', // Convert to WebP
-      options: {
-        quality: 80, // WebP quality (0-100)
-      },
-    },
   },
   hooks: {
     beforeChange: [

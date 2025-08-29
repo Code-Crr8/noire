@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
+import crypto from 'crypto'
 
 interface SectionProps {
   padding?: { top?: "small" | "none" | "medium" | "large" | null; bottom?: "small" | "none" | "medium" | "large" | null } | null;
@@ -28,6 +29,24 @@ interface HeroProps {
   cta?: CtaLink[] | null;
 }
 
+function getImageUrl(image: any, sizeName: string, supportsAvif: boolean): string | null {
+  if (typeof image !== 'object' || image === null) {
+    return null;
+  }
+
+  const avifSizeName = `${sizeName}_avif`;
+  const preferredFormat = supportsAvif ? avifSizeName : sizeName;
+  const fallbackFormat = sizeName;
+
+  const selectedSize = image.sizes?.[preferredFormat] || image.sizes?.[fallbackFormat];
+
+  if (selectedSize) {
+    return selectedSize.url;
+  }
+  
+  return image.url || null;
+}
+
 // Helper function to detect if the request is from a mobile device
 function isMobileDevice(userAgent: string | null): boolean {
   console.log('User-Agent in isMobileDevice:', userAgent);
@@ -46,6 +65,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   const host = req.headers.get('host')
   const userAgent = req.headers.get('user-agent')
   const isMobile = isMobileDevice(userAgent)
+  const acceptHeader = req.headers.get('accept');
+  const supportsAvif = !!acceptHeader?.includes('image/avif');
 
   console.log('User-Agent in GET:', userAgent);
   console.log('isMobile in GET:', isMobile);
@@ -62,6 +83,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
         },
       },
       limit: 1,
+      depth: 1,
     })
 
     if (companies.docs.length === 0) {
@@ -266,6 +288,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     }
 
     // 4. Construct the response
+    const logoUrl = getImageUrl(company.logo, 'thumbnail', supportsAvif);
+    const ogImageUrl = getImageUrl(page.meta?.image, 'og', supportsAvif) || "/images/social-og-card.webp";
+    const logoBlurhash = typeof company.logo === 'object' && company.logo !== null ? company.logo.hashblur : null;
+
     const response = {
       page: {
         slug: page.slug,
@@ -274,13 +300,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
           description: page.meta?.description || "Ontdek onze selectie van ambachtelijke kazen, warme gerechten en heerlijke desserts, met passie bereid door Cuisine Clément.",
           ogImage: {
             alt: (typeof page.meta?.image === 'object' && page.meta.image !== null && 'alt' in page.meta.image) ? page.meta.image.alt : "An assortment of delicious dishes from Cuisine Clément.",
-            url: (typeof page.meta?.image === 'object' && page.meta.image !== null && 'url' in page.meta.image) ? page.meta.image.url : "/images/social-og-card.webp",
+            url: ogImageUrl,
           }
         }
       },
       site: {
         name: company.name,
-        logo: typeof company.logo === 'object' && company.logo !== null ? company.logo.url : null,
+        logo: logoUrl ? { url: logoUrl, blurhash: logoBlurhash } : null,
       },
       theme: {
         palette: {
@@ -304,7 +330,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
       lazyLoadSectionsUrl: lazyLoadSectionsUrl,
     }
 
-    return NextResponse.json(response)
+    const body = JSON.stringify(response);
+    const etag = crypto.createHash('sha1').update(body).digest('hex');
+
+    const ifNoneMatch = req.headers.get('if-none-match');
+
+    if (ifNoneMatch === etag) {
+      return new NextResponse(null, { status: 304 });
+    }
+
+    const res = NextResponse.json(response);
+    res.headers.set('ETag', etag);
+    return res;
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: 'An error occurred' }, { status: 500 })

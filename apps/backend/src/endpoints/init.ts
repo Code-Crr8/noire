@@ -56,7 +56,7 @@ export const pageSlugEndpoint: Endpoint = {
   path: '/pages/:slug',
   method: 'get',
   handler: async (req) => {
-    const slug = req.params.slug;
+    const slug = (req as any).params.slug;
     const host = req.headers.get('host');
 
     if (!slug) {

@@ -32,7 +32,18 @@ const nextConfig = {
       },
     ],
   },
-  webpack: (webpackConfig) => {
+  webpack: (webpackConfig, { isServer }) => { // Added isServer parameter
+    // Exclude server-only Payload CMS packages from the client-side bundle
+    if (!isServer) {
+      webpackConfig.externals.push('@payloadcms/db-postgres', '@payloadcms/payload-cloud');
+    }
+
+    // Exclude react-dom/server from the server-side bundle
+    // This is to prevent issues with Next.js App Router's Server Components
+    if (isServer) {
+      webpackConfig.externals.push('react-dom/server');
+    }
+
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],
       '.js': ['.ts', '.tsx', '.js', '.jsx'],

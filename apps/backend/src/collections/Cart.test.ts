@@ -36,7 +36,7 @@ it('should have the correct slug', () => {
   // Test case 5: Check the access control logic for create.
   it('should allow anyone to create a cart', () => {
     const createAccess = Cart.access?.create
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing empty object for test
     const result = createAccess({})
     expect(result).toBe(true)
   })
@@ -44,7 +44,7 @@ it('should have the correct slug', () => {
   // Test case 6: Check the access control logic for delete.
   it('should not allow anyone to delete a cart', () => {
     const deleteAccess = Cart.access?.delete
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing empty object for test
     const result = deleteAccess({})
     expect(result).toBe(false)
   })

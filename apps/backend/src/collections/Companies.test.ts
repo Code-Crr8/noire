@@ -40,22 +40,22 @@ describe('Companies Collection', () => {
   // Test case 5: Test the access control logic for create, update, delete for admin.
   it('should allow admin to create, update, and delete', () => {
     const req = { user: { role: 'admin' } }
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing simplified req for test
     expect(Companies.access?.create({ req })).toBe(true)
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing simplified req for test
     expect(Companies.access?.update({ req })).toBe(true)
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing simplified req for test
     expect(Companies.access?.delete({ req })).toBe(true)
   })
 
   // Test case 6: Test the access control logic for create, update, delete for non-admin.
   it('should not allow non-admin to create, update, and delete', () => {
     const req = { user: { role: 'user' } }
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing simplified req for test
     expect(Companies.access?.create({ req })).toBe(false)
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing simplified req for test
     expect(Companies.access?.update({ req })).toBe(false)
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing simplified req for test
     expect(Companies.access?.delete({ req })).toBe(false)
   })
 })

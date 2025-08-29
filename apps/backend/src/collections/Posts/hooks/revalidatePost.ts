@@ -1,8 +1,17 @@
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'payload'
 
-import { revalidatePath, revalidateTag } from 'next/cache'
-
 import type { Post } from '../../../payload-types'
+
+const revalidate = async (path: string, tag: string) => {
+  try {
+    const res = await fetch(`${process.env.PAYLOAD_PUBLIC_SERVER_URL}/api/revalidate?path=${path}&tag=${tag}`)
+    if (!res.ok) {
+      console.error(`Error revalidating path ${path} and tag ${tag}: ${res.statusText}`)
+    }
+  } catch (err: unknown) {
+    console.error(`Error revalidating path ${path} and tag ${tag}: ${err}`)
+  }
+}
 
 export const revalidatePost: CollectionAfterChangeHook<Post> = ({
   doc,
@@ -15,8 +24,7 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
 
       payload.logger.info(`Revalidating post at path: ${path}`)
 
-      revalidatePath(path)
-      revalidateTag('posts-sitemap')
+      revalidate(path, 'posts-sitemap')
     }
 
     // If the post was previously published, we need to revalidate the old path
@@ -25,8 +33,7 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
 
       payload.logger.info(`Revalidating old post at path: ${oldPath}`)
 
-      revalidatePath(oldPath)
-      revalidateTag('posts-sitemap')
+      revalidate(oldPath, 'posts-sitemap')
     }
   }
   return doc
@@ -36,8 +43,7 @@ export const revalidateDelete: CollectionAfterDeleteHook<Post> = ({ doc, req: { 
   if (!context.disableRevalidate) {
     const path = `/posts/${doc?.slug}`
 
-    revalidatePath(path)
-    revalidateTag('posts-sitemap')
+    revalidate(path, 'posts-sitemap')
   }
 
   return doc

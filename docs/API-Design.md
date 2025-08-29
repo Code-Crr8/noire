@@ -39,6 +39,22 @@ Below are examples of the primary REST endpoints we will use. Payload's `where` 
 *   **Fetch all categories:**
     `GET /api/categories`
 
+### Pages
+
+*   **Fetch lazy-loaded sections for a page:**
+    `GET /api/page/{slug}/sections`
+    *   **Purpose:** Used for lazy-loading additional content sections of a page after the initial page load. This endpoint returns a normalized array of section components and their properties, including section-level styling and nested block data.
+    *   **Parameters:**
+        *   `slug`: The slug of the page for which to fetch sections.
+    *   **Response:** An array of section objects, each containing `component` (e.g., "Section"), `props` (section-level styling), and `children` (an array of inner block components with their own props).
+
+*   **Fetch remaining mobile sections for a page:**
+    `GET /api/page/{slug}/remaining-mobile-sections`
+    *   **Purpose:** Used for lazy-loading additional content sections specifically for mobile devices, typically content that appears below the initial "above-the-fold" view.
+    *   **Parameters:**
+        *   `slug`: The slug of the page for which to fetch sections.
+    *   **Response:** An array of section objects, similar to the `/sections` endpoint, but tailored for mobile layouts.
+
 ### Orders
 
 *   **Fetch orders for the logged-in user:**

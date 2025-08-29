@@ -41,7 +41,7 @@ describe('Discounts Collection', () => {
   // Test case 5: Check the access control logic for read.
   it('should allow anyone to read discounts', () => {
     const readAccess = Discounts.access?.read
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing simplified req for test
     const result = readAccess({})
     expect(result).toBe(true)
   })
@@ -49,11 +49,11 @@ describe('Discounts Collection', () => {
   // Test case 6: Test the access control logic for admin.
   it('should allow admin to create, update, and delete', () => {
     const req = { user: { role: 'admin' } }
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing simplified req for test
     expect(Discounts.access?.create({ req })).toBe(true)
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing simplified req for test
     expect(Discounts.access?.update({ req })).toBe(true)
-    // @ts-expect-error
+    // @ts-expect-error: Access function expects PayloadRequest, but passing simplified req for test
     expect(Discounts.access?.delete({ req })).toBe(true)
   })
 })

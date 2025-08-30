@@ -30,6 +30,15 @@ const nextConfig = {
         protocol: 'https',
         hostname: s3BucketHostname,
       },
+      // Allow localhost for development images
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+      },
+      {
+        protocol: 'https',
+        hostname: 'localhost',
+      },
     ],
   },
   webpack: (webpackConfig, { isServer }) => { // Added isServer parameter

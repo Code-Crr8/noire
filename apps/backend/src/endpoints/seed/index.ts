@@ -265,18 +265,17 @@ export const seed = async ({
 
   payload.logger.info(`— Seeding pages...`)
 
-  const [_, contactPage] = await Promise.all([
-    payload.create({
-      collection: 'pages',
-      depth: 0,
-      data: home({ heroImage: imageHomeDoc, metaImage: image2Doc, company: demoCompany }),
-    }),
-    payload.create({
-      collection: 'pages',
-      depth: 0,
-      data: contactPageData({ contactForm: contactForm, company: demoCompany }),
-    }),
-  ])
+  const homePage = await payload.create({
+    collection: 'pages',
+    depth: 0,
+    data: home({ heroImage: imageHomeDoc, metaImage: image2Doc, company: demoCompany }),
+  })
+
+  const contactPage = await payload.create({
+    collection: 'pages',
+    depth: 0,
+    data: contactPageData({ contactForm: contactForm, company: demoCompany }),
+  })
 
   payload.logger.info(`— Seeding header and footer collections...`)
 

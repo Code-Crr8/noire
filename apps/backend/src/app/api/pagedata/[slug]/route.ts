@@ -20,6 +20,7 @@ interface CtaLink {
     };
   };
   label: string;
+  style?: "primary" | "secondary" | "outline" | "tertiary"; // Add style property
 }
 
 interface HeroProps {
@@ -162,10 +163,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
         heroProps.alignment = heroBlock.alignment;
         const cta = heroBlock.cta;
         if (cta && cta.label) {
-          heroProps.cta = [{
+                    heroProps.cta = [{
             type: 'custom',
             url: cta.href || undefined,
             label: cta.label,
+            style: cta.style || undefined, // Add the style property
           }];
         } else {
           heroProps.cta = [];
@@ -312,15 +314,65 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
         palette: {
           primary: company.primaryColor,
           onPrimary: company.onPrimaryColor,
+          primaryContainer: company.primaryContainerColor,
+          onPrimaryContainer: company.onPrimaryContainerColor,
           secondary: company.secondaryColor,
           onSecondary: company.onSecondaryColor,
-          accent: company.accentColor,
-          onAccent: company.onAccentColor,
+          secondaryContainer: company.secondaryContainerColor,
+          onSecondaryContainer: company.onSecondaryContainerColor,
           tertiary: company.tertiaryColor,
           onTertiary: company.onTertiaryColor,
+          tertiaryContainer: company.tertiaryContainerColor,
+          onTertiaryContainer: company.onTertiaryContainerColor,
+          error: company.errorColor,
+          onError: company.onErrorColor,
+          errorContainer: company.errorContainerColor,
+          onErrorContainer: company.onErrorContainerColor,
           background: company.backgroundColor,
-          text: company.textColor,
+          onBackground: company.onBackgroundColor,
+          surface: company.surfaceColor,
+          onSurface: company.onSurfaceColor,
+          surfaceVariant: company.surfaceVariantColor,
+          onSurfaceVariant: company.onSurfaceVariantColor,
+          outline: company.outlineColor,
+          outlineVariant: company.outlineVariantColor,
+          shadow: company.shadowColor,
+          scrim: company.scrimColor,
+          inverseSurface: company.inverseSurfaceColor,
+          inverseOnSurface: company.inverseOnSurfaceColor,
+          inversePrimary: company.inversePrimaryColor,
         },
+        paletteDark: {
+          primaryDark: company.primaryColorDark,
+          onPrimaryDark: company.onPrimaryColorDark,
+          primaryContainerDark: company.primaryContainerColorDark,
+          onPrimaryContainerDark: company.onPrimaryContainerColorDark,
+          secondaryDark: company.secondaryColorDark,
+          onSecondaryDark: company.onSecondaryColorDark,
+          secondaryContainerDark: company.secondaryContainerColorDark,
+          onSecondaryContainerDark: company.onSecondaryContainerColorDark,
+          tertiaryDark: company.tertiaryColorDark,
+          onTertiaryDark: company.onTertiaryColorDark,
+          tertiaryContainerDark: company.tertiaryContainerColorDark,
+          onTertiaryContainerDark: company.onTertiaryContainerColorDark,
+          errorDark: company.errorColorDark,
+          onErrorDark: company.onErrorColorDark,
+          errorContainerDark: company.errorContainerColorDark,
+          onErrorContainerDark: company.onErrorContainerColorDark,
+          backgroundDark: company.backgroundColorDark,
+          onBackgroundDark: company.onBackgroundColorDark,
+          surfaceDark: company.surfaceColorDark,
+          onSurfaceDark: company.onSurfaceColorDark,
+          surfaceVariantDark: company.surfaceVariantColorDark,
+          onSurfaceVariantDark: company.onSurfaceVariantColorDark,
+          outlineDark: company.outlineColorDark,
+          outlineVariantDark: company.outlineVariantColorDark,
+          shadowDark: company.shadowColorDark,
+          scrimDark: company.scrimColorDark,
+          inverseSurfaceDark: company.inverseSurfaceColorDark,
+          inverseOnSurfaceDark: company.inverseOnSurfaceColorDark,
+          inversePrimaryDark: company.inversePrimaryColorDark,
+          },
         typography: {
           fontFamily: company.font || "Inter, sans-serif",
         },

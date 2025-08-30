@@ -1,0 +1,72 @@
+.color-picker-field-container {
+  margin-bottom: var(--base);
+  width: 100%;
+}
+
+/* These styles are for the label we just added */
+.field-label {
+  display: block !important; /* Use !important just for debugging if needed */
+  margin-bottom: 8px !important;
+  color: #333 !important; /* Dark color to ensure it's not white on white */
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  visibility: visible !important; /* Ensure it's not hidden */
+
+  .required {
+    color: red;
+    margin-left: 4px;
+  }
+}
+
+.color-picker-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+}
+
+.color-picker-input-widget {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  width: 40px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  background-color: transparent;
+
+  &::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  &::-webkit-color-swatch {
+    border: 1px solid var(--theme-elevation-300);
+    border-radius: var(--border-radius);
+  }
+}
+
+.color-picker-input-text {
+  border: 1px solid var(--theme-elevation-300);
+  border-radius: var(--border-radius);
+  height: 100%;
+  padding: 0 12px;
+  background: var(--theme-elevation-100);
+  color: var(--theme-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-s);
+  line-height: 1;
+  width: 100%;
+  flex-grow: 1;
+  
+  &:focus {
+    border-color: var(--theme-primary-500);
+    outline: none;
+  }
+}
+
+.field-error {
+  margin-top: calc(var(--base) / 4);
+  color: var(--theme-error-500);
+  font-size: var(--font-size-sm);
+}

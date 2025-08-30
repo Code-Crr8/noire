@@ -47,6 +47,7 @@ const GenerateApiKeyButton: FieldClientComponent = (props) => {
         label={fieldLabel}
         readOnly={isReadOnly}
         required={isRequired}
+        onChange={() => {}}
         value={typeof value === 'string' ? value : ''}
       />
       <Button 

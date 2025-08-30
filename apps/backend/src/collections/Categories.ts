@@ -7,7 +7,7 @@ import { slugField } from '@/fields/slug'
 export const Categories: CollectionConfig = {
   slug: 'categories',
   access: {
-    create: authenticated,
+    create: () => true,
     delete: authenticated,
     read: anyone,
     update: authenticated,

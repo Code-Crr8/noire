@@ -66,6 +66,12 @@ export const Header: CollectionConfig = {
       },
     },
     {
+      name: 'logo',
+      type: 'relationship',
+      relationTo: 'media',
+      label: 'Logo',
+    },
+    {
       name: 'navItems',
       type: 'blocks',
       blocks: [

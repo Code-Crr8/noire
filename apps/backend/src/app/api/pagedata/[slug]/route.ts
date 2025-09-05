@@ -21,6 +21,9 @@ interface CtaLink {
   };
   label: string;
   style?: "filled" | "elevated" | "filled-tonal" | "outlined" | "text" | "destructive" | "tertiary" | "link";
+  size?: "Extra small" | "Small" | "Medium" | "Large" | "Extra large";
+  cornerStyle?: "round" | "square" | "custom";
+  buttonType?: "default" | "toggle";
 }
 
 interface HeroProps {
@@ -46,19 +49,54 @@ function mapButtonStyleToVariant(style: string | undefined | null): CtaLink['sty
   return style ? mapping[style] : undefined;
 }
 
+function mapButtonSize(size: string | undefined | null): CtaLink['size'] {
+  const mapping: { [key: string]: CtaLink['size'] } = {
+    'Extra small': 'Extra small',
+    'Small': 'Small',
+    'Medium': 'Medium',
+    'Large': 'Large',
+    'Extra large': 'Extra large',
+  };
+  return size ? mapping[size] : undefined;
+}
+
+function mapCornerStyle(cornerStyle: string | undefined | null): CtaLink['cornerStyle'] {
+  // Define the list of valid, expected values.
+  const validStyles: Array<CtaLink['cornerStyle']> = ['round', 'square', 'custom'];
+
+  // Check if the incoming cornerStyle is in our list of valid styles.
+  if (cornerStyle && validStyles.includes(cornerStyle as CtaLink['cornerStyle'])) {
+    // If it is, return it directly.
+    return cornerStyle as CtaLink['cornerStyle'];
+  }
+
+  // Otherwise, return a safe default value.
+  return 'custom';
+}
+
+function mapButtonType(type: string | undefined | null): CtaLink['buttonType'] {
+  const mapping: { [key: string]: CtaLink['buttonType'] } = {
+    'default': 'default',
+    'toggle': 'toggle',
+  };
+  return type ? mapping[type] : 'default';
+}
+
 function getImageUrl(image: any, sizeName: string, supportsAvif: boolean): string | null {
   if (typeof image !== 'object' || image === null) {
     return null;
   }
 
-  const avifSizeName = `${sizeName}_avif`;
-  const preferredFormat = supportsAvif ? avifSizeName : sizeName;
-  const fallbackFormat = sizeName;
+  const avifSize = `${sizeName}_avif`;
+  const webpSize = `${sizeName}_webp`;
 
-  const selectedSize = image.sizes?.[preferredFormat] || image.sizes?.[fallbackFormat];
+  // Prioritize AVIF if supported, then fall back to WebP, then the base size, and finally the original URL.
+  if (supportsAvif && image.sizes?.[avifSize]?.url) {
+    return image.sizes[avifSize].url;
+  }
 
-  if (selectedSize) {
-    return selectedSize.url;
+  if (image.sizes?.[webpSize]?.url) {
+    return image.sizes[webpSize].url;
   }
   
   return image.url || null;
@@ -89,62 +127,41 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   console.log('isMobile in GET:', isMobile);
 
   const payload = await getPayload({ config: configPromise })
-
+  
   try {
-    // 1. Find the company by domain
-    const companies = await payload.find({
-      collection: 'companies',
-      where: {
-        domain: {
-          equals: host,
-        },
-      },
-      limit: 1,
-      depth: 1,
-    })
-
-    if (companies.docs.length === 0) {
-      return NextResponse.json({ error: 'Company not found' }, { status: 404 })
-    }
-    const company = companies.docs[0]
-    console.log('Backend: Fetched company object:', company); // Add this line
-
-    // 2. Find the page by slug and company
+    // 1. Find the page by slug and domain, populating all nested data
     const pages = await payload.find({
       collection: 'pages',
       where: {
         slug: {
           equals: slug,
         },
-        company: {
-          equals: company.id,
+        'company.domain': {
+          equals: host,
         },
         _status: {
           equals: 'published',
         },
       },
       limit: 1,
-      depth: 2, // Add depth to populate relationships
+      depth: 4, // Increase depth to ensure all nested relationships (company, company.logo, header, header.logo) are populated
     })
 
     if (pages.docs.length === 0) {
       return NextResponse.json({ error: 'Page not found' }, { status: 404 })
     }
     const page = pages.docs[0]
-    console.log('page object:', JSON.stringify(page, null, 2));
 
-    // 3. Fetch navigation
-    const header = await payload.find({
-      collection: 'headers',
-      where: {
-        company: {
-          equals: company.id,
-        },
-      },
-    })
+    // The company object is now nested within the page object
+    const company = (typeof page.company === 'object' && page.company) ? page.company : null;
+    const header = (typeof page.header === 'object' && page.header) ? page.header : null;
+
+    if (!company) {
+      return NextResponse.json({ error: 'Company data is missing or invalid for this page.' }, { status: 404 });
+    }
 
     // Ensure navItems is an array of objects with label and href
-    const navigation = header.docs[0]?.navItems?.map(item => {
+    const navigation = header?.navItems?.map((item: any) => {
       if (item.blockType === 'link' && item.link) {
         let href = null;
         if (item.link.type === 'custom' && item.link.url) {
@@ -163,156 +180,17 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
       return null
     }).filter(Boolean) || []
 
-    // Dynamically retrieve section and hero props
-    const firstSection = page.layout[0];
-    const sectionProps: SectionProps = {};
-    const heroProps: HeroProps = {};
-
-    if (firstSection && firstSection.blockType === 'section') {
-      if (firstSection.gridConfig) sectionProps.gridColumns = firstSection.gridConfig === '1-col' ? 1 : (firstSection.gridConfig === '2-col' ? 2 : undefined); // Assuming 1-col maps to 1, 2-col maps to 2
-      if (firstSection.gap) sectionProps.gap = firstSection.gap;
-      if (firstSection.backgroundColor) sectionProps.backgroundColor = firstSection.backgroundColor;
-      if (firstSection.padding) sectionProps.padding = firstSection.padding;
-
-      const heroBlock = firstSection.blocks?.[0];
-      if (heroBlock && heroBlock.blockType === 'hero') {
-        heroProps.headline = heroBlock.headline;
-        heroProps.subheadline = heroBlock.subheadline;
-        heroProps.alignment = heroBlock.alignment;
-        const cta = heroBlock.cta;
-        if (cta && cta.label) {
-                    heroProps.cta = [{
-            type: 'custom',
-            url: cta.href || undefined,
-            label: cta.label,
-            style: mapButtonStyleToVariant(cta.style),
-          }];
-        } else {
-          heroProps.cta = [];
-        }
-      }
-    }
-
-    let initialLayout = [];
-    let lazyLoadSectionsUrl = '';
-
-    if (isMobile) {
-      initialLayout = [
-        {
-          component: "Section",
-          props: sectionProps,
-          children: [
-            {
-              component: "Hero",
-              props: heroProps,
-            }
-          ]
-        }
-      ];
-      lazyLoadSectionsUrl = `/api/page/${slug}/remaining-mobile-sections`;
-    } else {
-      // Desktop: Include Hero, ProductCarousel, CategoryGrid
-      initialLayout.push({
-          component: "Section",
-          props: sectionProps,
-          children: [
-            {
-              component: "Hero",
-              props: heroProps,
-            }
-          ]
-        });
-
-      // Find product carousel and category grid sections and their parent section props
-      let productCarouselParentSection = null;
-      let productCarouselBlock = null;
-      let categoryGridParentSection = null;
-      let categoryGridBlock = null;
-
-      for (const section of page.layout) {
-        if (section.blockType === 'section' && section.blocks) {
-          for (const block of section.blocks) {
-            if (block.blockType === 'featuredProducts') {
-              productCarouselParentSection = section;
-              productCarouselBlock = block;
-            } else if (block.blockType === 'productCategories') {
-              categoryGridParentSection = section;
-              categoryGridBlock = block;
-            }
-          }
-        }
-      }
-
-      if (productCarouselBlock && productCarouselParentSection) {
-        const sectionPropsForProductCarousel: SectionProps = {};
-        if (productCarouselParentSection.padding) sectionPropsForProductCarousel.padding = productCarouselParentSection.padding;
-        if (productCarouselParentSection.gap) sectionPropsForProductCarousel.gap = productCarouselParentSection.gap;
-        if (productCarouselParentSection.gridConfig) {
-          if (productCarouselParentSection.gridConfig === '1-col') {
-            sectionPropsForProductCarousel.gridColumns = 1;
-          } else if (productCarouselParentSection.gridConfig === '2-col') {
-            sectionPropsForProductCarousel.gridColumns = 2;
-          } else {
-            // Attempt to parse number from "X-col" or default to undefined
-            sectionPropsForProductCarousel.gridColumns = parseInt(productCarouselParentSection.gridConfig.split('-')[0]) || undefined;
-          }
-        }
-
-        initialLayout.push({
-          component: "Section",
-          props: sectionPropsForProductCarousel,
-          children: [
-            {
-              component: "ProductCarousel",
-              props: {
-                headline: productCarouselBlock.headline,
-                productIds: productCarouselBlock.products?.map(p => (typeof p === 'object' ? p.id : p)) || [],
-              }
-            }
-          ]
-        });
-      }
-
-      if (categoryGridBlock && categoryGridParentSection) {
-        const sectionPropsForCategoryGrid: SectionProps = {};
-        if (categoryGridParentSection.padding) sectionPropsForCategoryGrid.padding = categoryGridParentSection.padding;
-        if (categoryGridParentSection.gap) sectionPropsForCategoryGrid.gap = categoryGridParentSection.gap;
-        if (categoryGridParentSection.gridConfig) {
-          if (categoryGridParentSection.gridConfig === '1-col') {
-            sectionPropsForCategoryGrid.gridColumns = 1;
-          } else if (categoryGridParentSection.gridConfig === '2-col') {
-            sectionPropsForCategoryGrid.gridColumns = 2;
-          } else {
-            // Attempt to parse number from "X-col" or default to undefined
-            sectionPropsForCategoryGrid.gridColumns = parseInt(categoryGridParentSection.gridConfig.split('-')[0]) || undefined;
-          }
-        }
-
-        initialLayout.push({
-          component: "Section",
-          props: sectionPropsForCategoryGrid,
-          children: [
-            {
-              component: "CategoryGrid",
-              props: {
-                headline: categoryGridBlock.headline,
-                gridColumns: categoryGridBlock.gridColumns,
-                categoryIds: categoryGridBlock.categories?.map(c => (typeof c === 'object' ? c.id : c)) || [],
-              }
-            }
-          ]
-        });
-      }
-
-      lazyLoadSectionsUrl = `/api/page/${slug}/footer-section`;
-    }
-
     // 4. Construct the response
-    const logoUrl = getImageUrl(company.logo, 'thumbnail', supportsAvif);
-    const ogImageUrl = getImageUrl(page.meta?.image, 'og', supportsAvif) || "/images/social-og-card.webp";
-    const logoBlurhash = typeof company.logo === 'object' && company.logo !== null ? company.logo.hashblur : null;
+    // Prioritize the header-specific logo if it's a populated object, otherwise fall back to the company logo.
+    const logoObject = (header && typeof header.logo === 'object' && header.logo !== null)
+      ? header.logo
+      : (typeof company.logo === 'object' && company.logo !== null) ? company.logo : null;
 
-    const response = {
+    const logoUrl = getImageUrl(logoObject, 'thumbnail', supportsAvif);
+    const ogImageUrl = getImageUrl(page.meta?.image, 'og', supportsAvif) || "/images/social-og-card.webp";
+    const logoBlurhash = logoObject?.hashblur || null;
+
+    let response: any = {
       page: {
         slug: page.slug,
         meta: {
@@ -397,8 +275,132 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
         },
       },
       navigation,
-      layout: initialLayout,
-      lazyLoadSectionsUrl: lazyLoadSectionsUrl,
+      layout: [], // Will be populated next
+      lazyLoadSectionsUrl: '', // Will be populated next
+    }
+
+    // 5. Process layout based on device type
+    const transformBlock = (block: any) => {
+      switch (block.blockType) {
+        case 'hero':
+          return {
+            component: 'Hero',
+            props: {
+              headline: block.headline,
+              subheadline: block.subheadline,
+              alignment: block.alignment,
+              cta: block.cta && block.cta.label ? {
+                type: 'custom',
+                url: block.cta.href || undefined,
+                label: block.cta.label,
+                style: mapButtonStyleToVariant(block.cta.style),
+                size: mapButtonSize(block.cta.size),
+                cornerStyle: mapCornerStyle(block.cta.cornerStyle),
+                buttonType: mapButtonType(block.cta.type),
+              } : undefined,
+            },
+          };
+        case 'featuredProducts':
+          return {
+            component: 'ProductCarousel',
+            props: {
+              headline: block.headline,
+              productIds: block.products?.map((p: any) => (typeof p === 'object' ? p.id : p)) || [],
+            },
+          };
+        case 'productCategories':
+          return {
+            component: 'CategoryGrid',
+            props: {
+              headline: block.headline,
+              gridColumns: block.gridColumns,
+              categoryIds: block.categories?.map((c: any) => (typeof c === 'object' ? c.id : c)) || [],
+            },
+          };
+        case 'cta':
+          return {
+            component: 'CTABlock',
+            props: {
+              headline: block.headline,
+              subheadline: block.subheadline,
+              alignment: block.alignment,
+              button: block.button && block.button.label ? {
+                type: 'custom',
+                url: block.button.href || undefined,
+                label: block.button.label,
+                style: mapButtonStyleToVariant(block.button.style),
+                size: mapButtonSize(block.button.size),
+                cornerStyle: mapCornerStyle(block.button.cornerStyle),
+                buttonType: mapButtonType(block.button.type),
+              } : undefined,
+            },
+          };
+        default:
+          return null;
+      }
+    };
+
+    const transformSection = (section: any) => {
+      if (section.blockType !== 'section' || !section.blocks) {
+        return null;
+      }
+
+      const sectionProps: SectionProps = {};
+      if (section.gridConfig) {
+        const cols = parseInt(section.gridConfig.split('-')[0], 10);
+        sectionProps.gridColumns = isNaN(cols) ? 1 : cols;
+      }
+      if (section.gap) sectionProps.gap = section.gap;
+      if (section.backgroundColor) sectionProps.backgroundColor = section.backgroundColor;
+      if (section.padding) sectionProps.padding = section.padding;
+
+      const children = section.blocks.map(transformBlock).filter(Boolean);
+
+      if (children.length === 0) {
+        return null;
+      }
+
+      return {
+        component: 'Section',
+        props: sectionProps,
+        children,
+      };
+    };
+
+    const allSections = page.layout.map(transformSection).filter(Boolean);
+
+    if (isMobile) {
+      // For mobile, send only the first section initially
+      if (allSections.length > 0) {
+        response.layout = [allSections[0]];
+      }
+      response.lazyLoadSectionsUrl = `/api/page/${slug}/remaining-mobile-sections`;
+    } else {
+      // For desktop, find the first three sections (Hero, Products, Categories)
+      const initialSections = [];
+      const componentOrder = ['Hero', 'ProductCarousel', 'CategoryGrid'];
+      let sectionsFound = 0;
+
+      for (const section of allSections) {
+        if (sectionsFound >= 3) break;
+
+        // Check if the section contains one of the desired components
+        const hasComponent = section.children.some((child: any) => componentOrder.includes(child.component));
+
+        if (hasComponent) {
+          initialSections.push(section);
+          sectionsFound++;
+        }
+      }
+
+      // A fallback in case the structure is different
+      if (initialSections.length === 0 && allSections.length > 0) {
+        response.layout = allSections.slice(0, 3);
+      } else {
+        response.layout = initialSections;
+      }
+
+      response.lazyLoadSectionsUrl = `/api/page/${slug}/footer-section`;
     }
 
     const body = JSON.stringify(response);

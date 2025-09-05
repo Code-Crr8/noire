@@ -26,9 +26,24 @@ export const CTABlock: Block = {
         { name: 'label', type: 'text' },
         { name: 'href', type: 'text' },
         {
+          name: 'type',
+          type: 'select',
+          options: ['default', 'toggle'],
+        },
+        {
           name: 'style',
           type: 'select',
           options: ['Elevated button', 'Filled button', 'Filled tonal button', 'Outlined button', 'Text button'],
+        },
+        {
+          name: 'size',
+          type: 'select',
+          options: ['Extra small', 'Small', 'Medium', 'Large', 'Extra large'],
+        },
+        {
+          name: 'cornerStyle',
+          type: 'select',
+          options: ['round', 'square', 'custom'],
         },
       ],
     },

@@ -76,14 +76,22 @@ interface Theme {
 
 // This component injects dynamic styles into the page
 function DynamicStyles({ theme }: { theme: Theme }) {
-  const { palette, typography } = theme;
+  const { palette, typography } = theme || {};
 
-  // Add a console log to inspect the theme object
   console.log('DynamicStyles: theme', theme);
 
   if (!palette) {
     console.error('DynamicStyles: palette is undefined', theme);
-    return null; // Don't render style tag if palette is missing
+    return null;
+  }
+
+  // Handle font family from backend
+  const fontFamily = typography?.fontFamily || 'Inter';
+  let fontFamilyValue = 'var(--font-inter)'; // Default to Inter variable
+  
+  // If a different font is specified, use it directly
+  if (fontFamily && fontFamily.toLowerCase() !== 'inter') {
+    fontFamilyValue = fontFamily;
   }
 
   const css = `
@@ -117,7 +125,7 @@ function DynamicStyles({ theme }: { theme: Theme }) {
       --inverse-surface: ${palette.inverseSurface};
       --inverse-on-surface: ${palette.inverseOnSurface};
       --inverse-primary: ${palette.inversePrimary};
-      --font-family: ${typography.fontFamily === 'Inter' ? 'var(--font-inter)' : typography.fontFamily};
+      --font-family: ${fontFamilyValue}; /* Set the font family */
     }
 
     .dark {
@@ -151,7 +159,18 @@ function DynamicStyles({ theme }: { theme: Theme }) {
       --inverse-on-surface: ${palette.inverseOnSurfaceDark};
       --inverse-primary: ${palette.inversePrimaryDark};
     }
+
+    /* Apply font to body and common elements */
+    body {
+      font-family: ${fontFamilyValue};
+    }
+    
+    /* Ensure all text elements inherit the font */
+    * {
+      font-family: inherit;
+    }
   `;
+  
   return <style>{css}</style>;
 }
 
@@ -209,7 +228,7 @@ export default async function Page() {
   return (
     <>
       <DynamicStyles theme={theme} />
-      <div className="min-h-screen" style={{ backgroundColor: 'var(--background)', color: 'var(--text)', fontFamily: 'var(--font-family)' }}>
+      <div className="min-h-screen" style={{ backgroundColor: 'var(--background)', color: 'var(--text)' }}>
         <Header navigation={navigation} logo={site.logo} />
         <main>
           {layout.map((section: any, index: number) => (

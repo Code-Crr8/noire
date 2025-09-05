@@ -6,14 +6,17 @@ interface CtaProps {
   type: string;
   url: string;
   label: string;
-  style?: "primary" | "secondary" | "outline" | "tertiary";
+  style?: "filled" | "elevated" | "filled-tonal" | "outlined" | "text" | "destructive" | "tertiary" | "link";
+  cornerStyle?: "round" | "square" | "custom";
+  size?: string;
+  buttonType?: string;
 }
 
 interface HeroProps {
   headline: string;
   subheadline?: string;
   alignment?: 'center' | 'left' | 'right';
-  cta?: CtaProps[] | null; // Changed to array
+  cta?: CtaProps | CtaProps[] | null; // Accept both single object and array
 }
 
 export function Hero({ headline, subheadline, alignment = 'center', cta }: HeroProps) {
@@ -23,22 +26,26 @@ export function Hero({ headline, subheadline, alignment = 'center', cta }: HeroP
     right: 'text-right',
   }[alignment];
 
+  // Normalize cta to always work with the first CTA whether it's an object or array
+  const ctaData = Array.isArray(cta) ? cta[0] : cta;
+
   return (
     <div className={`flex flex-col items-center gap-4 ${alignmentClass}`}>
       <h1 className="text-4xl md:text-6xl font-bold">{headline}</h1>
       {subheadline && <p className="text-lg text-muted-foreground">{subheadline}</p>}
-      {cta && cta.length > 0 && cta[0].url && ( // Check if cta is an array and has at least one element with a URL
+      {ctaData && ctaData.url && (
         <div className="mt-6">
-        <Button 
-        variant="default" // Assuming a default variant for now, will need to confirm actual variants
-        asChild={!!cta[0].url} // Use cta[0].url
-      >
-        {cta[0].url ? ( // Use cta[0].url
-          <a href={cta[0].url}>{cta[0].label}</a>
-        ) : (
-          cta[0].label // Use cta[0].label
-        )}
-      </Button>
+          <Button
+            variant={ctaData.style || 'filled'}
+            cornerStyle={ctaData.cornerStyle || 'custom'}
+            asChild={!!ctaData.url}
+          >
+            {ctaData.url ? (
+              <a href={ctaData.url}>{ctaData.label}</a>
+            ) : (
+              ctaData.label
+            )}
+          </Button>
         </div>
       )}
     </div>

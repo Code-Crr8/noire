@@ -137,6 +137,7 @@ export const Pages: CollectionConfig<'pages'> = {
         description: 'The page title (e.g., "Homepage", "About Us")',
       },
     },
+  
     {
       name: 'company',
       type: 'relationship',

@@ -9,12 +9,13 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary)]/90",
-        destructive: "bg-[var(--destructive)] text-[var(--destructive-foreground)] hover:bg-[var(--destructive)]/90",
-        outline: "border border-[var(--input)] bg-[var(--background)] hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)]",
-        secondary: "bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--secondary)]/80",
-        tertiary: "bg-[var(--tertiary)] text-[var(--onTertiary)] hover:bg-[var(--tertiary)]/80 border border-[var(--border)]",
-        ghost: "hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)]",
+        filled: "bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary)]/90",
+        elevated: "bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary)]/90 shadow-lg",
+        'filled-tonal': "bg-[var(--secondary)] text-[var(--on-secondary)] hover:bg-[var(--secondary)]/80",
+        outlined: "border border-[var(--outline)] bg-[var(--background)] hover:bg-[var(--secondary)] hover:text-[var(--on-secondary)]",
+        text: "hover:bg-[var(--secondary)] hover:text-[var(--on-secondary)]",
+        destructive: "bg-[var(--error)] text-[var(--on-error)] hover:bg-[var(--error)]/90",
+        tertiary: "bg-[var(--tertiary)] text-[var(--on-tertiary)] hover:bg-[var(--tertiary)]/80 border border-[var(--outline)]",
         link: "text-[var(--primary)] underline-offset-4 hover:underline",
       },
       size: {
@@ -25,7 +26,7 @@ const buttonVariants = cva(
       },
     },
     defaultVariants: {
-      variant: "default",
+      variant: "filled",
       size: "default",
     },
   }
@@ -34,26 +35,21 @@ const buttonVariants = cva(
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
-  asChild?: boolean;
-  buttonStyle?: "primary" | "secondary" | "outline" | "tertiary";
+  asChild?: boolean
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, buttonStyle, ...props }, ref) => {
-    let finalVariant = buttonStyle || variant;
-    if (finalVariant === "primary") {
-      finalVariant = "default";
-    }
-    const Comp = asChild ? Slot : "button";
+  ({ className, variant, size, asChild = false, ...props }, ref) => {
+    const Comp = asChild ? Slot : "button"
     return (
       <Comp
-        className={cn(buttonVariants({ variant: finalVariant, size, className }))}
+        className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}
       />
-    );
-  }
-);
+    )
+  },
+)
 Button.displayName = "Button"
 
 export { Button, buttonVariants }

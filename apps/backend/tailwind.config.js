@@ -8,5 +8,9 @@ module.exports = {
     './components/**/*.{ts,tsx}',
     './app/**/*.{ts,tsx}',
     './src/**/*.{ts,tsx}',
+     './src/app/**/*.{ts,tsx}',       // Your existing frontend path
+    './src/collections/**/*.{ts,tsx}', // Good to have for Payload
+    './src/admin/**/*.{ts,tsx}',      // <-- ADD THIS LINE
+    './src/components/**/*.{ts,tsx}', // Your existing components path
   ],
 };

@@ -37,7 +37,7 @@ export const HeroBlock: Block = {
         {
           name: 'style',
           type: 'select',
-          options: ['primary', 'secondary', 'outline', 'tertiary'],
+          options: ['Elevated button', 'Filled button', 'Filled tonal button', 'Outlined button', 'Text button'],
         },
       ],
     },

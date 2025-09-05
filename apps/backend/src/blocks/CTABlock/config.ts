@@ -17,6 +17,8 @@ export const CTABlock: Block = {
       type: 'select',
       options: ['left', 'center', 'right'],
     },
+    
+  
     {
       name: 'button',
       type: 'group',
@@ -26,7 +28,7 @@ export const CTABlock: Block = {
         {
           name: 'style',
           type: 'select',
-          options: ['primary', 'secondary', 'outline','tertiary'],
+          options: ['Elevated button', 'Filled button', 'Filled tonal button', 'Outlined button', 'Text button'],
         },
       ],
     },

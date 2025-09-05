@@ -1,10 +1,4 @@
 import type { CollectionConfig, Field } from 'payload'
-import { authenticated as _authenticated } from '../access/authenticated'
-
-// 1. MAKE SURE THIS IMPORT PATH IS CORRECT FOR YOUR PROJECT
-// If you use path aliases like '@/', you might need:
-// import ColorPickerField from '@/admin/components/ColorPickerField'
-
 
 /**
  * Normalizes the `company` field from the user object into an array of valid numeric IDs.
@@ -61,10 +55,40 @@ const createColorField = (name: string, label: string): Field => ({
       // FIX: Use a string path for Payload 3's bundler (Vite) to find the component.
       Field: '@/admin/components/ColorPickerField',
     },
+    width: '50%', // Make the fields more compact in the admin UI
   },
 });
 
-// Removed createColorFieldPair as it's no longer needed
+/**
+ * Generates an array of Fields for a complete Material 3 color scheme.
+ * This is used for both light and dark themes to avoid repetition.
+ * @returns An array of Payload Field objects.
+ */
+const createSchemeFields = (): Field[] => {
+  // Utility to convert camelCase to Title Case for labels
+  const toLabel = (s: string) => s
+    .replace(/([A-Z])/g, ' $1')
+    .replace(/^./, (str) => str.toUpperCase());
+
+  const colorRoles = [
+    'primary', 'onPrimary', 'primaryContainer', 'onPrimaryContainer',
+    'secondary', 'onSecondary', 'secondaryContainer', 'onSecondaryContainer',
+    'tertiary', 'onTertiary', 'tertiaryContainer', 'onTertiaryContainer',
+    'error', 'onError', 'errorContainer', 'onErrorContainer',
+    'background', 'onBackground', 'surface', 'onSurface', 'surfaceVariant', 'onSurfaceVariant',
+    'outline', 'outlineVariant', 'shadow', 'scrim',
+    'inverseSurface', 'inverseOnSurface', 'inversePrimary',
+    // M3 Spec has extended these roles, which are in your JSON
+    'surfaceTint', 'primaryFixed', 'onPrimaryFixed', 'primaryFixedDim', 'onPrimaryFixedVariant',
+    'secondaryFixed', 'onSecondaryFixed', 'secondaryFixedDim', 'onSecondaryFixedVariant',
+    'tertiaryFixed', 'onTertiaryFixed', 'tertiaryFixedDim', 'onTertiaryFixedVariant',
+    'surfaceDim', 'surfaceBright',
+    'surfaceContainerLowest', 'surfaceContainerLow', 'surfaceContainer', 'surfaceContainerHigh', 'surfaceContainerHighest',
+  ];
+
+  return colorRoles.map(role => createColorField(role, toLabel(role)));
+};
+
 
 export const Companies: CollectionConfig = {
   slug: 'companies',
@@ -140,120 +164,95 @@ export const Companies: CollectionConfig = {
       label: 'Subscription Status',
     },
     {
-  name: 'domain',
-  type: 'text',
-  unique: true,
-  index: true,
-  validate: (value: string | undefined | null): true | string => {
-    // Allow empty values
-    if (!value) return true;
-
-    // This regex now has two parts, separated by | (OR)
-    // 1. `localhost(:\d+)?`: Matches 'localhost' followed by an optional port (e.g., :3001)
-    // 2. A standard domain regex: Matches domains like 'example.com' or 'sub.example.co.uk'
-    // The `^` and `$` ensure the entire string must match one of these patterns.
-    const domainRegex = /^(localhost(:\d+)?|([a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]?\.)+[a-zA-Z]{2,})$/;
-
-    // Important: This validation assumes the field should NOT contain 'http://' or a trailing '/'.
-    // It validates the hostname only.
-    if (!domainRegex.test(value)) {
-      return "Invalid format. Please enter a valid domain (e.g., 'example.com') or localhost with an optional port (e.g., 'localhost:3000').";
-    }
-    return true;
-  },
-  label: 'Domain',
-  admin: {
-    description: "The company's domain for multi-tenancy (e.g., 'acme.com' or 'localhost:3000' for development). Do not include http://.",
-  },
-},
+      name: 'domain',
+      type: 'text',
+      unique: true,
+      index: true,
+      validate: (value: string | undefined | null): true | string => {
+        if (!value) return true;
+        const domainRegex = /^(localhost(:\d+)?|([a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]?\.)+[a-zA-Z]{2,})$/;
+        if (!domainRegex.test(value)) {
+          return "Invalid format. Please enter a valid domain (e.g., 'example.com') or localhost with an optional port (e.g., 'localhost:3000').";
+        }
+        return true;
+      },
+      label: 'Domain',
+      admin: {
+        description: "The company's domain for multi-tenancy (e.g., 'acme.com' or 'localhost:3000' for development). Do not include http://.",
+      },
+    },
     // --- END: ORIGINAL FIELDS ---
 
-    // --- START: NEW BRANDING FIELDS (INTEGRATED HERE) ---
+    // --- START: NEW MATERIAL 3 THEME FIELDS (RESTRUCTURED) ---
     {
       type: 'collapsible',
       label: 'Branding & Theme',
       fields: [
         {
-          name: 'font',
-          type: 'text',
-          label: 'Custom Font Family',
+          name: 'theme',
+          label: 'Material 3 Theme',
+          type: 'group',
           admin: {
-            description: "e.g., 'Inter', sans-serif"
-          }
-        },
-        {
-          type: 'collapsible',
-          label: 'Light Theme Colors',
+            description: 'Define the Material 3 color theme. You can use an online generator (like the Material Theme Builder) to create these values from a seed color.',
+          },
           fields: [
-            createColorField('primaryColor', 'Primary Color'),
-            createColorField('onPrimaryColor', 'On Primary Color (Text)'),
-            createColorField('primaryContainerColor', 'Primary Container Color'),
-            createColorField('onPrimaryContainerColor', 'On Primary Container Color (Text)'),
-            createColorField('secondaryColor', 'Secondary Color'),
-            createColorField('onSecondaryColor', 'On Secondary Color (Text)'),
-            createColorField('secondaryContainerColor', 'Secondary Container Color'),
-            createColorField('onSecondaryContainerColor', 'On Secondary Container Color (Text)'),
-            createColorField('tertiaryColor', 'Tertiary Color'),
-            createColorField('onTertiaryColor', 'On Tertiary Color (Text)'),
-            createColorField('tertiaryContainerColor', 'Tertiary Container Color'),
-            createColorField('onTertiaryContainerColor', 'On Tertiary Container Color (Text)'),
-            createColorField('errorColor', 'Error Color'),
-            createColorField('onErrorColor', 'On Error Color (Text)'),
-            createColorField('errorContainerColor', 'Error Container Color'),
-            createColorField('onErrorContainerColor', 'On Error Container Color (Text)'),
-            createColorField('backgroundColor', 'Background Color'),
-            createColorField('onBackgroundColor', 'On Background Color (Text)'),
-            createColorField('surfaceColor', 'Surface Color'),
-            createColorField('onSurfaceColor', 'On Surface Color (Text)'),
-            createColorField('surfaceVariantColor', 'Surface Variant Color'),
-            createColorField('onSurfaceVariantColor', 'On Surface Variant Color (Text)'),
-            createColorField('outlineColor', 'Outline Color'),
-            createColorField('outlineVariantColor', 'Outline Variant Color'),
-            createColorField('shadowColor', 'Shadow Color'),
-            createColorField('scrimColor', 'Scrim Color'),
-            createColorField('inverseSurfaceColor', 'Inverse Surface Color'),
-            createColorField('inverseOnSurfaceColor', 'Inverse On Surface Color (Text)'),
-            createColorField('inversePrimaryColor', 'Inverse Primary Color'),
-          ],
-        },
-        {
-          type: 'collapsible',
-          label: 'Dark Theme Colors',
-          fields: [
-            createColorField('primaryColorDark', 'Primary Color (Dark)'),
-            createColorField('onPrimaryColorDark', 'On Primary Color (Text) (Dark)'),
-            createColorField('primaryContainerColorDark', 'Primary Container Color (Dark)'),
-            createColorField('onPrimaryContainerColorDark', 'On Primary Container Color (Text) (Dark)'),
-            createColorField('secondaryColorDark', 'Secondary Color (Dark)'),
-            createColorField('onSecondaryColorDark', 'On Secondary Color (Text) (Dark)'),
-            createColorField('secondaryContainerColorDark', 'Secondary Container Color (Dark)'),
-            createColorField('onSecondaryContainerColorDark', 'On Secondary Container Color (Text) (Dark)'),
-            createColorField('tertiaryColorDark', 'Tertiary Color (Dark)'),
-            createColorField('onTertiaryColorDark', 'On Tertiary Color (Text) (Dark)'),
-            createColorField('tertiaryContainerColorDark', 'Tertiary Container Color (Dark)'),
-            createColorField('onTertiaryContainerColorDark', 'On Tertiary Container Color (Text) (Dark)'),
-            createColorField('errorColorDark', 'Error Color (Dark)'),
-            createColorField('onErrorColorDark', 'On Error Color (Text) (Dark)'),
-            createColorField('errorContainerColorDark', 'Error Container Color (Dark)'),
-            createColorField('onErrorContainerColorDark', 'On Error Container Color (Text) (Dark)'),
-            createColorField('backgroundColorDark', 'Background Color (Dark)'),
-            createColorField('onBackgroundColorDark', 'On Background Color (Text) (Dark)'),
-            createColorField('surfaceColorDark', 'Surface Color (Dark)'),
-            createColorField('onSurfaceColorDark', 'On Surface Color (Text) (Dark)'),
-            createColorField('surfaceVariantColorDark', 'Surface Variant Color (Dark)'),
-            createColorField('onSurfaceVariantColorDark', 'On Surface Variant Color (Text) (Dark)'),
-            createColorField('outlineColorDark', 'Outline Color (Dark)'),
-            createColorField('outlineVariantColorDark', 'Outline Variant Color (Dark)'),
-            createColorField('shadowColorDark', 'Shadow Color (Dark)'),
-            createColorField('scrimColorDark', 'Scrim Color (Dark)'),
-            createColorField('inverseSurfaceColorDark', 'Inverse Surface Color (Dark)'),
-            createColorField('inverseOnSurfaceColorDark', 'Inverse On Surface Color (Text) (Dark)'),
-            createColorField('inversePrimaryColorDark', 'Inverse Primary Color (Dark)'),
-          ],
-        },
+            {
+              name: 'themeImporter',
+              type: 'ui',
+              admin: {
+                components: {
+                  Field: '@/admin/components/ThemeImporter',
+                },
+              },
+            },
+            {
+              type: 'row',
+              fields: [
+                createColorField('seed', 'Seed Color'),
+                {
+                  name: 'font',
+                  type: 'text',
+                  label: 'Custom Font Family',
+                  admin: {
+                    description: "e.g., 'Inter', sans-serif",
+                    width: '50%',
+                  }
+                },
+              ]
+            },
+            // Tabs for Light and Dark Schemes
+            {
+              type: 'tabs',
+              tabs: [
+                {
+                  label: 'Light Scheme',
+                  fields: [
+                    {
+                      name: 'lightScheme',
+                      type: 'group',
+                      label: ' ', // Hide the group label as the tab provides context
+                      fields: createSchemeFields(),
+                    },
+                  ]
+                },
+                {
+                  label: 'Dark Scheme',
+                  fields: [
+                    {
+                      name: 'darkScheme',
+                      type: 'group',
+                      label: ' ', // Hide the group label
+                      fields: createSchemeFields(),
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
       ],
     },
-    // --- END: NEW BRANDING FIELDS ---
+    // --- END: NEW THEME FIELDS ---
 
     // --- START: FINAL ORIGINAL FIELD (KEEP THIS) ---
     {

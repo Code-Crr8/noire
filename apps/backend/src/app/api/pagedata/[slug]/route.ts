@@ -20,7 +20,7 @@ interface CtaLink {
     };
   };
   label: string;
-  style?: "primary" | "secondary" | "outline" | "tertiary"; // Add style property
+  style?: "filled" | "elevated" | "filled-tonal" | "outlined" | "text" | "destructive" | "tertiary" | "link";
 }
 
 interface HeroProps {
@@ -28,6 +28,22 @@ interface HeroProps {
   subheadline?: string | null;
   alignment?: string | null;
   cta?: CtaLink[] | null;
+}
+
+/**
+ * Maps the button style from Payload's select field to the variant name used in the frontend button component.
+ * @param style The style string from the database (e.g., "Filled button").
+ * @returns The corresponding frontend variant name (e.g., "filled").
+ */
+function mapButtonStyleToVariant(style: string | undefined | null): CtaLink['style'] {
+  const mapping: { [key: string]: CtaLink['style'] } = {
+    'Elevated button': 'elevated',
+    'Filled button': 'filled',
+    'Filled tonal button': 'filled-tonal',
+    'Outlined button': 'outlined',
+    'Text button': 'text',
+  };
+  return style ? mapping[style] : undefined;
 }
 
 function getImageUrl(image: any, sizeName: string, supportsAvif: boolean): string | null {
@@ -91,6 +107,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
       return NextResponse.json({ error: 'Company not found' }, { status: 404 })
     }
     const company = companies.docs[0]
+    console.log('Backend: Fetched company object:', company); // Add this line
 
     // 2. Find the page by slug and company
     const pages = await payload.find({
@@ -114,6 +131,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
       return NextResponse.json({ error: 'Page not found' }, { status: 404 })
     }
     const page = pages.docs[0]
+    console.log('page object:', JSON.stringify(page, null, 2));
 
     // 3. Fetch navigation
     const header = await payload.find({
@@ -167,7 +185,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
             type: 'custom',
             url: cta.href || undefined,
             label: cta.label,
-            style: cta.style || undefined, // Add the style property
+            style: mapButtonStyleToVariant(cta.style),
           }];
         } else {
           heroProps.cta = [];
@@ -312,69 +330,70 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
       },
       theme: {
         palette: {
-          primary: company.primaryColor,
-          onPrimary: company.onPrimaryColor,
-          primaryContainer: company.primaryContainerColor,
-          onPrimaryContainer: company.onPrimaryContainerColor,
-          secondary: company.secondaryColor,
-          onSecondary: company.onSecondaryColor,
-          secondaryContainer: company.secondaryContainerColor,
-          onSecondaryContainer: company.onSecondaryContainerColor,
-          tertiary: company.tertiaryColor,
-          onTertiary: company.onTertiaryColor,
-          tertiaryContainer: company.tertiaryContainerColor,
-          onTertiaryContainer: company.onTertiaryContainerColor,
-          error: company.errorColor,
-          onError: company.onErrorColor,
-          errorContainer: company.errorContainerColor,
-          onErrorContainer: company.onErrorContainerColor,
-          background: company.backgroundColor,
-          onBackground: company.onBackgroundColor,
-          surface: company.surfaceColor,
-          onSurface: company.onSurfaceColor,
-          surfaceVariant: company.surfaceVariantColor,
-          onSurfaceVariant: company.onSurfaceVariantColor,
-          outline: company.outlineColor,
-          outlineVariant: company.outlineVariantColor,
-          shadow: company.shadowColor,
-          scrim: company.scrimColor,
-          inverseSurface: company.inverseSurfaceColor,
-          inverseOnSurface: company.inverseOnSurfaceColor,
-          inversePrimary: company.inversePrimaryColor,
+          primary: company.theme?.lightScheme?.primary,
+          onPrimary: company.theme?.lightScheme?.onPrimary,
+          primaryContainer: company.theme?.lightScheme?.primaryContainer,
+          onPrimaryContainer: company.theme?.lightScheme?.onPrimaryContainer,
+          secondary: company.theme?.lightScheme?.secondary,
+          onSecondary: company.theme?.lightScheme?.onSecondary,
+          secondaryContainer: company.theme?.lightScheme?.secondaryContainer,
+          onSecondaryContainer: company.theme?.lightScheme?.onSecondaryContainer,
+          tertiary: company.theme?.lightScheme?.tertiary,
+          onTertiary: company.theme?.lightScheme?.onTertiary,
+          tertiaryContainer: company.theme?.lightScheme?.tertiaryContainer,
+          onTertiaryContainer: company.theme?.lightScheme?.onTertiaryContainer,
+          error: company.theme?.lightScheme?.error,
+          onError: company.theme?.lightScheme?.onError,
+          errorContainer: company.theme?.lightScheme?.errorContainer,
+          onErrorContainer: company.theme?.lightScheme?.onErrorContainer,
+          background: company.theme?.lightScheme?.background,
+          onBackground: company.theme?.lightScheme?.onBackground,
+          surface: company.theme?.lightScheme?.surface,
+          onSurface: company.theme?.lightScheme?.onSurface,
+          surfaceVariant: company.theme?.lightScheme?.surfaceVariant,
+          onSurfaceVariant: company.theme?.lightScheme?.onSurfaceVariant,
+          outline: company.theme?.lightScheme?.outline,
+          outlineVariant: company.theme?.lightScheme?.outlineVariant,
+          shadow: company.theme?.lightScheme?.shadow,
+          scrim: company.theme?.lightScheme?.scrim,
+          inverseSurface: company.theme?.lightScheme?.inverseSurface,
+          inverseOnSurface: company.theme?.lightScheme?.inverseOnSurface,
+          inversePrimary: company.theme?.lightScheme?.inversePrimary,
         },
-        paletteDark: {
-          primaryDark: company.primaryColorDark,
-          onPrimaryDark: company.onPrimaryColorDark,
-          primaryContainerDark: company.primaryContainerColorDark,
-          onPrimaryContainerDark: company.onPrimaryContainerColorDark,
-          secondaryDark: company.secondaryColorDark,
-          onSecondaryDark: company.onSecondaryColorDark,
-          secondaryContainerDark: company.secondaryContainerColorDark,
-          onSecondaryContainerDark: company.onSecondaryContainerColorDark,
-          tertiaryDark: company.tertiaryColorDark,
-          onTertiaryDark: company.onTertiaryColorDark,
-          tertiaryContainerDark: company.tertiaryContainerColorDark,
-          onTertiaryContainerDark: company.onTertiaryContainerColorDark,
-          errorDark: company.errorColorDark,
-          onErrorDark: company.onErrorColorDark,
-          errorContainerDark: company.errorContainerColorDark,
-          onErrorContainerDark: company.onErrorContainerColorDark,
-          backgroundDark: company.backgroundColorDark,
-          onBackgroundDark: company.onBackgroundColorDark,
-          surfaceDark: company.surfaceColorDark,
-          onSurfaceDark: company.onSurfaceColorDark,
-          surfaceVariantDark: company.surfaceVariantColorDark,
-          onSurfaceVariantDark: company.onSurfaceVariantColorDark,
-          outlineDark: company.outlineColorDark,
-          outlineVariantDark: company.outlineVariantColorDark,
-          shadowDark: company.shadowColorDark,
-          scrimDark: company.scrimColorDark,
-          inverseSurfaceDark: company.inverseSurfaceColorDark,
-          inverseOnSurfaceDark: company.inverseOnSurfaceColorDark,
-          inversePrimaryDark: company.inversePrimaryColorDark,
+                paletteDark: {
+          primaryDark: company.theme?.darkScheme?.primary || company.theme?.lightScheme?.primary,
+          onPrimaryDark: company.theme?.darkScheme?.onPrimary || company.theme?.lightScheme?.onPrimary,
+          primaryContainerDark: company.theme?.darkScheme?.primaryContainer || company.theme?.lightScheme?.primaryContainer,
+          onPrimaryContainerDark: company.theme?.darkScheme?.onPrimaryContainer || company.theme?.lightScheme?.onPrimaryContainer,
+          secondaryDark: company.theme?.darkScheme?.secondary || company.theme?.lightScheme?.secondary,
+          onSecondaryDark: company.theme?.darkScheme?.onSecondary || company.theme?.lightScheme?.onSecondary,
+          secondaryContainerDark: company.theme?.darkScheme?.secondaryContainer || company.theme?.lightScheme?.secondaryContainer,
+          onSecondaryContainerDark: company.theme?.darkScheme?.onSecondaryContainer || company.theme?.lightScheme?.onSecondaryContainer,
+          tertiaryDark: company.theme?.darkScheme?.tertiary || company.theme?.lightScheme?.tertiary,
+          onTertiaryDark: company.theme?.darkScheme?.onTertiary || company.theme?.lightScheme?.onTertiary,
+          tertiaryContainerDark: company.theme?.darkScheme?.tertiaryContainer || company.theme?.lightScheme?.tertiaryContainer,
+          onTertiaryContainerDark: company.theme?.darkScheme?.onTertiaryContainer || company.theme?.lightScheme?.onTertiaryContainer,
+          errorDark: company.theme?.darkScheme?.error || company.theme?.lightScheme?.error,
+          onErrorDark: company.theme?.darkScheme?.onError || company.theme?.lightScheme?.onError,
+          errorContainerDark: company.theme?.darkScheme?.errorContainer || company.theme?.lightScheme?.errorContainer,
+          onErrorContainerDark: company.theme?.darkScheme?.onErrorContainer || company.theme?.lightScheme?.onErrorContainer,
+          backgroundDark: company.theme?.darkScheme?.background || company.theme?.lightScheme?.background,
+          onBackgroundDark: company.theme?.darkScheme?.onBackground || company.theme?.lightScheme?.onBackground,
+          surfaceDark: company.theme?.darkScheme?.surface || company.theme?.lightScheme?.surface,
+          onSurfaceDark: company.theme?.darkScheme?.onSurface || company.theme?.lightScheme?.onSurface,
+          surfaceVariantDark: company.theme?.darkScheme?.surfaceVariant || company.theme?.lightScheme?.surfaceVariant,
+          onSurfaceVariantDark: company.theme?.darkScheme?.onSurfaceVariant || company.theme?.lightScheme?.onSurfaceVariant,
+          outlineDark: company.theme?.darkScheme?.outline || company.theme?.lightScheme?.outline,
+          outlineVariantDark: company.theme?.darkScheme?.outlineVariant || company.theme?.lightScheme?.outlineVariant,
+          shadowDark: company.theme?.darkScheme?.shadow || company.theme?.lightScheme?.shadow,
+          scrimDark: company.theme?.darkScheme?.scrim || company.theme?.lightScheme?.scrim,
+          inverseSurfaceDark: company.theme?.darkScheme?.inverseSurface || company.theme?.lightScheme?.inverseSurface,
+          inverseOnSurfaceDark: company.theme?.darkScheme?.inverseOnSurface || company.theme?.lightScheme?.inverseOnSurface,
+          inversePrimaryDark: company.theme?.darkScheme?.inversePrimary || company.theme?.lightScheme?.inversePrimary,
           },
+
         typography: {
-          fontFamily: company.font || "Inter, sans-serif",
+          fontFamily: company.theme?.font || "Inter, sans-serif",
         },
       },
       navigation,

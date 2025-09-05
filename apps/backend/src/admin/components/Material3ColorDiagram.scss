@@ -1,0 +1,92 @@
+.m3-diagram {
+  font-family: system-ui, -apple-system, sans-serif;
+  padding: 20px;
+  background-color: #fafafa;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  width: 50%;
+
+  &__main-title {
+    text-align: center;
+    margin-bottom: 24px;
+    font-size: 24px;
+    font-weight: 600;
+    color: #1d1b20;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+
+    &--groups {
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    &--bottom-margin {
+      margin-bottom: 16px;
+    }
+  }
+
+  &__section {
+    margin-bottom: 32px;
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__section-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: #1d1b20;
+  }
+
+  &__group-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: #1d1b20;
+  }
+
+  &__color-list {
+    display: grid;
+    gap: 0px;
+
+    // Add a margin to create a visual separation between the primary/on-primary
+    // and the container/on-container-primary color blocks. This targets the
+    // third color block in each list.
+    .color-block:nth-child(3) {
+      margin-top: 8px;
+    }
+  }
+   &__color-list2 {
+    display: grid;
+    gap: 4px;
+  }
+}
+
+.color-block {
+  padding: 12px 16px;
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  //border-radius: 4px;
+
+  &--bordered {
+    border: 1px solid #e0e0e0;
+  }
+
+  &__hex {
+    font-size: 10px;
+    opacity: 0.8;
+    margin-top: 4px;
+  }
+}

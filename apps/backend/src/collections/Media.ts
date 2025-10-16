@@ -83,6 +83,13 @@ export const Media: CollectionConfig = {
       },
     },
     {
+      name: 'thumbhash',
+      type: 'text',
+      admin: {
+        readOnly: true,
+      },
+    },
+    {
       name: 'company',
       type: 'relationship',
       relationTo: 'companies',

@@ -4,6 +4,7 @@ import fs from 'fs/promises'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 import { encode } from 'blurhash'
+import { rgbaToThumbHash } from 'thumbhash'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -79,6 +80,12 @@ export const generateMediaPlaceholders: CollectionBeforeChangeHook = async ({
       if (blurhash && blurhash.length > 0) {
         data.hashblur = blurhash
         req.payload.logger.info(`Generated blurhash for ${data.filename}: ${blurhash}`)
+
+        // Generate ThumbHash
+        const thumbHash = rgbaToThumbHash(info.width, info.height, pixels)
+        // Convert binary hash to a string for storage
+        data.thumbhash = Buffer.from(thumbHash).toString('base64')
+        req.payload.logger.info(`Generated thumbhash for ${data.filename}: ${data.thumbhash}`)
       } else {
         throw new Error('Blurhash generation returned empty result')
       }

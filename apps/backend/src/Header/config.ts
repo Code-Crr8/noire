@@ -95,6 +95,12 @@ export const Header: CollectionConfig = {
           },
           fields: [
             {
+              name: 'label',
+              label: 'Label',
+              type: 'text',
+              required: true,
+            },
+            {
               name: 'href',
               label: 'URL to Cart Page',
               type: 'text',
@@ -112,6 +118,12 @@ export const Header: CollectionConfig = {
             {
               name: 'label',
               label: 'Button Label',
+              type: 'text',
+              required: true,
+            },
+            {
+              name: 'href',
+              label: 'URL to Login Page',
               type: 'text',
               required: true,
             },

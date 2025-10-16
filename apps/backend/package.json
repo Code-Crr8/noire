@@ -17,6 +17,7 @@
     "lint:fix": "cross-env NODE_OPTIONS=--no-deprecation next lint --fix",
     "payload": "dotenv -e ../../.env -- cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts payload",
     "migrate": "pnpm run payload migrate",
+    "migrate:fresh": "pnpm run payload migrate:fresh",
     "migrate:create": "pnpm run payload migrate:create",
     "migrate:down": "pnpm run payload migrate:down",
     "migrate:status": "pnpm run payload migrate:status",
@@ -52,6 +53,7 @@
     "clsx": "^2.1.1",
     "cross-env": "^7.0.3",
     "dotenv": "16.4.7",
+    "drizzle-orm": "^0.44.5",
     "embla-carousel-react": "^8.6.0",
     "express": "^5.1.0",
     "geist": "^1.3.0",
@@ -68,7 +70,8 @@
     "react-intersection-observer": "^9.16.0",
     "sharp": "0.34.2",
     "tailwind-merge": "^2.6.0",
-    "tailwindcss-animate": "^1.0.7"
+    "tailwindcss-animate": "^1.0.7",
+    "thumbhash": "^0.1.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

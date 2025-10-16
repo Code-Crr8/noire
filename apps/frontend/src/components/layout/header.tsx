@@ -1,21 +1,22 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { blurhashToDataUrl } from '../../lib/blurhash';
+import { useMemo } from 'react';
+import { thumbHashToDataURL } from '../../lib/thumbhash-wrapper';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ShoppingCart, User } from 'lucide-react';
 
-// Simplified NavLink type from pagedata
+// Updated NavLink type to include a 'type' property
 interface NavLink {
   label: string;
   href: string;
+  type: 'link' | 'cart' | 'login';
 }
 
 // Simplified Logo type from pagedata
 interface Logo {
   url: string;
-  blurhash?: string;
+  thumbhash?: string;
 }
 
 interface HeaderProps {
@@ -29,18 +30,20 @@ export function Header({
   logo,
   cartItemCount = 0,
 }: HeaderProps) {
-  // Generate blurhash data URL synchronously using useMemo
-  const blurDataURL = useMemo(() => {
-    if (typeof window !== 'undefined' && logo?.blurhash) {
+  const dataUrl = useMemo(() => {
+    if (logo?.thumbhash) {
       try {
-        return blurhashToDataUrl(logo.blurhash, 181, 50);
+        return thumbHashToDataURL(Buffer.from(logo.thumbhash, 'base64'));
       } catch (error) {
-        console.warn('Failed to generate blurhash:', error);
+        console.warn('Failed to generate thumbhash data URL:', error);
         return '';
       }
     }
     return '';
-  }, [logo?.blurhash]);
+  }, [logo?.thumbhash]);
+
+  const navLinks = navigation.filter(item => item.type === 'link');
+  const actionLinks = navigation.filter(item => item.type === 'cart' || item.type === 'login');
 
   return (
     <header
@@ -49,33 +52,35 @@ export function Header({
     >
       {/* 1. Logo Section */}
       <Link href="/" className="flex items-center gap-0">
-        {logo ? (
-          <Image 
-            src={`http://localhost:3000${logo.url}`} 
-            alt="Logo" 
-            width={181} 
-            height={60} 
-            placeholder={blurDataURL ? "blur" : "empty"}
-            blurDataURL={blurDataURL || undefined}
-            priority // Add priority for faster loading
-            style={{ maxHeight: '90px', objectFit: 'contain', marginTop: '-20px' }}
-          />
-        ) : (
-          <Image 
-            src="/iconlogo.svg" 
-            alt="Crr8 Logo" 
-            width={181} 
-            height={60}
-            priority
-            style={{ maxHeight: '90px', objectFit: 'contain', marginTop: '-20px' }}
-          />
-        )}
+        <div style={{ backgroundColor: 'var(--surface)',maxHeight: '60px' }} className="rounded p-1 m-2 ">
+          {logo ? (
+            <Image 
+              src={`http://localhost:3000${logo.url}`} 
+              alt="Logo" 
+              width={100} 
+              height={60} 
+              placeholder={dataUrl ? "blur" : "empty"}
+              blurDataURL={dataUrl || undefined}
+              priority // Add priority for faster loading
+              style={{ maxHeight: '100px', objectFit: 'contain', marginTop: '-18px' }}
+            />
+          ) : (
+            <Image 
+              src="/iconlogo.svg" 
+              alt="Crr8 Logo" 
+              width={100} 
+              height={80}
+              priority
+              style={{ maxHeight: '100px', objectFit: 'contain', marginTop: '-18px' }}
+            />
+          )}
+        </div>
       </Link>
 
       {/* 2. Navigation Links */}
       <nav className="hidden md:block">
         <ul className="flex items-center gap-6">
-          {navigation.map((item, index) => (
+          {navLinks.map((item, index) => (
             <li key={index}>
               <Link href={item.href || '/'} className="transition-opacity hover:opacity-80">
                 {item.label}
@@ -87,18 +92,29 @@ export function Header({
 
       {/* 3. Actions Section */}
       <div className="flex items-center gap-4">
-        <Link href="/cart" className="relative rounded-full p-2 hover:bg-white/20">
-          <ShoppingCart size={24} />
-          {cartItemCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">
-              {cartItemCount}
-            </span>
-          )}
-        </Link>
-        <Link href="/login" className="flex items-center gap-2 rounded-full p-2 hover:bg-white/20">
-          <User size={24} />
-          <span className="hidden lg:block">Login</span>
-        </Link>
+        {actionLinks.map((item, index) => {
+          if (item.type === 'cart') {
+            return (
+              <Link key={index} href={item.href} className="relative rounded-full p-2 hover:bg-white/20">
+                <ShoppingCart size={24} />
+                {cartItemCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">
+                    {cartItemCount}
+                  </span>
+                )}
+              </Link>
+            );
+          }
+          if (item.type === 'login') {
+            return (
+              <Link key={index} href={item.href} className="flex items-center gap-2 rounded-full p-2 hover:bg-white/20">
+                <User size={24} />
+                <span className="hidden lg:block">{item.label}</span>
+              </Link>
+            );
+          }
+          return null;
+        })}
       </div>
     </header>
   );

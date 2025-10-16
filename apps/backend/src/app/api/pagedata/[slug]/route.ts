@@ -123,13 +123,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   const acceptHeader = req.headers.get('accept');
   const supportsAvif = !!acceptHeader?.includes('image/avif');
 
-  console.log('User-Agent in GET:', userAgent);
-  console.log('isMobile in GET:', isMobile);
-
   const payload = await getPayload({ config: configPromise })
   
   try {
-    // 1. Find the page by slug and domain, populating all nested data
+    // 1. Find the page by slug and domain
     const pages = await payload.find({
       collection: 'pages',
       where: {
@@ -144,41 +141,84 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
         },
       },
       limit: 1,
-      depth: 4, // Increase depth to ensure all nested relationships (company, company.logo, header, header.logo) are populated
+      depth: 4,
     })
 
     if (pages.docs.length === 0) {
       return NextResponse.json({ error: 'Page not found' }, { status: 404 })
     }
-    const page = pages.docs[0]
 
-    // The company object is now nested within the page object
+    const page = pages.docs[0]
     const company = (typeof page.company === 'object' && page.company) ? page.company : null;
-    const header = (typeof page.header === 'object' && page.header) ? page.header : null;
 
     if (!company) {
       return NextResponse.json({ error: 'Company data is missing or invalid for this page.' }, { status: 404 });
     }
 
-    // Ensure navItems is an array of objects with label and href
+    // 2. Fetch header separately based on company
+    const headers = await payload.find({
+      collection: 'headers',
+      where: {
+        company: {
+          equals: company.id,
+        },
+      },
+      limit: 1,
+      depth: 3,
+    })
+
+    const header = headers.docs.length > 0 ? headers.docs[0] : null;
+    console.log('Found header:', JSON.stringify(header, null, 2));
+
+    // 3. Process navigation
     const navigation = header?.navItems?.map((item: any) => {
-      if (item.blockType === 'link' && item.link) {
+      console.log('Processing nav item:', JSON.stringify(item, null, 2));
+      
+      if (item.blockType === 'link') {
         let href = null;
-        if (item.link.type === 'custom' && item.link.url) {
-          href = item.link.url;
-        } else if (item.link.type === 'reference' && item.link.reference) {
-          // Check if reference is populated and has a value property
-          if (typeof item.link.reference === 'object' && item.link.reference.value && typeof item.link.reference.value === 'object' && item.link.reference.value.slug) {
-            href = `/${item.link.reference.value.slug}`;
+        let label = null;
+
+        if (item.link) {
+          label = item.link.label;
+          
+          if (item.link.type === 'custom' && item.link.url) {
+            href = item.link.url;
+          } else if (item.link.type === 'reference' && item.link.reference) {
+            // You'll need to populate this separately or handle the ID
+            if (typeof item.link.reference === 'object' && item.link.reference !== null) {
+              href = `/${item.link.reference.slug}`;
+            } else {
+              // If it's just an ID, you might need to fetch it
+              console.log('Reference is just an ID:', item.link.reference);
+            }
           }
         }
-        return {
-          label: item.link.label,
-          href: href,
+
+        if (label) {
+          return {
+            label: label,
+            href: href,
+            type: 'link'
+          };
         }
+      } else if (item.blockType === 'cartIcon') {
+        return {
+          label: 'Cart',
+          href: item.href,
+          type: 'cart'
+        };
+      } else if (item.blockType === 'loginButton') {
+        return {
+          label: item.label || 'Login',
+          href: '/login',
+          type: 'login'
+        };
       }
-      return null
-    }).filter(Boolean) || []
+      
+      return null;
+    }).filter(Boolean) || [];
+
+    console.log('Final navigation:', JSON.stringify(navigation, null, 2));
 
     // 4. Construct the response
     // Prioritize the header-specific logo if it's a populated object, otherwise fall back to the company logo.
@@ -188,7 +228,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
 
     const logoUrl = getImageUrl(logoObject, 'thumbnail', supportsAvif);
     const ogImageUrl = getImageUrl(page.meta?.image, 'og', supportsAvif) || "/images/social-og-card.webp";
-    const logoBlurhash = logoObject?.hashblur || null;
+    const logoThumbhash = logoObject?.thumbhash || null;
 
     let response: any = {
       page: {
@@ -204,7 +244,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
       },
       site: {
         name: company.name,
-        logo: logoUrl ? { url: logoUrl, blurhash: logoBlurhash } : null,
+        logo: logoUrl ? { url: logoUrl, thumbhash: logoThumbhash } : null,
       },
       theme: {
         palette: {
@@ -274,7 +314,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
           fontFamily: company.theme?.font || "Inter, sans-serif",
         },
       },
-      navigation,
+      navigation: navigation,
       layout: [], // Will be populated next
       lazyLoadSectionsUrl: '', // Will be populated next
     }
@@ -305,9 +345,24 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
             component: 'ProductCarousel',
             props: {
               headline: block.headline,
-              productIds: block.products?.map((p: any) => (typeof p === 'object' ? p.id : p)) || [],
+              products:
+                (
+                  block.products?.map((p: any) => {
+                    if (typeof p !== 'object' || p === null) {
+                      return null
+                    }
+                    const media = Array.isArray(p.media) ? p.media[0] : p.media
+                    const mediaObject = typeof media === 'object' && media !== null ? media : null
+
+                    return {
+                      id: p.id,
+                      thumbhash: mediaObject?.thumbhash || null,
+                     
+                    }
+                  }) || []
+                ).filter(Boolean) || [],
             },
-          };
+          }
         case 'productCategories':
           return {
             component: 'CategoryGrid',
@@ -385,7 +440,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
         if (sectionsFound >= 3) break;
 
         // Check if the section contains one of the desired components
-        const hasComponent = section.children.some((child: any) => componentOrder.includes(child.component));
+        const hasComponent = section && Array.isArray(section.children)
+          ? section.children.some((child: any) => componentOrder.includes(child.component))
+          : false;
 
         if (hasComponent) {
           initialSections.push(section);
@@ -415,8 +472,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     const res = NextResponse.json(response);
     res.headers.set('ETag', etag);
     return res;
+
   } catch (error) {
-    console.error(error)
+    console.error('API Error:', error)
     return NextResponse.json({ error: 'An error occurred' }, { status: 500 })
   }
 }

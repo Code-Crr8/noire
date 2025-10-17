@@ -179,10 +179,10 @@ async function getPageData() {
   const acceptHeader = (await headers()).get('accept');
 
   const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000');
-  const res = await fetch(`${apiUrl.origin}/api/pagedata/home`, {
+  const res = await fetch(`${apiUrl.origin}/api/pages/home`, {
     headers: {
       'Accept': acceptHeader || 'image/webp,image/apng,*/*;q=0.8',
-      'x-api-key': '2ZQVks4WZ7j0QjIT7VGa2b71f6RTSdzoMPFkryK09ispeMcO',
+      'x-api-key': process.env.NEXT_PUBLIC_API_KEY || '',
       'Host': apiUrl.host
     },
     next: { revalidate: 60 } // Revalidate every 60 seconds

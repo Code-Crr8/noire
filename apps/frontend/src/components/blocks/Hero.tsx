@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button"; // From shadcn/ui
-import Link from "next/link";
 
 // Define the shape of the props based on your JSON
 interface CtaProps {

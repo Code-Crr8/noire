@@ -1,10 +1,14 @@
-import * as React from 'react';
+import type * as React from "react";
 import { Hero } from '@/components/blocks/Hero';
 import { ProductCarousel } from '@/components/blocks/ProductCarousel';
 import { CategoryGrid } from '@/components/blocks/CategoryGrid';
 
 // The "dictionary" mapping string names to component functions
-const components: Record<string, React.ComponentType<any> | ((props: any) => Promise<JSX.Element>)> = {
+const components: Record<
+  string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  React.ComponentType<any> | ((props: any) => Promise<React.ReactElement>)
+> = {
   Hero,
   ProductCarousel,
   CategoryGrid,
@@ -12,17 +16,15 @@ const components: Record<string, React.ComponentType<any> | ((props: any) => Pro
 
 interface Block {
   component: string;
-  props: any;
+  props: Record<string, unknown>;
 }
 
 // The Renderer component
 export function BlockRenderer({ block }: { block: Block }) {
-  // Check if the component name from the JSON exists in our dictionary
   if (typeof components[block.component] !== 'undefined') {
     const Component = components[block.component];
-    // If it exists, render it and spread the `props` object from the JSON
-   
-    return <Component {...block.props} />;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return <Component {...(block.props as any)} />;
   }
 
   // Return a helpful placeholder if the component isn't mapped yet

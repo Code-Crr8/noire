@@ -220,8 +220,19 @@ export async function generateMetadata() {
   }
 }
 
+interface Block {
+  component: string;
+  props: Record<string, unknown>;
+}
+
+interface LayoutSection {
+  props: Record<string, unknown>;
+  children: Block[];
+}
+
 export default async function Page() {
-  const { layout, theme, navigation, site } = await getPageData();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { layout, theme, navigation, site }: { layout: LayoutSection[]; theme: Theme; navigation: any; site: any } = await getPageData();
 
   if (!layout) return <div>No layout found.</div>;
 
@@ -231,9 +242,9 @@ export default async function Page() {
       <div className="min-h-screen" style={{ backgroundColor: 'var(--background)', color: 'var(--text)' }}>
         <Header navigation={navigation} logo={site.logo} />
         <main>
-          {layout.map((section: any, index: number) => (
+          {layout.map((section, index) => (
             <Section key={index} {...section.props}>
-              {section.children.map((block: any, blockIndex: number) => (
+              {section.children.map((block, blockIndex) => (
                 <BlockRenderer key={blockIndex} block={block} />
               ))}
             </Section>

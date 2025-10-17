@@ -178,12 +178,12 @@ async function getPageData() {
 
   const acceptHeader = (await headers()).get('accept');
 
-  // In a real app, you would get the host dynamically
-  const res = await fetch('http://localhost:3000/api/pagedata/home', {
+  const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000');
+  const res = await fetch(`${apiUrl.origin}/api/pagedata/home`, {
     headers: {
       'Accept': acceptHeader || 'image/webp,image/apng,*/*;q=0.8',
       'x-api-key': '2ZQVks4WZ7j0QjIT7VGa2b71f6RTSdzoMPFkryK09ispeMcO',
-      'Host': 'localhost:3000'
+      'Host': apiUrl.host
     },
     next: { revalidate: 60 } // Revalidate every 60 seconds
   });

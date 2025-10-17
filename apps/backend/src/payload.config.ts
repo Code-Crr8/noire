@@ -75,7 +75,7 @@ export default buildConfig({
   }),
   // Header and Footer are now collections
   collections: [Pages, Posts, Media, Categories, Companies, Users, Header, Footer, Products, Orders, Cart, Discounts, ShippingMethods, Payments],
-  cors: [getServerSideURL()].filter(Boolean),
+  cors: [getServerSideURL(), 'http://localhost:3001', 'https://ecommerce-template-cms-frontend.vercel.app'].filter(Boolean),
   // No longer globals
   globals: [],
   localization: {

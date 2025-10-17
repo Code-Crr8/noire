@@ -30,7 +30,8 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 export default buildConfig({
-  sharp: sharp as any,
+  // @ts-expect-error-next-line
+  sharp,
   debug: true,
   admin: {
     components: {

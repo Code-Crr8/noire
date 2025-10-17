@@ -1,7 +1,7 @@
 // storage-adapter-import-placeholder
 import { postgresAdapter } from '@payloadcms/db-postgres'
 
-import sharp from 'sharp' // sharp-import
+import * as sharp from 'sharp';
 import path from 'path'
 import { buildConfig, PayloadRequest } from 'payload'
 
@@ -30,7 +30,7 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 export default buildConfig({
-  sharp,
+  sharp: sharp as any,
   debug: true,
   admin: {
     components: {

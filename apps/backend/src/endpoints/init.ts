@@ -31,22 +31,14 @@ export const initEndpoint: Endpoint = {
     const company = companies.docs[0];
 
     const colorsAndFonts = {
-      id: company.id,
-      name: company.name,
-      font: company.font,
-      colors: {
-        primaryColor: company.primaryColor,
-        onPrimaryColor: company.onPrimaryColor,
-        secondaryColor: company.secondaryColor,
-        onSecondaryColor: company.onSecondaryColor,
-        accentColor: company.accentColor,
-        onAccentColor: company.onAccentColor,
-        tertiaryColor: company.tertiaryColor,
-        onTertiaryColor: company.onTertiaryColor,
-        backgroundColor: company.backgroundColor,
-        textColor: company.textColor,
-      },
-    };
+  id: company.id,
+  name: company.name,
+  font: company.theme?.font,
+  colors: {
+    lightScheme: company.theme?.lightScheme || {},
+    darkScheme: company.theme?.darkScheme || {},
+  },
+};
 
     return Response.json(colorsAndFonts);
   },

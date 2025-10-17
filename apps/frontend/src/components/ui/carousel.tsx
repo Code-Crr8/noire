@@ -208,7 +208,7 @@ const CarouselPrevious = React.forwardRef<
   return (
     <Button
       ref={ref}
-      variant={variant}
+      variant={variant as "link" | "text" | "filled" | "elevated" | "filled-tonal" | "outlined" | "destructive" | "tertiary" | null | undefined}
       size={size}
       className={cn(
         "absolute  h-8 w-8 rounded-full",
@@ -237,7 +237,7 @@ const CarouselNext = React.forwardRef<
   return (
     <Button
       ref={ref}
-      variant={variant}
+      variant={variant as "link" | "text" | "filled" | "elevated" | "filled-tonal" | "outlined" | "destructive" | "tertiary" | null | undefined}
       size={size}
       className={cn(
         "absolute h-8 w-8 rounded-full",

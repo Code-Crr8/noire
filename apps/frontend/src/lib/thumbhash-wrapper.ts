@@ -1,4 +1,4 @@
-// @ts-nocheck
+
 
 import { thumbHashToDataURL as thumbHashToDataURL_ } from './thumbhash.js';
 

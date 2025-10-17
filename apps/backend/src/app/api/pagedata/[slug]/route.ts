@@ -230,7 +230,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     const ogImageUrl = getImageUrl(page.meta?.image, 'og', supportsAvif) || "/images/social-og-card.webp";
     const logoThumbhash = logoObject?.thumbhash || null;
 
-    let response: any = {
+     const response: any = {
       page: {
         slug: page.slug,
         meta: {

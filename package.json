@@ -24,11 +24,15 @@
     "typescript": "^5.9.2"
   },
   "pnpm": {
+    "overrides": {
+    "drizzle-orm": "0.44.5"
+  },
     "onlyBuiltDependencies": [
       "esbuild",
       "sharp",
       "supabase",
       "unrs-resolver"
     ]
+    
   }
 }

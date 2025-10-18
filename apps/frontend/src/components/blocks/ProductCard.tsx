@@ -24,10 +24,14 @@ interface ProductCardProps {
 export function ProductCard({ product, thumbhashUrl, isLoading = false }: ProductCardProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
   
-  const backendOrigin = 'http://localhost:3000';
-  const imageUrl = product?.thumbnail_avif?.startsWith('/')
-    ? backendOrigin + product.thumbnail_avif
-    : product?.thumbnail_avif || '';
+  const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
+  
+  // Handle both local and S3 URLs
+  const imageUrl = product?.thumbnail_avif 
+    ? (product.thumbnail_avif.startsWith('http') 
+        ? product.thumbnail_avif  // Already a full URL (S3)
+        : backendOrigin + product.thumbnail_avif)  // Local path
+    : '';
 
   return (
     <Card className="overflow-hidden">
@@ -62,7 +66,7 @@ export function ProductCard({ product, thumbhashUrl, isLoading = false }: Produc
           )}
         </div>
         
-         <div className="p-4">
+        <div className="p-4">
           <div style={{ 
             filter: isLoading || !product ? 'blur(4px)' : 'none',
             transition: 'filter 0.3s ease-in-out'

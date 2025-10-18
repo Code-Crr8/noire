@@ -30,7 +30,7 @@ export function ProductCard({ product, thumbhashUrl, isLoading = false }: Produc
   const imageUrl = product?.thumbnail_avif 
     ? (product.thumbnail_avif.startsWith('http') 
         ? product.thumbnail_avif  // Already a full URL (S3)
-        : backendOrigin + product.thumbnail_avif)  // Local path
+        : `${backendOrigin}${product.thumbnail_avif.startsWith('/') ? '' : '/'}${product.thumbnail_avif}`)  // Local path - avoid double slash
     : '';
 
   return (

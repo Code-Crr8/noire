@@ -1,5 +1,6 @@
 // storage-adapter-import-placeholder
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { s3Storage } from '@payloadcms/storage-s3'
 
 import * as sharp from 'sharp';
 import path from 'path'
@@ -13,11 +14,11 @@ import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Products } from './collections/Products'
-import { Orders } from './collections/Orders' // Added import
-import { Cart } from './collections/Cart' // Added import
-import { Discounts } from './collections/Discounts' // Added import
-import { ShippingMethods } from './collections/ShippingMethods' // Added import
-import { Payments } from './collections/Payments' // Added import
+import { Orders } from './collections/Orders'
+import { Cart } from './collections/Cart'
+import { Discounts } from './collections/Discounts'
+import { ShippingMethods } from './collections/ShippingMethods'
+import { Payments } from './collections/Payments'
 import { Users } from './collections/Users'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
@@ -64,8 +65,6 @@ export default buildConfig({
         },
       ],
     },
-    // Add admin groups
-
   },
   editor: defaultLexical,
   db: postgresAdapter({
@@ -73,10 +72,8 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URI || '',
     },
   }),
-  // Header and Footer are now collections
   collections: [Pages, Posts, Media, Categories, Companies, Users, Header, Footer, Products, Orders, Cart, Discounts, ShippingMethods, Payments],
   cors: [getServerSideURL(), 'http://localhost:3001', 'https://ecommerce-template-cms-frontend.vercel.app', process.env.PAYLOAD_PUBLIC_SERVER_URL].filter(Boolean) as string[],
-  // No longer globals
   globals: [],
   localization: {
     locales: [
@@ -99,6 +96,21 @@ export default buildConfig({
   plugins: [
     ...plugins,
     // storage-adapter-placeholder
+    s3Storage({
+      collections: {
+        media: true,
+      },
+      bucket: process.env.S3_BUCKET_NAME!,
+      config: {
+        credentials: {
+          accessKeyId: process.env.S3_ACCESS_KEY_ID!,
+          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
+        },
+        region: process.env.S3_REGION!,
+        // IMPORTANT: For Backblaze B2, you need to specify the endpoint
+        endpoint: `https://s3.${process.env.S3_REGION}.backblazeb2.com`,
+      },
+    }),
   ],
   secret: process.env.PAYLOAD_SECRET,
   typescript: {
@@ -124,8 +136,7 @@ export default buildConfig({
         })
       },
     },
-        initEndpoint,
-        pageSlugEndpoint,
+    initEndpoint,
+    pageSlugEndpoint,
   ],
 })
-

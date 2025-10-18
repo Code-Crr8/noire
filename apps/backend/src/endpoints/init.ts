@@ -4,7 +4,7 @@ export const initEndpoint: Endpoint = {
   path: '/init',
   method: 'post',
   handler: async (req) => {
-    const apiKey = req.headers.get('x-api-key');
+    const apiKey = req.headers.get('NEXT_PUBLIC_API_KEY');
     const domain = req.query.domain; // Assuming domain is passed as a query parameter
 
     if (!apiKey || !domain) {

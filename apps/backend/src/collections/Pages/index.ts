@@ -58,7 +58,7 @@ const companyAndPublished: Access = async ({ req }) => {
   } else {
     const payload = await getPayload({ config: configPromise })
     const host = req.headers.get('host') || req.headers.get('x-forwarded-host')
-    const apiKey = req.headers.get('x-api-key')
+    const apiKey = req.headers.get('NEXT_PUBLIC_API_KEY')
 
     if (host && apiKey) {
         const companies = await payload.find({

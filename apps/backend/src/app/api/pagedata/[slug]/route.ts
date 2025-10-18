@@ -118,6 +118,7 @@ function isMobileDevice(userAgent: string | null): boolean {
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const host = req.headers.get('host')
+  const apiKey = req.headers.get('NEXT_PUBLIC_API_KEY')
   const userAgent = req.headers.get('user-agent')
   const isMobile = isMobileDevice(userAgent)
   const acceptHeader = req.headers.get('accept');
@@ -126,6 +127,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   const payload = await getPayload({ config: configPromise })
   
   try {
+    if (!apiKey) {
+      return NextResponse.json({ error: 'API key is missing' }, { status: 401 });
+    }
+
     // 1. Find the page by slug and domain
     const pages = await payload.find({
       collection: 'pages',
@@ -133,8 +138,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
         slug: {
           equals: slug,
         },
-        'company.domain': {
-          equals: host,
+        'company.apiKey': {
+          equals: apiKey,
         },
         _status: {
           equals: 'published',

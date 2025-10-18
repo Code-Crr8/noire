@@ -10,7 +10,7 @@ export async function OPTIONS(req: NextRequest) {
     headers: {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET,OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, x-api-key',
+      'Access-Control-Allow-Headers': 'Content-Type, NEXT_PUBLIC_API_KEY',
     },
   })
 }
@@ -18,20 +18,44 @@ export async function OPTIONS(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const ids = searchParams.get('ids')
+  const apiKey = req.headers.get('NEXT_PUBLIC_API_KEY')
 
   if (!ids) {
     return NextResponse.json({ error: 'Missing ids parameter' }, { status: 400, headers: { 'Access-Control-Allow-Origin': '*' } })
+  }
+
+  if (!apiKey) {
+    return NextResponse.json({ error: 'Missing API key' }, { status: 401, headers: { 'Access-Control-Allow-Origin': '*' } })
   }
 
   const payload = await getPayload({ config: configPromise })
   const idsArray = ids.split(',').map(Number)
 
   try {
+    const companies = await payload.find({
+      collection: 'companies',
+      where: {
+        apiKey: {
+          equals: apiKey,
+        },
+      },
+      limit: 1,
+    })
+
+    if (companies.docs.length === 0) {
+      return NextResponse.json({ error: 'Invalid API key' }, { status: 401, headers: { 'Access-Control-Allow-Origin': '*' } })
+    }
+
+    const company = companies.docs[0]
+
     const products = await payload.find({
       collection: 'products',
       where: {
         id: {
           in: idsArray,
+        },
+        company: {
+          equals: company.id,
         },
       },
     })

@@ -38,11 +38,12 @@ export function ProductCarousel({ headline, products }: ProductCarouselProps) {
     async function fetchTeasers() {
       try {
         const ids = products.map(p => p.id).join(',');
-        const response = await fetch(`http://localhost:3000/api/products-by-id-teaser?ids=${ids}`, {
+        const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL || '');
+        const response = await fetch(`${apiUrl.origin}/api/products-by-id-teaser?ids=${ids}`, {
           headers: {
             'Accept': 'image/webp,image/apng,*/*;q=0.8',
-            'x-api-key': '2ZQVks4WZ7j0QjIT7VGa2b71f6RTSdzoMPFkryK09ispeMcO',
-            'Host': 'localhost:3000'
+            'NEXT_PUBLIC_API_KEY': process.env.NEXT_PUBLIC_API_KEY || '',
+            'Host': apiUrl.host
           },
           next: { revalidate: 60 }
         });

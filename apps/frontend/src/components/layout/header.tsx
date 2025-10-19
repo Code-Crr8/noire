@@ -30,6 +30,7 @@ export function Header({
   logo,
   cartItemCount = 0,
 }: HeaderProps) {
+  const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
   const dataUrl = useMemo(() => {
     if (logo?.thumbhash) {
       try {
@@ -53,9 +54,9 @@ export function Header({
       {/* 1. Logo Section */}
       <Link href="/" className="flex items-center gap-0">
         <div style={{ backgroundColor: 'var(--surface)',maxHeight: '60px' }} className="rounded p-1 m-2 ">
-          {logo ? (
+          {logo && logo.url ? (
             <Image 
-              src={`http://localhost:3000${logo.url}`} 
+              src={logo.url.startsWith('http') ? logo.url : new URL(logo.url, backendOrigin).href} 
               alt="Logo" 
               width={100} 
               height={60} 

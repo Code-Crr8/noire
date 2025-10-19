@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 
+// Get backend config from environment variables
+const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+const backendHostname = backendUrl ? new URL(backendUrl).hostname : null;
+
 // Get S3 config from environment variables
 const s3BucketName = process.env.NEXT_PUBLIC_S3_BUCKET_NAME;
 const s3Region = process.env.NEXT_PUBLIC_S3_REGION;
@@ -19,6 +23,11 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'localhost',
       },
+      // Add backend hostname if configured
+      ...(backendHostname ? [{
+        protocol: 'https' as const,
+        hostname: backendHostname,
+      }] : []),
       // Add S3 hostname if configured
       ...(s3Hostname ? [{
         protocol: 'https' as const,

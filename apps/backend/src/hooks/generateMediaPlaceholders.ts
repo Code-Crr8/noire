@@ -33,17 +33,11 @@ export const generateMediaPlaceholders: CollectionBeforeChangeHook = async ({
         return data
       }
 
-      const filePath = path.join(dirname, '../../public/media/', data.filename)
-      
-      // Check if file exists
-      try {
-        await fs.access(filePath)
-      } catch {
-        req.payload.logger.warn(`File not found: ${filePath}`)
+      if (!req.file || !req.file.data) {
+        req.payload.logger.warn('No file or file data in request, skipping placeholder generation.')
         return data
       }
-
-      const fileBuffer = await fs.readFile(filePath)
+      const fileBuffer = req.file.data
       let imageToProcess = sharp(fileBuffer)
 
       // Handle SVG files by converting them to a raster format first

@@ -15,6 +15,8 @@ import { ProductCategoriesBlock } from '@/blocks/ProductCategoriesBlock/Componen
 import { CTABlock } from '@/blocks/CTABlock/Component'
 import { SpacerBlock } from '@/blocks/SpacerBlock/Component'
 import { NavigationBlock } from '@/blocks/NavigationBlock/Component'
+import { ProductGridBlock } from '@/blocks/ProductGridBlock/Component'
+import { ProductFilterBlock } from '@/blocks/ProductFilterBlock/Component'
 
 const blockComponents = {
   archive: ArchiveBlock,
@@ -30,6 +32,8 @@ const blockComponents = {
   ctta: CTABlock,
   spacer: SpacerBlock,
   navigation: NavigationBlock,
+  productGrid: ProductGridBlock,
+  productFilter: ProductFilterBlock,
 }
 
 export const RenderBlocks: React.FC<{

@@ -24,7 +24,7 @@ import { CTABlock } from '../../blocks/CTABlock/config'
 import { SpacerBlock } from '../../blocks/SpacerBlock/config'
 import { NavigationBlock } from '../../blocks/NavigationBlock/config'
 import { ProductGrid } from '../../blocks/ProductGridBlock'
-
+import { BreadCrumbBlock } from '../../blocks/BreadCrumbBlock/config'
 import {
   MetaDescriptionField,
   MetaImageField,
@@ -174,6 +174,7 @@ export const Pages: CollectionConfig<'pages'> = {
                 Archive,
                 FormBlock,
                 ProductGrid,
+                BreadCrumbBlock,
               ],
               required: true,
               localized: true,

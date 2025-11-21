@@ -1,4 +1,4 @@
-import { Block } from 'payload/types'
+import { Block } from 'payload'
 
 export const ProductGrid: Block = {
   slug: 'productGrid', // This is the blockType key

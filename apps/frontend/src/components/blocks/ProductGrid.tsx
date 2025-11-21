@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ProductCard, ProductTeaser } from './ProductCard';
 import { thumbHashToDataURL } from '@/lib/thumbhash-wrapper';
+import { useFilters } from '@/providers/FilterProvider';
 
 interface InitialProduct {
   id: number;
@@ -11,9 +12,8 @@ interface InitialProduct {
 
 interface ProductGridProps {
   headline?: string;
-  categorySlug: string;
+  categorySlug?: string;
   initialProducts?: InitialProduct[];
-  // 1. Add limit to props
   limit?: number; 
 }
 
@@ -21,9 +21,11 @@ export function ProductGrid({
   headline, 
   categorySlug, 
   initialProducts = [], 
-  limit = 20 // 2. Default to 20 if not provided
+  limit = 20 
 }: ProductGridProps) {
   
+  const { filters } = useFilters();
+
   const [products, setProducts] = useState<ProductTeaser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,17 +36,42 @@ export function ProductGrid({
       setError(null);
       
       try {
-        if (!categorySlug) return;
-
         const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-        const apiUrl = new URL(baseUrl);
         
-        // 3. Use the limit prop in the URL
-        const url = `${apiUrl.origin}/api/products?category=${categorySlug}&limit=${limit}`;
+        // --- FIX IS HERE ---
+        // Using two arguments handles the slashes automatically.
+        // Argument 1: The path (starts with /)
+        // Argument 2: The base domain
+        const apiUrl = new URL('/api/products', baseUrl);
+        
+        const params = new URLSearchParams();
+
+        params.append('limit', limit.toString());
+
+        const activeCategory = filters.category || categorySlug;
+        if (activeCategory) {
+          params.append('category', activeCategory);
+        }
+
+        if (filters.brand) {
+          params.append('brand', filters.brand);
+        }
+
+        if (filters.tag) {
+          // Note: Ensure this matches your API (tag vs tags)
+          params.append('tags', filters.tag);
+        }
+
+        if (filters.price && filters.price.length === 2) {
+          params.append('minPrice', filters.price[0].toString());
+          params.append('maxPrice', filters.price[1].toString());
+        }
+
+        apiUrl.search = params.toString();
         
         const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
 
-        const res = await fetch(url, {
+        const res = await fetch(apiUrl.toString(), {
           headers: {
             'Accept': 'application/json',
             'NEXT_PUBLIC_API_KEY': apiKey,
@@ -64,7 +91,8 @@ export function ProductGrid({
     }
 
     fetchProducts();
-  }, [categorySlug, limit]); // 4. Add limit to dependency array
+    
+  }, [categorySlug, limit, filters]); 
 
   return (
     <div className="w-full py-8">
@@ -74,32 +102,14 @@ export function ProductGrid({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         
-        {/* LOADING STATE */}
         {loading && (
-          <>
-            {initialProducts.length > 0 ? (
-              initialProducts.map((p) => {
-                const thumbhashUrl = p.thumbhash 
-                  ? thumbHashToDataURL(Buffer.from(p.thumbhash, 'base64')) 
-                  : undefined;
-                return (
-                  <ProductCard 
-                    key={`initial-${p.id}`} 
-                    isLoading={true} 
-                    thumbhashUrl={thumbhashUrl}
-                  />
-                );
-              })
-            ) : (
-              // Fallback skeleton count matches limit
-              Array.from({ length: limit }).map((_, i) => (
+           <>
+              {Array.from({ length: limit }).map((_, i) => (
                 <ProductCard key={`skeleton-${i}`} isLoading={true} /> 
-              ))
-            )}
-          </>
+              ))}
+           </>
         )}
 
-        {/* REAL DATA */}
         {!loading && products.map((product) => {
           const thumbhashUrl = product.thumbhash 
             ? thumbHashToDataURL(Buffer.from(product.thumbhash, 'base64')) 
@@ -113,7 +123,6 @@ export function ProductGrid({
           );
         })}
 
-        {/* EMPTY STATE */}
         {!loading && !error && products.length === 0 && (
           <div className="col-span-full py-12 text-center bg-gray-50 rounded-lg">
             <p className="text-gray-500 text-lg">Geen producten gevonden.</p>

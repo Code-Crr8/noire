@@ -9,6 +9,7 @@ import { buildConfig, PayloadRequest } from 'payload'
 import { fileURLToPath } from 'url'
 
 import { Categories } from './collections/Categories'
+import { Tags } from './collections/Tags'
 import { Companies } from './collections/Companies'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
@@ -20,6 +21,7 @@ import { Discounts } from './collections/Discounts'
 import { ShippingMethods } from './collections/ShippingMethods'
 import { Payments } from './collections/Payments'
 import { Users } from './collections/Users'
+import { Brands } from './collections/Brands'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
 import { plugins } from './plugins'
@@ -72,7 +74,7 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URI || '',
     },
   }),
-  collections: [Pages, Posts, Media, Categories, Companies, Users, Header, Footer, Products, Orders, Cart, Discounts, ShippingMethods, Payments],
+  collections: [Pages, Posts, Media, Categories, Tags, Companies, Users, Header, Footer, Products, Orders, Cart, Discounts, Brands,ShippingMethods, Payments],
   cors: [getServerSideURL(), 'http://localhost:3001', 'https://ecommerce-template-cms-frontend.vercel.app', process.env.PAYLOAD_PUBLIC_SERVER_URL].filter(Boolean) as string[],
   globals: [],
   localization: {

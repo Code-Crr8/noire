@@ -3,7 +3,7 @@ import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import type { Product, Media, Category } from '../../../payload-types'
 
-// 1. OPTIONS Handler (Fixes CORS if ports differ)
+// 1. OPTIONS Handler (CORS)
 export async function OPTIONS(req: NextRequest) {
   return new NextResponse(null, {
     status: 204,
@@ -18,64 +18,130 @@ export async function OPTIONS(req: NextRequest) {
 // 2. GET Handler
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
-  const categorySlug = searchParams.get('category')
-  const limit = Number(searchParams.get('limit') || 12)
   
-  // Initialize Payload
+  // --- Parse Parameters ---
+  const categorySlug = searchParams.get('category')
+  const brandSlug = searchParams.get('brand')
+  
+  // Support both ?tags=... and ?tag=...
+  const tagsString = searchParams.get('tags') || searchParams.get('tag')
+  
+  const minPrice = searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : null
+  const maxPrice = searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : null
+  
+  const rawLimit = Number(searchParams.get('limit') || 12)
+  // Fetch extra items if filtering by price (since we filter price in memory)
+  const fetchLimit = (minPrice || maxPrice) ? 100 : rawLimit 
+
   const payload = await getPayload({ config: configPromise })
 
   try {
-    let categoryIds: number[] = []
+    const queryConstraints: any[] = [
+      { status: { equals: 'published' } }
+    ]
 
-    // --- STEP A: Resolve Category Slug to IDs (including children) ---
-    if (categorySlug) {
-      // 1. Find the Main Category by Slug
+    // --- 1. RECURSIVE CATEGORY FILTER ---
+    if (categorySlug && categorySlug !== '') {
+      // A. Find the Main Category by Slug
       const mainCat = await payload.find({
         collection: 'categories',
         where: { slug: { equals: categorySlug } },
+        depth: 0,
       })
       
       if (mainCat.docs.length > 0) {
         const mainId = mainCat.docs[0].id
-        categoryIds.push(mainId)
+        
+        // Initialize list with the selected category
+        const allCategoryIds = [mainId]
+        
+        // IDs to check in the next loop iteration
+        let parentsToCheck = [mainId]
 
-        // 2. Find Sub-categories (e.g. Kaas is a child of Eten)
-        const subCats = await payload.find({
-          collection: 'categories',
-          where: { parent: { equals: mainId } },
-          limit: 100,
-        })
-        subCats.docs.forEach(sub => categoryIds.push(sub.id))
+        // B. Loop until we hit the bottom of the tree
+        while (parentsToCheck.length > 0) {
+          const children = await payload.find({
+            collection: 'categories',
+            where: { 
+              parent: { in: parentsToCheck } 
+            },
+            limit: 1000, 
+            depth: 0, // Keep it fast, we only need IDs
+          })
+
+          if (children.docs.length > 0) {
+            const childIds = children.docs.map(child => child.id)
+            
+            // Add found children to the master list
+            allCategoryIds.push(...childIds)
+            
+            // Set these as the new parents to check for the next level down
+            parentsToCheck = childIds
+          } else {
+            // No more children found, stop the loop
+            parentsToCheck = []
+          }
+        }
+        
+        // C. Filter products that belong to ANY of these categories
+        queryConstraints.push({ categories: { in: allCategoryIds } })
       } else {
-        // Category not found? Return empty list
-        return NextResponse.json([], {
-            headers: { 'Access-Control-Allow-Origin': '*' }
-        }) 
+        // Category slug provided but not found in DB? Return empty result.
+        return NextResponse.json([], { headers: { 'Access-Control-Allow-Origin': '*' } })
       }
     }
 
-    // --- STEP B: Fetch Products ---
+    // --- 2. BRAND FILTER ---
+    if (brandSlug) {
+      const brandDocs = await payload.find({
+        collection: 'brands',
+        where: { slug: { equals: brandSlug } },
+      })
+
+      if (brandDocs.docs.length > 0) {
+        queryConstraints.push({ brand: { equals: brandDocs.docs[0].id } })
+      } else {
+        return NextResponse.json([], { headers: { 'Access-Control-Allow-Origin': '*' } })
+      }
+    }
+
+    // --- 3. TAGS FILTER ---
+    if (tagsString) {
+      const tagValues = tagsString.split(',')
+      
+      // Searching by 'name' as per your config
+      const tagDocs = await payload.find({
+        collection: 'tags', 
+        where: { name: { in: tagValues } }, 
+        limit: 100,
+      })
+
+      if (tagDocs.docs.length > 0) {
+        const tagIds = tagDocs.docs.map(t => t.id)
+        queryConstraints.push({ tags: { in: tagIds } })
+      } else {
+        return NextResponse.json([], { headers: { 'Access-Control-Allow-Origin': '*' } })
+      }
+    }
+
+    // --- 4. FETCH PRODUCTS ---
     const products = await payload.find({
       collection: 'products',
       where: {
-        and: [
-          { status: { equals: 'published' } }, // Only published
-          // If we have categories, filter by them. If not, return all.
-          categoryIds.length > 0 ? { categories: { in: categoryIds } } : {},
-        ],
+        and: queryConstraints,
       },
-      limit: limit,
-      depth: 2, // Depth 2 ensures we get image sizes
+      limit: fetchLimit,
+      depth: 2, // Need depth to get image URLs and nested blocks
       sort: '-createdAt',
     })
 
-    // --- STEP C: Format Data for Frontend ---
-    const normalizedProducts = products.docs.map((product: Product) => {
-      // Handle Media (Array -> Single Item)
+    // --- 5. NORMALIZE DATA ---
+    let normalizedProducts = products.docs.map((product: Product) => {
+      // Handle Media
       const mediaArray = product.media as Media[] | null
       const mainImage = mediaArray && mediaArray.length > 0 ? mediaArray[0] : null
 
-      // Handle Price (Complex Block Logic)
+      // Handle Price
       let displayPrice = 0
       const typeBlock = product.productType && product.productType.length > 0 
         ? product.productType[0] 
@@ -99,6 +165,7 @@ export async function GET(req: NextRequest) {
         name: product.name,
         slug: product.slug,
         price: displayPrice,
+        // Ensure categories exist and map to titles
         categories: (product.categories as Category[] || []).map((c) => ({ title: c.title })),
         
         // Images
@@ -109,7 +176,21 @@ export async function GET(req: NextRequest) {
       }
     })
 
-    // --- STEP D: Return JSON with CORS Headers ---
+    // --- 6. IN-MEMORY PRICE FILTER ---
+    if (minPrice !== null || maxPrice !== null) {
+      normalizedProducts = normalizedProducts.filter(p => {
+        if (minPrice !== null && p.price < minPrice) return false
+        if (maxPrice !== null && p.price > maxPrice) return false
+        return true
+      })
+    }
+
+    // Apply final limit if we fetched extra for sorting/filtering
+    if (normalizedProducts.length > rawLimit) {
+        normalizedProducts = normalizedProducts.slice(0, rawLimit)
+    }
+
+    // --- 7. RETURN RESPONSE ---
     return NextResponse.json(normalizedProducts, {
       headers: {
         'Access-Control-Allow-Origin': '*',
@@ -122,10 +203,7 @@ export async function GET(req: NextRequest) {
     console.error('API Error:', error)
     return NextResponse.json(
         { error: 'Server Error' }, 
-        { 
-            status: 500, 
-            headers: { 'Access-Control-Allow-Origin': '*' } 
-        }
+        { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } }
     )
   }
 }

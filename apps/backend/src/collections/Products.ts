@@ -110,7 +110,7 @@ export const Products: CollectionConfig = {
       hasMany: false,
       index: true, // Added index
     },
-    {
+     {
       name: 'description',
       type: 'richText',
       editor: lexicalEditor({
@@ -126,6 +126,19 @@ export const Products: CollectionConfig = {
         },
       }),
     },
+    {
+      name: 'brand',
+      type: 'relationship',
+      relationTo: 'brands',
+      hasMany: false,
+    },
+      {
+      name: 'tags',
+      type: 'relationship',
+      relationTo: 'tags',
+      hasMany: true,
+    },
+ 
     {
       name: 'categories',
       type: 'relationship',
@@ -158,6 +171,7 @@ export const Products: CollectionConfig = {
         position: 'sidebar',
       },
     },
+    
     {
       name: 'productType',
       type: 'blocks',

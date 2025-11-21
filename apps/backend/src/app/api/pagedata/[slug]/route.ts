@@ -311,6 +311,30 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
                 ).filter(Boolean) || [],
             },
           };
+       case 'breadcrumb':
+          return {
+            component: 'BreadcrumbBlock',
+            props: {
+              color: block.color,
+              // CHANGE THIS LINE:
+              // Old: title: page.meta?.title || page.title || slug,
+              
+              // New: Use the internal title first. 
+              // If that's missing, use the slug (e.g. "catering").
+              title: page.title || slug, 
+            },
+          };
+          case 'productFilter':
+  return {
+    component: 'ProductFilterBlock',
+    props: {
+      showPriceFilter: block.showPriceFilter,
+      showBrandFilter: block.showBrandFilter,
+      showCategoryFilter: block.showCategoryFilter,
+      showTagFilter: block.showTagFilter,
+      // You can add more filter props here if needed
+    },
+  };
         case 'cta':
           return {
             component: 'CTABlock',

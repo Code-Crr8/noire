@@ -11,6 +11,9 @@ import { MediaBlock } from '../MediaBlock/config'
 import { NavigationBlock } from '../NavigationBlock/config'
 import { ProductCategoriesBlock } from '../ProductCategoriesBlock/config'
 import { SpacerBlock } from '../SpacerBlock/config'
+import { ProductGrid } from '../ProductGridBlock/index'
+import { BreadCrumbBlock } from '../BreadCrumbBlock/config'
+import { ProductFilterBlock } from '../ProductFilterBlock/index'
 
 const paddingOptions: Field = {
   type: 'group',
@@ -96,6 +99,9 @@ export const SectionBlock: Block = {
         CallToAction,
         MediaBlock,
         FormBlock,
+        ProductGrid,
+        BreadCrumbBlock,
+        ProductFilterBlock,
       ],
     },
   ],

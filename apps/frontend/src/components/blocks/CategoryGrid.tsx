@@ -1,39 +1,97 @@
-import { Card, CardContent } from "@/components/ui/card";
-import Link from "next/link";
+'use client';
 
-// Again, this would fetch real data
-async function getCategoriesByIds(ids: number[]) {
-  console.log("Fetching categories for IDs:", ids);
-  return ids.flatMap(id => [
-    { id: `${id}-1`, name: `Category ${id}-A`, href: `/category/${id}-a` },
-    { id: `${id}-2`, name: `Category ${id}-B`, href: `/category/${id}-b` },
-    // ... creating mock data to fill the grid
-  ]).slice(0, 8); // Assume we want max 8 items
+import { useEffect, useState } from 'react';
+import { CategoryCard, CategoryTeaser } from './CategoryCard';
+import { thumbHashToDataURL } from '../../lib/thumbhash-wrapper'; // Check your path to thumbhash-wrapper
+
+interface CategoryInput {
+  id: number;
+  thumbhash?: string | null;
 }
 
 interface CategoryGridProps {
   headline: string;
-  categoryIds: number[];
-  gridColumns?: '2' | '4';
+  categories: CategoryInput[]; 
+  gridColumns?: string | number; // API might send "4" (string) or 4 (number)
 }
 
-export async function CategoryGrid({ headline, categoryIds, gridColumns = '4' }: CategoryGridProps) {
-  const categories = await getCategoriesByIds(categoryIds);
-  const gridColsClass = gridColumns === '2' ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-4';
+export function CategoryGrid({ headline, categories, gridColumns = '4' }: CategoryGridProps) {
+  const [categoryTeasers, setCategoryTeasers] = useState<CategoryTeaser[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch data on mount
+  useEffect(() => {
+    async function fetchTeasers() {
+      try {
+        // Filter out invalid items just in case
+        const validCategories = categories.filter(c => c && c.id);
+        const ids = validCategories.map(c => c.id).join(',');
+        
+        if (!ids) return;
+
+        const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000');
+        
+        // Call your API endpoint
+        const response = await fetch(`${apiUrl.origin}/api/category-by-id-teaser?ids=${ids}`, {
+          headers: {
+            'Accept': 'application/json',
+            'NEXT_PUBLIC_API_KEY': process.env.NEXT_PUBLIC_API_KEY || '',
+          },
+          next: { revalidate: 60 }
+        });
+
+        if (!response.ok) throw new Error('Failed to fetch category teasers');
+        const data = await response.json();
+        setCategoryTeasers(data);
+      } catch (err) {
+        console.error(err);
+        if (err instanceof Error) {
+          setError(err.message);
+        } else {
+          setError('Unknown error');
+        }
+      }
+    }
+
+    if (categories && categories.length > 0) {
+      fetchTeasers();
+    }
+  }, [categories]);
+
+  // Handle string or number input for grid columns
+  const cols = String(gridColumns);
+  const gridColsClass = cols === '2' 
+    ? 'grid-cols-2' 
+    : 'grid-cols-2 md:grid-cols-4';
 
   return (
-    <div className="w-full">
+    <div className="w-full py-8">
       <h2 className="text-3xl font-bold mb-6">{headline}</h2>
+      
+      {error && <div className="text-red-500 mb-4">Error: {error}</div>}
+
       <div className={`grid ${gridColsClass} gap-4`}>
-        {categories.map((category) => (
-          <Link href={category.href} key={category.id}>
-            <Card className="hover:shadow-lg transition-shadow">
-              <CardContent className="flex aspect-square items-center justify-center p-6">
-                <span className="text-lg font-semibold">{category.name}</span>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
+        {/* Map over the INPUT props (IDs) to render immediately */}
+        {categories.map((catInput) => {
+          
+          // 1. Generate Thumbhash immediately
+          const thumbhashUrl = catInput.thumbhash 
+            ? thumbHashToDataURL(Buffer.from(catInput.thumbhash, 'base64')) 
+            : undefined;
+          
+          // 2. Find loaded data if available
+          const teaser = categoryTeasers.find(t => t.id === catInput.id);
+          
+          // 3. Render Card
+          return (
+            <CategoryCard 
+              key={catInput.id}
+              category={teaser}
+              thumbhashUrl={thumbhashUrl}
+              isLoading={!teaser}
+            />
+          );
+        })}
       </div>
     </div>
   );

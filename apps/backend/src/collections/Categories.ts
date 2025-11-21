@@ -22,6 +22,20 @@ export const Categories: CollectionConfig = {
       type: 'text',
       required: true,
     },
+    {
+      name: 'subtitle',
+      type: 'text',
+    },
+    {
+      name: 'shortDescription',
+      type: 'textarea',
+    },
+    {
+      name: 'picture',
+      label: 'Picture',
+      type: 'upload',
+      relationTo: 'media',
+    },
     ...slugField(),
   ],
 }

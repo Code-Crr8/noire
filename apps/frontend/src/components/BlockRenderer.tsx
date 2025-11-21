@@ -2,7 +2,7 @@ import type * as React from "react";
 import { Hero } from '@/components/blocks/Hero';
 import { ProductCarousel } from '@/components/blocks/ProductCarousel';
 import { CategoryGrid } from '@/components/blocks/CategoryGrid';
-
+import { ProductGrid } from '@/components/blocks/ProductGrid';
 // The "dictionary" mapping string names to component functions
 const components: Record<
   string,
@@ -12,6 +12,7 @@ const components: Record<
   Hero,
   ProductCarousel,
   CategoryGrid,
+  ProductGrid,
 };
 
 interface Block {

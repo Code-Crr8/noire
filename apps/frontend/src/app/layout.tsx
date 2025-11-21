@@ -31,7 +31,7 @@ export default function RootLayout({
     <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} antialiased`}
-        style={{ fontFamily: 'var(--font-inter)' }} // Apply Inter as default font
+        style={{ fontFamily: 'var(--font-inter)', backgroundColor: 'var(--background)' }} // Apply Inter as default font
       >
         {children}
       </body>

@@ -23,6 +23,7 @@ import { ProductCategoriesBlock } from '../../blocks/ProductCategoriesBlock/conf
 import { CTABlock } from '../../blocks/CTABlock/config'
 import { SpacerBlock } from '../../blocks/SpacerBlock/config'
 import { NavigationBlock } from '../../blocks/NavigationBlock/config'
+import { ProductGrid } from '../../blocks/ProductGridBlock'
 
 import {
   MetaDescriptionField,
@@ -172,6 +173,7 @@ export const Pages: CollectionConfig<'pages'> = {
                 MediaBlock,
                 Archive,
                 FormBlock,
+                ProductGrid,
               ],
               required: true,
               localized: true,

@@ -3,6 +3,7 @@ import { Header } from '@/components/layout/header';
 import { Section } from '@/components/layout/Section';
 import { BlockRenderer } from '@/components/BlockRenderer';
 import { notFound } from 'next/navigation';
+import { FilterProvider } from '@/providers/FilterProvider';
 
 // --- Types ---
 interface Palette {
@@ -10,11 +11,10 @@ interface Palette {
   onPrimary: string;
   background: string;
   onBackground: string;
-  // Add other palette fields as needed...
 }
 
 interface Theme {
-  palette: any; // Using 'any' for brevity, or paste your full Palette interface here
+  palette: any; 
   typography: { fontFamily: string };
 }
 
@@ -58,7 +58,7 @@ async function getPageData(slug: string) {
   const acceptHeader = headersList.get('accept');
   const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000');
   
-  const res = await fetch(`${apiUrl.origin}/api/page/${slug}`, {
+  const res = await fetch(`${apiUrl.origin}/api/store/page/${slug}`, {
     headers: {
       'Accept': acceptHeader || 'application/json',
       'NEXT_PUBLIC_API_KEY': process.env.NEXT_PUBLIC_API_KEY || '',
@@ -72,13 +72,12 @@ async function getPageData(slug: string) {
 
 // --- Next.js 15 Props Definition ---
 type Props = {
-  params: Promise<{ slug: string }>; // Params is a Promise now!
+  params: Promise<{ slug: string }>;
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
 // --- Metadata ---
 export async function generateMetadata({ params }: Props) {
-  // 1. AWAIT PARAMS
   const { slug } = await params;
 
   const data = await getPageData(slug);
@@ -92,10 +91,7 @@ export async function generateMetadata({ params }: Props) {
 
 // --- Main Page Component ---
 export default async function Page({ params }: Props) {
-  // 2. AWAIT PARAMS
   const { slug } = await params;
-
-  // 3. NOW use the slug string
   const data = await getPageData(slug);
 
   if (!data) notFound();
@@ -109,15 +105,23 @@ export default async function Page({ params }: Props) {
       <DynamicStyles theme={theme} />
       <div className="min-h-screen" style={{ backgroundColor: 'var(--background)', color: 'var(--on-background)' }}>
         <Header navigation={navigation} logo={site.logo} />
-        <main>
-          {layout.map((section: LayoutSection, index: number) => (
-            <Section key={index} {...section.props}>
-              {section.children.map((block: Block, blockIndex: number) => (
-                <BlockRenderer key={blockIndex} block={block} />
-              ))}
-            </Section>
-          ))}
-        </main>
+        
+        {/* 
+          FIX: Pass empty arrays to satisfy TypeScript. 
+          Since ProductFilterBlock fetches options client-side, these can be empty initially.
+        */}
+        <FilterProvider brands={[]} categories={[]} tags={[]}>
+          <main>
+            {layout.map((section: LayoutSection, index: number) => (
+              <Section key={index} {...section.props}>
+                {section.children.map((block: Block, blockIndex: number) => (
+                  <BlockRenderer key={blockIndex} block={block} />
+                ))}
+              </Section>
+            ))}
+          </main>
+        </FilterProvider>
+        
       </div>
     </>
   );

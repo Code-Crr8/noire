@@ -37,28 +37,26 @@ export function ProductGrid({
       
       try {
         const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-        
-        // --- FIX IS HERE ---
-        // Using two arguments handles the slashes automatically.
-        // Argument 1: The path (starts with /)
-        // Argument 2: The base domain
-        const apiUrl = new URL('/api/products', baseUrl);
+        const apiUrl = new URL('/api/store/products', baseUrl);
         
         const params = new URLSearchParams();
-
         params.append('limit', limit.toString());
 
-        const activeCategory = filters.category || categorySlug;
-        if (activeCategory) {
-          params.append('category', activeCategory);
+        // --- FILTER PRIORITY LOGIC ---
+        // 1. Sidebar Selection (Highest Priority)
+        if (filters.category) {
+          params.append('category', filters.category);
+        } 
+        // 2. Page Prop (Fallback) - This is what sends "voedsel" initially
+        else if (categorySlug) {
+          params.append('category', categorySlug);
         }
-
+        
         if (filters.brand) {
           params.append('brand', filters.brand);
         }
 
         if (filters.tag) {
-          // Note: Ensure this matches your API (tag vs tags)
           params.append('tags', filters.tag);
         }
 
@@ -81,7 +79,8 @@ export function ProductGrid({
         if (!res.ok) throw new Error(`Failed: ${res.status}`);
 
         const data = await res.json();
-        setProducts(data);
+        // Support both { docs: [] } and [] formats
+        setProducts(data.docs || data);
       } catch (err) {
         console.error(err);
         setError("Impossible de charger les produits.");
@@ -104,8 +103,13 @@ export function ProductGrid({
         
         {loading && (
            <>
-              {Array.from({ length: limit }).map((_, i) => (
-                <ProductCard key={`skeleton-${i}`} isLoading={true} /> 
+              {Array.from({ length: initialProducts.length > 0 ? initialProducts.length : limit }).map((_, i) => (
+                <ProductCard 
+                  key={`skeleton-${i}`} 
+                  isLoading={true} 
+                  product={initialProducts[i] ? { id: initialProducts[i].id, thumbhash: initialProducts[i].thumbhash } as ProductTeaser : undefined}
+                  thumbhashUrl={initialProducts[i]?.thumbhash ? thumbHashToDataURL(Buffer.from(initialProducts[i].thumbhash!, 'base64')) : undefined}
+                /> 
               ))}
            </>
         )}

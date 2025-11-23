@@ -32,7 +32,7 @@ export function CategoryGrid({ headline, categories, gridColumns = '4' }: Catego
         const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000');
         
         // Call your API endpoint
-        const response = await fetch(`${apiUrl.origin}/api/category-by-id-teaser?ids=${ids}`, {
+        const response = await fetch(`${apiUrl.origin}/api/store/category-by-id-teaser?ids=${ids}`, {
           headers: {
             'Accept': 'application/json',
             'NEXT_PUBLIC_API_KEY': process.env.NEXT_PUBLIC_API_KEY || '',

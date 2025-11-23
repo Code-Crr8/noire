@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
-import type { Category, Media } from '../../../payload-types'
+import type { Category, Media } from '../../../../payload-types'
 
 export async function OPTIONS(req: NextRequest) {
   return new NextResponse(null, {

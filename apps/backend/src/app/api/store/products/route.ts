@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
-import type { Product, Media, Category } from '../../../payload-types'
+import type { Product, Media, Category } from '../../../../payload-types'
 
 // 1. OPTIONS Handler (CORS)
 export async function OPTIONS(req: NextRequest) {
@@ -19,18 +19,14 @@ export async function OPTIONS(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   
-  // --- Parse Parameters ---
-  const categorySlug = searchParams.get('category')
-  const brandSlug = searchParams.get('brand')
-  
-  // Support both ?tags=... and ?tag=...
+  const categorySlugs = searchParams.get('category')?.split(',') || []
+  const brandSlugs = searchParams.get('brand')?.split(',') || []
   const tagsString = searchParams.get('tags') || searchParams.get('tag')
   
   const minPrice = searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : null
   const maxPrice = searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : null
   
   const rawLimit = Number(searchParams.get('limit') || 12)
-  // Fetch extra items if filtering by price (since we filter price in memory)
   const fetchLimit = (minPrice || maxPrice) ? 100 : rawLimit 
 
   const payload = await getPayload({ config: configPromise })
@@ -40,66 +36,64 @@ export async function GET(req: NextRequest) {
       { status: { equals: 'published' } }
     ]
 
-    // --- 1. RECURSIVE CATEGORY FILTER ---
-    if (categorySlug && categorySlug !== '') {
-      // A. Find the Main Category by Slug
-      const mainCat = await payload.find({
+    // --- 1. CATEGORY FILTER (FIXED WITH RECURSION) ---
+    if (categorySlugs.length > 0) {
+      // A. Find the ID(s) of the requested slug(s) (e.g. "voedsel")
+      const categoryDocs = await payload.find({
         collection: 'categories',
-        where: { slug: { equals: categorySlug } },
+        where: { slug: { in: categorySlugs } },
         depth: 0,
       })
       
-      if (mainCat.docs.length > 0) {
-        const mainId = mainCat.docs[0].id
-        
-        // Initialize list with the selected category
-        const allCategoryIds = [mainId]
-        
-        // IDs to check in the next loop iteration
-        let parentsToCheck = [mainId]
+      if (categoryDocs.docs.length > 0) {
+        // Start with the parent IDs (e.g. ID of "Voedsel")
+        let targetCategoryIds = categoryDocs.docs.map(c => c.id)
 
-        // B. Loop until we hit the bottom of the tree
-        while (parentsToCheck.length > 0) {
-          const children = await payload.find({
-            collection: 'categories',
-            where: { 
-              parent: { in: parentsToCheck } 
-            },
-            limit: 1000, 
-            depth: 0, // Keep it fast, we only need IDs
-          })
+        // B. Recursively find all Children, Grandchildren, etc.
+        // We use a loop to keep finding children until we hit the bottom of the tree.
+        let categoriesToCheck = [...targetCategoryIds]
 
-          if (children.docs.length > 0) {
-            const childIds = children.docs.map(child => child.id)
-            
-            // Add found children to the master list
-            allCategoryIds.push(...childIds)
-            
-            // Set these as the new parents to check for the next level down
-            parentsToCheck = childIds
-          } else {
-            // No more children found, stop the loop
-            parentsToCheck = []
-          }
+        while (categoriesToCheck.length > 0) {
+           const children = await payload.find({
+              collection: 'categories',
+              where: { parent: { in: categoriesToCheck } },
+              limit: 1000, 
+              depth: 0,
+           })
+
+           if (children.docs.length > 0) {
+              const childIds = children.docs.map(c => c.id)
+              
+              // Add children to the list of IDs we want to query products for
+              targetCategoryIds = [...targetCategoryIds, ...childIds]
+              
+              // Set the loop to check *these* children for their own children in the next pass
+              categoriesToCheck = childIds
+           } else {
+              // No more children found, stop the loop
+              break;
+           }
         }
-        
-        // C. Filter products that belong to ANY of these categories
-        queryConstraints.push({ categories: { in: allCategoryIds } })
+
+        // C. Query products that belong to the Parent OR any Child
+        queryConstraints.push({ categories: { in: targetCategoryIds } })
+
       } else {
-        // Category slug provided but not found in DB? Return empty result.
         return NextResponse.json([], { headers: { 'Access-Control-Allow-Origin': '*' } })
       }
     }
 
     // --- 2. BRAND FILTER ---
-    if (brandSlug) {
+    if (brandSlugs.length > 0) {
       const brandDocs = await payload.find({
         collection: 'brands',
-        where: { slug: { equals: brandSlug } },
+        where: { slug: { in: brandSlugs } }, // Ensure your brands collection uses 'slug'
+        depth: 0,
       })
 
       if (brandDocs.docs.length > 0) {
-        queryConstraints.push({ brand: { equals: brandDocs.docs[0].id } })
+        const brandIds = brandDocs.docs.map(b => b.id)
+        queryConstraints.push({ brand: { in: brandIds } })
       } else {
         return NextResponse.json([], { headers: { 'Access-Control-Allow-Origin': '*' } })
       }
@@ -109,11 +103,11 @@ export async function GET(req: NextRequest) {
     if (tagsString) {
       const tagValues = tagsString.split(',')
       
-      // Searching by 'name' as per your config
       const tagDocs = await payload.find({
         collection: 'tags', 
-        where: { name: { in: tagValues } }, 
+        where: { slug: { in: tagValues } }, // Ensure tags use 'slug'
         limit: 100,
+        depth: 0,
       })
 
       if (tagDocs.docs.length > 0) {
@@ -131,17 +125,16 @@ export async function GET(req: NextRequest) {
         and: queryConstraints,
       },
       limit: fetchLimit,
-      depth: 2, // Need depth to get image URLs and nested blocks
+      depth: 2, 
       sort: '-createdAt',
     })
 
     // --- 5. NORMALIZE DATA ---
     let normalizedProducts = products.docs.map((product: Product) => {
-      // Handle Media
       const mediaArray = product.media as Media[] | null
       const mainImage = mediaArray && mediaArray.length > 0 ? mediaArray[0] : null
 
-      // Handle Price
+      // Handle Price Logic
       let displayPrice = 0
       const typeBlock = product.productType && product.productType.length > 0 
         ? product.productType[0] 
@@ -165,10 +158,8 @@ export async function GET(req: NextRequest) {
         name: product.name,
         slug: product.slug,
         price: displayPrice,
-        // Ensure categories exist and map to titles
         categories: (product.categories as Category[] || []).map((c) => ({ title: c.title })),
         
-        // Images
         pictureUrl: mainImage?.url || null,
         thumbnail: mainImage?.sizes?.thumbnail?.url || null,
         thumbnail_avif: mainImage?.sizes?.thumbnail_avif?.url || null,
@@ -185,7 +176,6 @@ export async function GET(req: NextRequest) {
       })
     }
 
-    // Apply final limit if we fetched extra for sorting/filtering
     if (normalizedProducts.length > rawLimit) {
         normalizedProducts = normalizedProducts.slice(0, rawLimit)
     }

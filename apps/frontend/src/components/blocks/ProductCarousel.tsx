@@ -39,7 +39,7 @@ export function ProductCarousel({ headline, products }: ProductCarouselProps) {
       try {
         const ids = products.map(p => p.id).join(',');
         const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL || '');
-        const response = await fetch(`${apiUrl.origin}/api/products-by-id-teaser?ids=${ids}`, {
+        const response = await fetch(`${apiUrl.origin}/api/store/products-by-id-teaser?ids=${ids}`, {
           headers: {
             'Accept': 'image/webp,image/apng,*/*;q=0.8',
             'NEXT_PUBLIC_API_KEY': process.env.NEXT_PUBLIC_API_KEY || '',

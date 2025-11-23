@@ -3,11 +3,25 @@
 import React, { useState, useEffect } from "react";
 import { useFilters } from '@/providers/FilterProvider';
 
+interface FilterLabels {
+  title?: string;
+  price?: string;
+  brand?: string;
+  brandPlaceholder?: string;
+  category?: string;
+  categoryPlaceholder?: string;
+  tags?: string;
+  tagsPlaceholder?: string;
+  apply?: string;
+  reset?: string;
+}
+
 interface ProductFilterBlockProps {
   showPriceFilter?: boolean;
   showBrandFilter?: boolean;
   showCategoryFilter?: boolean;
   showTagFilter?: boolean;
+  labels?: FilterLabels; // Added labels prop
 }
 
 export function ProductFilterBlock({
@@ -15,9 +29,24 @@ export function ProductFilterBlock({
   showBrandFilter = true,
   showCategoryFilter = true,
   showTagFilter = true,
+  labels, // Receive the prop
 }: ProductFilterBlockProps) {
   const { filters, setFilters } = useFilters();
   
+  // Create a safe labels object with defaults (fallbacks to Dutch if API data is missing)
+  const t = {
+    title: labels?.title || 'Filters',
+    price: labels?.price || 'Prijs',
+    brand: labels?.brand || 'Merk',
+    brandPlaceholder: labels?.brandPlaceholder || 'Alle merken',
+    category: labels?.category || 'Categorie',
+    categoryPlaceholder: labels?.categoryPlaceholder || 'Alle categorieën',
+    tags: labels?.tags || 'Tags',
+    tagsPlaceholder: labels?.tagsPlaceholder || 'Zoek tags...',
+    apply: labels?.apply || 'Toepassen',
+    reset: labels?.reset || 'Reset',
+  };
+
   const [priceRange, setPriceRange] = useState(filters.maxPrice || 100);
   const [selectedBrand, setSelectedBrand] = useState(filters.brands[0] || '');
   const [selectedCategory, setSelectedCategory] = useState(filters.categories[0] || '');
@@ -84,7 +113,7 @@ export function ProductFilterBlock({
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-200" style={{ backgroundColor: 'var(--surface)' }}>
           <h3 className="font-semibold text-lg" style={{ color: 'var(--on-surface)' }}>
-            Filters
+            {t.title}
           </h3>
         </div>
 
@@ -93,7 +122,7 @@ export function ProductFilterBlock({
           {showPriceFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
-                Prijs: €0 - €{priceRange}
+                {t.price}: €0 - €{priceRange}
               </label>
               <input 
                 type="range" 
@@ -112,7 +141,7 @@ export function ProductFilterBlock({
           {showBrandFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
-                Merk
+                {t.brand}
               </label>
               <select 
                 value={selectedBrand}
@@ -126,7 +155,7 @@ export function ProductFilterBlock({
                 onFocus={(e) => e.target.style.borderColor = 'var(--primary)'}
                 onBlur={(e) => e.target.style.borderColor = 'var(--outline)'}
               >
-                <option value="">Alle merken</option>
+                <option value="">{t.brandPlaceholder}</option>
                 {brands.map((brand) => (
                   <option key={brand} value={brand}>{brand}</option>
                 ))}
@@ -137,7 +166,7 @@ export function ProductFilterBlock({
           {showCategoryFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
-                Categorie
+                {t.category}
               </label>
               <select 
                 value={selectedCategory}
@@ -151,7 +180,7 @@ export function ProductFilterBlock({
                 onFocus={(e) => e.target.style.borderColor = 'var(--primary)'}
                 onBlur={(e) => e.target.style.borderColor = 'var(--outline)'}
               >
-                <option value="">Alle categorieën</option>
+                <option value="">{t.categoryPlaceholder}</option>
                 {categories.map((category) => (
                   <option key={category} value={category}>{category}</option>
                 ))}
@@ -162,14 +191,14 @@ export function ProductFilterBlock({
           {showTagFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
-                Tags
+                {t.tags}
               </label>
               <input 
                 type="text" 
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2" 
-                placeholder="Zoek tags..."
+                placeholder={t.tagsPlaceholder}
                 style={{
                   borderColor: 'var(--outline)',
                   backgroundColor: 'var(--surface)',
@@ -192,7 +221,7 @@ export function ProductFilterBlock({
             onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
             onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
           >
-            Toepassen
+            {t.apply}
           </button>
 
           {/* Reset Button */}
@@ -211,7 +240,7 @@ export function ProductFilterBlock({
               e.currentTarget.style.backgroundColor = 'transparent';
             }}
           >
-            Reset
+            {t.reset}
           </button>
         </div>
       </div>

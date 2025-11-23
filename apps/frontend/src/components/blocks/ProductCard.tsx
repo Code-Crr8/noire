@@ -44,7 +44,7 @@ export function ProductCard({ product, thumbhashUrl, isLoading = false }: Produc
   // Safe values for skeletons
   const title = product?.name || 'Chargement...';
   const category = product?.categories?.[0]?.title || 'Categorie';
-  const price = product ? `€${product.price.toFixed(2)}` : '€00.00';
+  const price = product?.price ? `€${product.price.toFixed(2)}` : '€00.00';
 
   return (
     <Link 

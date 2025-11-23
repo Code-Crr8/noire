@@ -78,7 +78,7 @@ interface Theme {
 function DynamicStyles({ theme }: { theme: Theme }) {
   const { palette, typography } = theme || {};
 
-  console.log('DynamicStyles: theme', theme);
+  
 
   if (!palette) {
     console.error('DynamicStyles: palette is undefined', theme);
@@ -179,7 +179,7 @@ async function getPageData(slug: string) {
   const acceptHeader = (await headers()).get('accept');
 
   const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL || '');
-  const res = await fetch(`${apiUrl.origin}/api/pagedata/${slug}`, {
+  const res = await fetch(`${apiUrl.origin}/api/store/pagedata/${slug}`, {
     headers: {
       'Accept': acceptHeader || 'image/webp,image/apng,*/*;q=0.8',
       'NEXT_PUBLIC_API_KEY': process.env.NEXT_PUBLIC_API_KEY || '',

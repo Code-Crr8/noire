@@ -10,6 +10,11 @@ interface ProductFilterBlockProps {
   showTagFilter?: boolean;
 }
 
+interface FilterOption {
+  label: string;
+  value: string | number;
+}
+
 export function ProductFilterBlock({
   showPriceFilter = true,
   showBrandFilter = true,
@@ -21,36 +26,63 @@ export function ProductFilterBlock({
   const [priceRange, setPriceRange] = useState(filters.price?.[1] || 100);
   const [selectedBrand, setSelectedBrand] = useState(filters.brand || '');
   const [selectedCategory, setSelectedCategory] = useState(filters.category || '');
-  const [tagInput, setTagInput] = useState(filters.tag || '');
+  const [selectedTag, setSelectedTag] = useState(filters.tag || '');
 
-  // Fetch available options from your API
-  const [brands, setBrands] = useState<string[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
+  const [brandOptions, setBrandOptions] = useState<FilterOption[]>([]);
+  const [categoryOptions, setCategoryOptions] = useState<FilterOption[]>([]);
+  const [tagOptions, setTagOptions] = useState<FilterOption[]>([]);
 
   useEffect(() => {
-    // Fetch brands and categories from Payload CMS API
     const fetchFilterOptions = async () => {
       try {
-        // Fetch unique brands from products
-        const brandsRes = await fetch('/api/products?limit=1000');
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+        
+        // No API Key header to avoid CORS errors on standard endpoints
+        const fetchConfig: RequestInit = {
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+        };
+
+        // 1. Brands
+        const brandsRes = await fetch(`${baseUrl}/api/brands?limit=100`, fetchConfig);
         if (brandsRes.ok) {
-          const brandsData = await brandsRes.json();
-          const uniqueBrands = [...new Set(
-            brandsData.docs
-              ?.map((p: any) => p.brand)
-              .filter((b: any) => b)
-          )];
-          setBrands(uniqueBrands as string[]);
+          const data = await brandsRes.json();
+          if (data.docs) {
+            setBrandOptions(data.docs.map((b: any) => ({
+              label: b.name || b.title || `Brand ${b.id}`,
+              value: b.slug || b.id 
+            })));
+          }
         }
 
-        // Fetch categories (subcategories if you have them)
-        const categoriesRes = await fetch('/api/categories?limit=100');
-        if (categoriesRes.ok) {
-          const categoriesData = await categoriesRes.json();
-          setCategories(categoriesData.docs?.map((c: any) => c.title || c.name) || []);
+        // 2. Categories
+        const catsRes = await fetch(`${baseUrl}/api/categories?limit=100`, fetchConfig);
+        if (catsRes.ok) {
+          const data = await catsRes.json();
+          if (data.docs) {
+             const opts = data.docs.map((c: any) => ({
+               label: c.title || c.name || `Category ${c.id}`, 
+               value: c.slug || c.id 
+             }));
+             opts.sort((a: any, b: any) => a.label.localeCompare(b.label));
+             setCategoryOptions(opts);
+          }
         }
+
+        // 3. Tags
+        const tagsRes = await fetch(`${baseUrl}/api/tags?limit=100`, fetchConfig);
+        if (tagsRes.ok) {
+          const data = await tagsRes.json();
+          if (data.docs) {
+             setTagOptions(data.docs.map((t: any) => ({
+               label: t.name || `Tag ${t.id}`, 
+               value: t.slug || t.id 
+             })));
+          }
+        }
+
       } catch (error) {
-        console.error('Error fetching filter options:', error);
+        console.error('Error fetching filters:', error);
       }
     };
 
@@ -59,9 +91,10 @@ export function ProductFilterBlock({
 
   const handleApplyFilters = () => {
     setFilters({
-    brand: selectedBrand || undefined,
+      ...filters,
+      brand: selectedBrand || undefined,
       category: selectedCategory || undefined,
-      tag: tagInput || undefined,
+      tag: selectedTag || undefined,
       price: [0, priceRange],
     });
   };
@@ -70,7 +103,7 @@ export function ProductFilterBlock({
     setPriceRange(100);
     setSelectedBrand('');
     setSelectedCategory('');
-    setTagInput('');
+    setSelectedTag('');
     setFilters({
       brand: undefined,
       category: undefined,
@@ -79,18 +112,32 @@ export function ProductFilterBlock({
     });
   };
 
+  // Toggle logic for Pills
+  const handleTagToggle = (value: string | number) => {
+    if (selectedTag === value) {
+      setSelectedTag(''); // Deselect if already active
+    } else {
+      setSelectedTag(value.toString()); // Select new
+    }
+  };
+
+  const inputStyle = { 
+    borderColor: 'var(--outline)', 
+    backgroundColor: 'var(--surface)', 
+    color: 'var(--on-surface)' 
+  };
+
   return (
     <aside className="w-full h-fit sticky top-4">
       <div className="rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
-        {/* Header */}
         <div className="px-6 py-4 border-b border-gray-200" style={{ backgroundColor: 'var(--surface)' }}>
           <h3 className="font-semibold text-lg" style={{ color: 'var(--on-surface)' }}>
             Filters
           </h3>
         </div>
 
-        {/* Filter Content */}
         <div className="p-6 space-y-6">
+          {/* Price */}
           {showPriceFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
@@ -110,6 +157,7 @@ export function ProductFilterBlock({
             </div>
           )}
 
+          {/* Brands */}
           {showBrandFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
@@ -119,22 +167,19 @@ export function ProductFilterBlock({
                 value={selectedBrand}
                 onChange={(e) => setSelectedBrand(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2"
-                style={{
-                  borderColor: 'var(--outline)',
-                  backgroundColor: 'var(--surface)',
-                  color: 'var(--on-surface)'
-                }}
-                onFocus={(e) => e.target.style.borderColor = 'var(--primary)'}
-                onBlur={(e) => e.target.style.borderColor = 'var(--outline)'}
+                style={inputStyle}
               >
                 <option value="">Alle merken</option>
-                {brands.map((brand) => (
-                  <option key={brand} value={brand}>{brand}</option>
+                {brandOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
                 ))}
               </select>
             </div>
           )}
 
+          {/* Categories */}
           {showCategoryFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
@@ -144,76 +189,78 @@ export function ProductFilterBlock({
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2"
-                style={{
-                  borderColor: 'var(--outline)',
-                  backgroundColor: 'var(--surface)',
-                  color: 'var(--on-surface)'
-                }}
-                onFocus={(e) => e.target.style.borderColor = 'var(--primary)'}
-                onBlur={(e) => e.target.style.borderColor = 'var(--outline)'}
+                style={inputStyle}
               >
                 <option value="">Alle categorieën</option>
-                {categories.map((category) => (
-                  <option key={category} value={category}>{category}</option>
+                {categoryOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
                 ))}
               </select>
             </div>
           )}
 
+          {/* Tags (PILLS) */}
           {showTagFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
                 Tags
               </label>
-              <input 
-                type="text" 
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2" 
-                placeholder="Zoek tags..."
-                style={{
-                  borderColor: 'var(--outline)',
-                  backgroundColor: 'var(--surface)',
-                  color: 'var(--on-surface)'
-                }}
-                onFocus={(e) => e.target.style.borderColor = 'var(--primary)'}
-                onBlur={(e) => e.target.style.borderColor = 'var(--outline)'}
-              />
+              
+              <div className="flex flex-wrap gap-2">
+                {tagOptions.length === 0 && <span className="text-xs text-gray-400">Loading...</span>}
+                
+                {tagOptions.map((opt) => {
+                  const isSelected = selectedTag === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      onClick={() => handleTagToggle(opt.value)}
+                      className="px-3 py-1.5 text-xs font-medium rounded-full border transition-all duration-200 ease-in-out"
+                      style={{
+                        backgroundColor: isSelected ? 'var(--primary)' : 'transparent',
+                        color: isSelected ? 'var(--on-primary)' : 'var(--on-surface)',
+                        borderColor: isSelected ? 'var(--primary)' : 'var(--outline)',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!isSelected) {
+                          e.currentTarget.style.borderColor = 'var(--primary)';
+                          e.currentTarget.style.color = 'var(--primary)';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isSelected) {
+                          e.currentTarget.style.borderColor = 'var(--outline)';
+                          e.currentTarget.style.color = 'var(--on-surface)';
+                        }
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
-          {/* Apply Button */}
-          <button
-            onClick={handleApplyFilters}
-            className="w-full py-2.5 px-4 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
-            style={{
-              backgroundColor: 'var(--primary)',
-              color: 'var(--on-primary)',
-            }}
-            onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
-            onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
-          >
-            Toepassen
-          </button>
+          <div className="flex gap-2 flex-col mt-4">
+            <button
+              onClick={handleApplyFilters}
+              className="w-full py-2.5 px-4 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
+              style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
+            >
+              Toepassen
+            </button>
 
-          {/* Reset Button */}
-          <button
-            onClick={handleResetFilters}
-            className="w-full py-2.5 px-4 rounded-lg font-medium transition-colors border"
-            style={{
-              borderColor: 'var(--outline)',
-              color: 'var(--primary)',
-              backgroundColor: 'transparent'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'var(--surface-variant)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'transparent';
-            }}
-          >
-            Reset
-          </button>
+            <button
+              onClick={handleResetFilters}
+              className="w-full py-2.5 px-4 rounded-lg font-medium transition-colors border"
+              style={{ borderColor: 'var(--outline)', color: 'var(--primary)', backgroundColor: 'transparent' }}
+            >
+              Reset
+            </button>
+          </div>
         </div>
       </div>
     </aside>

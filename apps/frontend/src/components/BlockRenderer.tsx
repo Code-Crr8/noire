@@ -29,8 +29,11 @@ interface Block {
 export function BlockRenderer({ block }: { block: Block }) {
   if (typeof components[block.component] !== 'undefined') {
     const Component = components[block.component];
+    
+    const props = block.props;
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return <Component {...(block.props as any)} />;
+    return <Component {...props} />;
   }
 
   // Return a helpful placeholder if the component isn't mapped yet

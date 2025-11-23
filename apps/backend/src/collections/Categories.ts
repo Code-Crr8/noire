@@ -4,7 +4,7 @@ import { authenticated } from '../access/authenticated'
 import { slugField } from '@/fields/slug'
 
 // --- HOOK 1: Generate Breadcrumbs (The Logic) ---
-const populateBreadcrumbs: CollectionBeforeChangeHook = async ({ data, req, payload }) => {
+const populateBreadcrumbs: CollectionBeforeChangeHook = async ({ data, req }) => {
   // Only run if there is a parent set
   if (data.parent) {
     const breadcrumbs = []
@@ -12,7 +12,7 @@ const populateBreadcrumbs: CollectionBeforeChangeHook = async ({ data, req, payl
 
     // Loop upwards to find all parents (Grandparent -> Parent)
     while (currentParentId) {
-      const parentDoc = await payload.findByID({
+      const parentDoc = await req.payload.findByID({
         collection: 'categories',
         id: currentParentId,
         depth: 0,
@@ -26,7 +26,6 @@ const populateBreadcrumbs: CollectionBeforeChangeHook = async ({ data, req, payl
           // Construct URL. You can customize this logic.
           // Assuming top level is /slug, nested is /parent/slug
           url: `/${parentDoc.slug}`, 
-          id: parentDoc.id,
         })
         
         // Move up the tree
@@ -54,11 +53,11 @@ const populateBreadcrumbs: CollectionBeforeChangeHook = async ({ data, req, payl
 }
 
 // --- HOOK 2: Auto-Update Children (The Fix for Wijn) ---
-const updateChildren: CollectionAfterChangeHook = async ({ doc, req, payload, operation }) => {
+const updateChildren: CollectionAfterChangeHook = async ({ doc, req, operation }) => {
   // Only run on update, not create
   if (operation === 'update') {
     // Find all immediate children
-    const children = await payload.find({
+    const children = await req.payload.find({
       collection: 'categories',
       where: {
         parent: { equals: doc.id },
@@ -70,8 +69,8 @@ const updateChildren: CollectionAfterChangeHook = async ({ doc, req, payload, op
     // Re-save them to trigger their hooks
     if (children.docs.length > 0) {
       await Promise.all(
-        children.docs.map(async (child) => {
-          await payload.update({
+        children.docs.map(async (child: any) => {
+          await req.payload.update({
             collection: 'categories',
             id: child.id,
             data: {
@@ -115,9 +114,12 @@ export const Categories: CollectionConfig = {
       type: 'relationship',
       relationTo: 'categories',
       filterOptions: ({ id }) => {
-        return {
-          id: { not_equals: id }, // Prevent selecting self as parent
+        if (id) {
+          return {
+            id: { not_equals: id }, // Prevent selecting self as parent
+          }
         }
+        return {}
       },
     },
     // --- ADD THIS: Breadcrumbs Array ---

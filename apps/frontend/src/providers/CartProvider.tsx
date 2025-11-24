@@ -9,12 +9,16 @@ export interface CartItem {
   image?: string;
   slug: string;
   quantity: number;
+  sku: string; 
+  stock: number;
 }
 
 interface CartContextType {
   items: CartItem[];
   addToCart: (product: CartItem) => void;
   removeFromCart: (id: number) => void;
+  updateQuantity: (id: number, delta: number) => void;
+  syncStock: (id: number, realStock: number) => void; // <--- NEW FUNCTION
   totalItems: number;
   cartTotal: number;
   isCartOpen: boolean;
@@ -28,41 +32,63 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // 1. Load from LocalStorage on mount
   useEffect(() => {
     const savedCart = localStorage.getItem('cuisine_cart');
     if (savedCart) {
-      try {
-        setItems(JSON.parse(savedCart));
-      } catch (e) {
-        console.error("Failed to parse cart", e);
-      }
+      try { setItems(JSON.parse(savedCart)); } catch (e) {}
     }
     setIsLoaded(true);
   }, []);
 
-  // 2. Save to LocalStorage whenever items change
   useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem('cuisine_cart', JSON.stringify(items));
-    }
+    if (isLoaded) localStorage.setItem('cuisine_cart', JSON.stringify(items));
   }, [items, isLoaded]);
 
+  
   const addToCart = (product: CartItem) => {
     setItems((prev) => {
       const existing = prev.find((item) => item.id === product.id);
       if (existing) {
-        // If exists, just update quantity
+        // Check stock limit before adding
+        const newQty = existing.quantity + product.quantity;
+        if (newQty > existing.stock) return prev; // Prevent adding more than stock
+
         return prev.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + product.quantity }
-            : item
+          item.id === product.id ? { ...item, quantity: newQty } : item
         );
       }
-      // Else add new
       return [...prev, product];
     });
-    setIsCartOpen(true); // Auto open cart on add
+    setIsCartOpen(true);
+  };
+
+  // Helper to handle Drawer + / - buttons specifically
+  const updateQuantity = (id: number, delta: number) => {
+    setItems((prev) => prev.map((item) => {
+      if (item.id === id) {
+        const newQty = item.quantity + delta;
+        // Enforce limits: Min 1, Max Stock
+        if (newQty < 1) return item; 
+        if (newQty > item.stock) return item;
+        return { ...item, quantity: newQty };
+      }
+      return item;
+    }));
+  };
+
+  // NEW: Forces cart to update when backend reports lower stock
+  const syncStock = (id: number, realStock: number) => {
+    setItems((prev) => prev.map((item) => {
+      if (item.id === id) {
+        return {
+          ...item,
+          stock: realStock, // Update the local stock limit
+          // If we have 6 but limit is 5 -> set to 5. If we have 3 -> stay 3.
+          quantity: item.quantity > realStock ? realStock : item.quantity 
+        };
+      }
+      return item;
+    }));
   };
 
   const removeFromCart = (id: number) => {
@@ -71,13 +97,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const toggleCart = () => setIsCartOpen(!isCartOpen);
 
-  // Calculated values
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const cartTotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
   return (
     <CartContext.Provider value={{ 
-      items, addToCart, removeFromCart, totalItems, cartTotal, isCartOpen, toggleCart 
+      items, addToCart, removeFromCart, updateQuantity, syncStock, 
+      totalItems, cartTotal, isCartOpen, toggleCart 
     }}>
       {children}
     </CartContext.Provider>

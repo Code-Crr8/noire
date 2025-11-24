@@ -9,7 +9,6 @@ export interface ProductTeaser {
   id: number;
   name: string;
   slug: string;
-  // Support all formats from your API
   thumbnail_avif?: string | null; 
   thumbnail?: string | null;
   pictureUrl?: string | null;
@@ -17,31 +16,34 @@ export interface ProductTeaser {
     title: string;
   }[];
   price: number;
-  thumbhash?: string | null; // Added this so it can be part of the data object
+  thumbhash?: string | null; 
 }
 
 interface ProductCardProps {
   product?: ProductTeaser;
   thumbhashUrl?: string;
   isLoading?: boolean;
+  priority?: boolean; // <--- 1. Interface is correct
 }
 
-export function ProductCard({ product, thumbhashUrl, isLoading = false }: ProductCardProps) {
+export function ProductCard({ 
+  product, 
+  thumbhashUrl, 
+  isLoading = false, 
+  priority = false // <--- 2. Add default value here
+}: ProductCardProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
   
   const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
   
-  // Logic: 1. AVIF -> 2. WebP -> 3. Original
   const imagePath = product?.thumbnail_avif || product?.thumbnail || product?.pictureUrl;
 
-  // Handle both local and S3 URLs
   const imageUrl = imagePath 
     ? (imagePath.startsWith('http') 
         ? imagePath  
         : new URL(imagePath, backendOrigin).href) 
     : '';
 
-  // Safe values for skeletons
   const title = product?.name || 'Chargement...';
   const category = product?.categories?.[0]?.title || 'Categorie';
   const price = product?.price ? `€${product.price.toFixed(2)}` : '€00.00';
@@ -55,7 +57,6 @@ export function ProductCard({ product, thumbhashUrl, isLoading = false }: Produc
         <CardContent className="p-0">
           <div className="relative h-48 w-full bg-gray-100 overflow-hidden">
             
-            {/* 1. Thumbhash Placeholder (Immediate Blur) */}
             {thumbhashUrl && (
               <div
                 className="absolute inset-0 w-full h-full"
@@ -71,12 +72,13 @@ export function ProductCard({ product, thumbhashUrl, isLoading = false }: Produc
               />
             )}
             
-            {/* 2. Actual Image */}
             {product && imageUrl && (
               <Image
                 src={imageUrl}
                 alt={product.name}
                 fill
+                // 3. PASS THE PRIORITY PROP HERE
+                priority={priority} 
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
                 className={`object-cover transition-transform duration-500 group-hover:scale-105 ${
                   imageLoaded ? 'opacity-100' : 'opacity-0'
@@ -87,7 +89,6 @@ export function ProductCard({ product, thumbhashUrl, isLoading = false }: Produc
           </div>
           
           <div className="p-4">
-            {/* 3. Skeleton / Content Logic */}
             <div style={{ 
               filter: isLoading || !product ? 'blur(4px)' : 'none',
               opacity: isLoading || !product ? 0.6 : 1,
@@ -104,7 +105,6 @@ export function ProductCard({ product, thumbhashUrl, isLoading = false }: Produc
                 <p className="text-lg font-bold text-primary">
                   {price}
                 </p>
-                {/* Optional: Add to cart icon here later */}
               </div>
             </div>
           </div>

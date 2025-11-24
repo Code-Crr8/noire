@@ -59,6 +59,7 @@ export function ProductFilterBlock({
   const [tagOptions, setTagOptions] = useState<FilterOption[]>([]);
   const [loadingTags, setLoadingTags] = useState(true); 
 
+  // --- OPTIMIZED DATA FETCHING ---
   useEffect(() => {
     const fetchFilterOptions = async () => {
       try {
@@ -69,8 +70,16 @@ export function ProductFilterBlock({
           cache: 'no-store',
         };
 
-        // 1. Brands
-        const brandsRes = await fetch(`${baseUrl}/api/brands?limit=100`, fetchConfig);
+        setLoadingTags(true);
+
+        // 🚀 PARALLEL FETCHING: Start all 3 requests at the exact same time
+        const [brandsRes, catsRes, tagsRes] = await Promise.all([
+          fetch(`${baseUrl}/api/brands?limit=100`, fetchConfig),
+          fetch(`${baseUrl}/api/categories?limit=100`, fetchConfig),
+          fetch(`${baseUrl}/api/tags?limit=100`, fetchConfig)
+        ]);
+
+        // 1. Process Brands
         if (brandsRes.ok) {
           const data = await brandsRes.json();
           if (data.docs) {
@@ -81,8 +90,7 @@ export function ProductFilterBlock({
           }
         }
 
-        // 2. Categories
-        const catsRes = await fetch(`${baseUrl}/api/categories?limit=100`, fetchConfig);
+        // 2. Process Categories
         if (catsRes.ok) {
           const data = await catsRes.json();
           if (data.docs) {
@@ -95,9 +103,7 @@ export function ProductFilterBlock({
           }
         }
 
-        // 3. Tags
-        setLoadingTags(true);
-        const tagsRes = await fetch(`${baseUrl}/api/tags?limit=100`, fetchConfig);
+        // 3. Process Tags
         if (tagsRes.ok) {
           const data = await tagsRes.json();
           if (data.docs) {
@@ -107,6 +113,7 @@ export function ProductFilterBlock({
              })));
           }
         }
+
         setLoadingTags(false);
 
       } catch (error) {
@@ -230,7 +237,7 @@ export function ProductFilterBlock({
             </div>
           )}
 
-          {/* Tags (PILLS) */}
+          {/* Tags (PILLS with Skeleton) */}
           {showTagFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
@@ -247,15 +254,12 @@ export function ProductFilterBlock({
                         key={i}
                         className="px-3 py-1.5 text-xs font-medium rounded-full select-none animate-pulse"
                         style={{
-                          // Soft background matching the category tabs
                           backgroundColor: 'var(--surface-variant)',
-                          // No Border
                           border: 'none',
                           color: 'var(--on-surface-variant)', 
                           opacity: 0.6
                         }}
                       >
-                        {/* Blurred Text with varied lengths */}
                         <span className="blur-[3px]">
                            {['Vlees', 'Glutten', 'Witte wijn', 'Rode wijn', 'Vis'][i]}
                         </span>
@@ -271,21 +275,14 @@ export function ProductFilterBlock({
                     <button
                       key={opt.value}
                       onClick={() => handleTagToggle(opt.value)}
-                      // Removed 'border' class
                       className="px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 ease-in-out select-none"
                       style={{
-                        // Active: Primary / Inactive: Surface Variant (Soft)
                         backgroundColor: isSelected ? 'var(--primary)' : 'var(--surface-variant)',
-                        
-                        // Active: White / Inactive: Dark Text
                         color: isSelected ? 'var(--on-primary)' : 'var(--on-surface-variant)',
-                        
-                        // No border
                         border: 'none', 
                       }}
                       onMouseEnter={(e) => {
                         if (!isSelected) {
-                          // Slightly darker on hover
                           e.currentTarget.style.backgroundColor = 'var(--outline-variant)';
                         }
                       }}

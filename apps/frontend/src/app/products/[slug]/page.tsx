@@ -43,7 +43,7 @@ async function getProductData(slug: string) {
     try {
       const themeRes = await fetch(`${apiUrl}${data.themeUrl}`, {
         headers: { 'Accept': 'application/json', 'NEXT_PUBLIC_API_KEY': apiKey },
-        next: { revalidate: 3600 }
+        cache: 'no-store'
       });
       if (themeRes.ok) data.theme = await themeRes.json();
     } catch(e) { console.error(e); }
@@ -121,7 +121,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     name: product.name,
     price: product.price || 0,
     slug: product.slug,
-    image: mainImageUrl || undefined, // Pass the image URL we calculated above
+    image: mainImageUrl || undefined,
+    // Pass the new fields
+    sku: product.sku,
+    stock: product.stock
   }}
 />
 

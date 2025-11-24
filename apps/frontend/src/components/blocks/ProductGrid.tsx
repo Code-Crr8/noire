@@ -42,13 +42,9 @@ export function ProductGrid({
         const params = new URLSearchParams();
         params.append('limit', limit.toString());
 
-        // --- FILTER PRIORITY LOGIC ---
-        // 1. Sidebar Selection (Highest Priority)
         if (filters.category) {
           params.append('category', filters.category);
-        } 
-        // 2. Page Prop (Fallback) - This is what sends "voedsel" initially
-        else if (categorySlug) {
+        } else if (categorySlug) {
           params.append('category', categorySlug);
         }
         
@@ -79,7 +75,6 @@ export function ProductGrid({
         if (!res.ok) throw new Error(`Failed: ${res.status}`);
 
         const data = await res.json();
-        // Support both { docs: [] } and [] formats
         setProducts(data.docs || data);
       } catch (err) {
         console.error(err);
@@ -101,6 +96,7 @@ export function ProductGrid({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         
+        {/* SKELETON LOADING STATE */}
         {loading && (
            <>
               {Array.from({ length: initialProducts.length > 0 ? initialProducts.length : limit }).map((_, i) => (
@@ -109,12 +105,16 @@ export function ProductGrid({
                   isLoading={true} 
                   product={initialProducts[i] ? { id: initialProducts[i].id, thumbhash: initialProducts[i].thumbhash } as ProductTeaser : undefined}
                   thumbhashUrl={initialProducts[i]?.thumbhash ? thumbHashToDataURL(Buffer.from(initialProducts[i].thumbhash!, 'base64')) : undefined}
+                  // Skeletons don't need priority, but you can set it to true if you want the thumbhash to decode faster
+                  priority={i < 8} 
                 /> 
               ))}
            </>
         )}
 
-        {!loading && products.map((product) => {
+        {/* REAL PRODUCTS */}
+        {/* 1. Add 'index' here 👇 */}
+        {!loading && products.map((product, index) => {
           const thumbhashUrl = product.thumbhash 
             ? thumbHashToDataURL(Buffer.from(product.thumbhash, 'base64')) 
             : undefined;
@@ -123,6 +123,8 @@ export function ProductGrid({
               key={product.id} 
               product={product}
               thumbhashUrl={thumbhashUrl}
+              // 2. PASS THE PROP HERE 👇
+              priority={index < 8} 
             />
           );
         })}

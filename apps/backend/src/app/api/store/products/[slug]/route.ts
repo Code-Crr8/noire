@@ -76,12 +76,12 @@ export async function GET(
       if (typeBlock.blockType === 'simple') {
         price = typeBlock.price;
         stock = typeBlock.stock;
-        sku = typeBlock.sku;
+        sku = typeBlock.sku ?? '';
       } 
       else if (typeBlock.blockType === 'weighted') {
         price = typeBlock.pricePerUnit; // e.g. €20/kg
         stock = typeBlock.stockInGrams; // Total grams available
-        sku = typeBlock.sku;
+        sku = typeBlock.sku ?? '';
         // You might want to send 'unit' too (kg, g, etc)
       } 
       else if (typeBlock.blockType === 'variable') {

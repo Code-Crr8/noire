@@ -33,7 +33,7 @@ export function AddToCartControl({ product }: AddToCartProps) {
   slug: product.slug,
   image: product.image,
   quantity: qty,
-  sku: product.sku,
+  sku: product.sku || '',
   stock: product.stock || 99, // <--- PASS STOCK HERE (Default to 99 if unlimited)
 });
   };

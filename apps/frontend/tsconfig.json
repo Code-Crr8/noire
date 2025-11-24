@@ -27,6 +27,9 @@
       "@/*": [
         "./src/*"
       ],
+      "react": [
+        "./node_modules/@types/react"
+      ],
       "@repo/*": [
         "../../packages/ui/src/*"
       ]

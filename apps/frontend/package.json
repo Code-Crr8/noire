@@ -18,6 +18,7 @@
     "next": "15.4.6",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "escape-html": "^1.0.3",
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
@@ -26,6 +27,7 @@
     "@types/node": "^20",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
+    "@types/escape-html": "^1.0.4",
     "autoprefixer": "^10.4.21",
     "dotenv-cli": "^10.0.0",
     "eslint": "^9",

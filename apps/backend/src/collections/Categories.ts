@@ -119,7 +119,7 @@ export const Categories: CollectionConfig = {
             id: { not_equals: id }, // Prevent selecting self as parent
           }
         }
-        return {}
+        return true // Allow all options if we are creating a new category
       },
     },
     // --- ADD THIS: Breadcrumbs Array ---

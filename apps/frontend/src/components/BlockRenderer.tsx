@@ -5,6 +5,7 @@ import { CategoryGrid } from '@/components/blocks/CategoryGrid';
 import { ProductGrid } from '@/components/blocks/ProductGrid';
 import { BreadcrumbBlock } from '@/components/blocks/BreadcrumbBlock';
 import { ProductFilterBlock } from '@/components/blocks/ProductFilterBlock';
+import { CategoryPillsBlock } from '@/components/blocks/CategoryPillsBlock';
 
 // The "dictionary" mapping string names to component functions
 const components: Record<
@@ -18,6 +19,7 @@ const components: Record<
   ProductGrid,
   BreadcrumbBlock, 
   ProductFilterBlock,
+  CategoryPillsBlock,
 };
 
 interface Block {

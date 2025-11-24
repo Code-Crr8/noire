@@ -25,6 +25,7 @@ import { SpacerBlock } from '../../blocks/SpacerBlock/config'
 import { NavigationBlock } from '../../blocks/NavigationBlock/config'
 import { ProductGrid } from '../../blocks/ProductGridBlock'
 import { BreadCrumbBlock } from '../../blocks/BreadCrumbBlock/config'
+import { CategoryPillsBlock } from '../../blocks/CategoryPillsBlock/config'
 import {
   MetaDescriptionField,
   MetaImageField,
@@ -175,6 +176,7 @@ export const Pages: CollectionConfig<'pages'> = {
                 FormBlock,
                 ProductGrid,
                 BreadCrumbBlock,
+                CategoryPillsBlock,
               ],
               required: true,
               localized: true,

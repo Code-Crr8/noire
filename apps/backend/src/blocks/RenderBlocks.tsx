@@ -17,11 +17,13 @@ import { SpacerBlock } from '@/blocks/SpacerBlock/Component'
 import { NavigationBlock } from '@/blocks/NavigationBlock/Component'
 import { ProductGridBlock } from '@/blocks/ProductGridBlock/Component'
 import { ProductFilterBlock } from '@/blocks/ProductFilterBlock/Component'
+import { CategoryPillsBlock } from '@/blocks/CategoryPillsBlock/Component'
+import { BreadCrumbBlock } from '@/blocks/BreadCrumbBlock/Component'
 
 const blockComponents = {
   archive: ArchiveBlock,
   content: ContentBlock,
-  cta: CallToActionBlock,
+  cta: CTABlock,
   formBlock: FormBlock,
   mediaBlock: MediaBlock,
   section: SectionBlock,
@@ -29,11 +31,13 @@ const blockComponents = {
   image: ImageBlock,
   featuredProducts: FeaturedProductsBlock,
   productCategories: ProductCategoriesBlock,
-  ctta: CTABlock,
+  ctta: CallToActionBlock,
   spacer: SpacerBlock,
   navigation: NavigationBlock,
   productGrid: ProductGridBlock,
   productFilter: ProductFilterBlock,
+  categoryPills: CategoryPillsBlock,
+  breadcrumb: BreadCrumbBlock,
 }
 
 export const RenderBlocks: React.FC<{

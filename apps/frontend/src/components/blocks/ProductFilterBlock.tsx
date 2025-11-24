@@ -8,6 +8,18 @@ interface ProductFilterBlockProps {
   showBrandFilter?: boolean;
   showCategoryFilter?: boolean;
   showTagFilter?: boolean;
+  labels?: {
+    title?: string;
+    price?: string;
+    brand?: string;
+    brandPlaceholder?: string;
+    category?: string;
+    categoryPlaceholder?: string;
+    tags?: string;
+    tagsPlaceholder?: string;
+    apply?: string;
+    reset?: string;
+  };
 }
 
 interface FilterOption {
@@ -20,9 +32,23 @@ export function ProductFilterBlock({
   showBrandFilter = true,
   showCategoryFilter = true,
   showTagFilter = true,
+  labels,
 }: ProductFilterBlockProps) {
   const { filters, setFilters } = useFilters();
   
+  // Setup Labels
+  const t = {
+    title: labels?.title || 'Filters',
+    price: labels?.price || 'Price',
+    brand: labels?.brand || 'Brand',
+    brandPlaceholder: labels?.brandPlaceholder || 'All Brands',
+    category: labels?.category || 'Category',
+    categoryPlaceholder: labels?.categoryPlaceholder || 'All Categories',
+    tags: labels?.tags || 'Tags',
+    apply: labels?.apply || 'Apply',
+    reset: labels?.reset || 'Reset',
+  };
+
   const [priceRange, setPriceRange] = useState(filters.price?.[1] || 100);
   const [selectedBrand, setSelectedBrand] = useState(filters.brand || '');
   const [selectedCategory, setSelectedCategory] = useState(filters.category || '');
@@ -31,13 +57,13 @@ export function ProductFilterBlock({
   const [brandOptions, setBrandOptions] = useState<FilterOption[]>([]);
   const [categoryOptions, setCategoryOptions] = useState<FilterOption[]>([]);
   const [tagOptions, setTagOptions] = useState<FilterOption[]>([]);
+  const [loadingTags, setLoadingTags] = useState(true); 
 
   useEffect(() => {
     const fetchFilterOptions = async () => {
       try {
         const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
         
-        // No API Key header to avoid CORS errors on standard endpoints
         const fetchConfig: RequestInit = {
           headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
@@ -70,6 +96,7 @@ export function ProductFilterBlock({
         }
 
         // 3. Tags
+        setLoadingTags(true);
         const tagsRes = await fetch(`${baseUrl}/api/tags?limit=100`, fetchConfig);
         if (tagsRes.ok) {
           const data = await tagsRes.json();
@@ -80,9 +107,11 @@ export function ProductFilterBlock({
              })));
           }
         }
+        setLoadingTags(false);
 
       } catch (error) {
         console.error('Error fetching filters:', error);
+        setLoadingTags(false);
       }
     };
 
@@ -112,12 +141,11 @@ export function ProductFilterBlock({
     });
   };
 
-  // Toggle logic for Pills
   const handleTagToggle = (value: string | number) => {
     if (selectedTag === value) {
-      setSelectedTag(''); // Deselect if already active
+      setSelectedTag(''); 
     } else {
-      setSelectedTag(value.toString()); // Select new
+      setSelectedTag(value.toString()); 
     }
   };
 
@@ -130,9 +158,10 @@ export function ProductFilterBlock({
   return (
     <aside className="w-full h-fit sticky top-4">
       <div className="rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
+        {/* Title */}
         <div className="px-6 py-4 border-b border-gray-200" style={{ backgroundColor: 'var(--surface)' }}>
           <h3 className="font-semibold text-lg" style={{ color: 'var(--on-surface)' }}>
-            Filters
+            {t.title}
           </h3>
         </div>
 
@@ -141,7 +170,7 @@ export function ProductFilterBlock({
           {showPriceFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
-                Prijs: €0 - €{priceRange}
+                {t.price}: €0 - €{priceRange}
               </label>
               <input 
                 type="range" 
@@ -161,7 +190,7 @@ export function ProductFilterBlock({
           {showBrandFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
-                Merk
+                {t.brand}
               </label>
               <select 
                 value={selectedBrand}
@@ -169,7 +198,7 @@ export function ProductFilterBlock({
                 className="w-full px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2"
                 style={inputStyle}
               >
-                <option value="">Alle merken</option>
+                <option value="">{t.brandPlaceholder}</option>
                 {brandOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
@@ -183,7 +212,7 @@ export function ProductFilterBlock({
           {showCategoryFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
-                Categorie
+                {t.category}
               </label>
               <select 
                 value={selectedCategory}
@@ -191,7 +220,7 @@ export function ProductFilterBlock({
                 className="w-full px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2"
                 style={inputStyle}
               >
-                <option value="">Alle categorieën</option>
+                <option value="">{t.categoryPlaceholder}</option>
                 {categoryOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
@@ -205,34 +234,64 @@ export function ProductFilterBlock({
           {showTagFilter && (
             <div>
               <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
-                Tags
+                {t.tags}
               </label>
               
               <div className="flex flex-wrap gap-2">
-                {tagOptions.length === 0 && <span className="text-xs text-gray-400">Loading...</span>}
                 
-                {tagOptions.map((opt) => {
+                {/* 1. SKELETON PILLS (The "Mummy" State) */}
+                {(loadingTags || tagOptions.length === 0) && (
+                  <>
+                    {[...Array(5)].map((_, i) => (
+                      <div
+                        key={i}
+                        className="px-3 py-1.5 text-xs font-medium rounded-full select-none animate-pulse"
+                        style={{
+                          // Soft background matching the category tabs
+                          backgroundColor: 'var(--surface-variant)',
+                          // No Border
+                          border: 'none',
+                          color: 'var(--on-surface-variant)', 
+                          opacity: 0.6
+                        }}
+                      >
+                        {/* Blurred Text with varied lengths */}
+                        <span className="blur-[3px]">
+                           {['Vlees', 'Glutten', 'Witte wijn', 'Rode wijn', 'Vis'][i]}
+                        </span>
+                      </div>
+                    ))}
+                  </>
+                )}
+
+                {/* 2. REAL TAGS (Soft Pill Style) */}
+                {!loadingTags && tagOptions.map((opt) => {
                   const isSelected = selectedTag === opt.value;
                   return (
                     <button
                       key={opt.value}
                       onClick={() => handleTagToggle(opt.value)}
-                      className="px-3 py-1.5 text-xs font-medium rounded-full border transition-all duration-200 ease-in-out"
+                      // Removed 'border' class
+                      className="px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 ease-in-out select-none"
                       style={{
-                        backgroundColor: isSelected ? 'var(--primary)' : 'transparent',
-                        color: isSelected ? 'var(--on-primary)' : 'var(--on-surface)',
-                        borderColor: isSelected ? 'var(--primary)' : 'var(--outline)',
+                        // Active: Primary / Inactive: Surface Variant (Soft)
+                        backgroundColor: isSelected ? 'var(--primary)' : 'var(--surface-variant)',
+                        
+                        // Active: White / Inactive: Dark Text
+                        color: isSelected ? 'var(--on-primary)' : 'var(--on-surface-variant)',
+                        
+                        // No border
+                        border: 'none', 
                       }}
                       onMouseEnter={(e) => {
                         if (!isSelected) {
-                          e.currentTarget.style.borderColor = 'var(--primary)';
-                          e.currentTarget.style.color = 'var(--primary)';
+                          // Slightly darker on hover
+                          e.currentTarget.style.backgroundColor = 'var(--outline-variant)';
                         }
                       }}
                       onMouseLeave={(e) => {
                         if (!isSelected) {
-                          e.currentTarget.style.borderColor = 'var(--outline)';
-                          e.currentTarget.style.color = 'var(--on-surface)';
+                          e.currentTarget.style.backgroundColor = 'var(--surface-variant)';
                         }
                       }}
                     >
@@ -250,7 +309,7 @@ export function ProductFilterBlock({
               className="w-full py-2.5 px-4 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
               style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
             >
-              Toepassen
+              {t.apply}
             </button>
 
             <button
@@ -258,7 +317,7 @@ export function ProductFilterBlock({
               className="w-full py-2.5 px-4 rounded-lg font-medium transition-colors border"
               style={{ borderColor: 'var(--outline)', color: 'var(--primary)', backgroundColor: 'transparent' }}
             >
-              Reset
+              {t.reset}
             </button>
           </div>
         </div>

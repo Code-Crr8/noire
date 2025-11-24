@@ -4,16 +4,15 @@ import { useMemo } from 'react';
 import { thumbHashToDataURL } from '../../lib/thumbhash-wrapper';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ShoppingCart, User } from 'lucide-react';
-
-// Updated NavLink type to include a 'type' property
+import { User } from 'lucide-react'; // Removed ShoppingCart import
+import { CartButton } from './CartButton'; // <--- 1. IMPORT THIS
+import { ShoppingCart } from 'lucide-react';
 interface NavLink {
   label: string;
   href: string;
   type: 'link' | 'cart' | 'login';
 }
 
-// Simplified Logo type from pagedata
 interface Logo {
   url: string;
   thumbhash?: string;
@@ -22,15 +21,15 @@ interface Logo {
 interface HeaderProps {
   navigation?: NavLink[];
   logo?: Logo;
-  cartItemCount?: number;
+  // Removed cartItemCount prop (handled by CartButton now)
 }
 
 export function Header({
   navigation = [],
   logo,
-  cartItemCount = 0,
 }: HeaderProps) {
   const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
+  
   const dataUrl = useMemo(() => {
     if (logo?.thumbhash) {
       try {
@@ -48,12 +47,12 @@ export function Header({
 
   return (
     <header
-      className="container mx-auto mt-4 flex items-center justify-between rounded p-1 shadow-lg"
+      className="container mx-auto mt-4 flex items-center justify-between rounded p-1 shadow-lg sticky top-4 z-40"
       style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' } as React.CSSProperties}
     >
       {/* 1. Logo Section */}
       <Link href="/" className="flex items-center gap-0">
-        <div style={{ backgroundColor: 'var(--surface)',maxHeight: '60px' }} className="rounded p-1 m-2 ">
+        <div style={{ backgroundColor: 'var(--surface)', maxHeight: '60px' }} className="rounded p-1 m-2">
           {logo && logo.url ? (
             <Image 
               src={logo.url.startsWith('http') ? logo.url : new URL(logo.url, backendOrigin).href} 
@@ -62,13 +61,13 @@ export function Header({
               height={60} 
               placeholder={dataUrl ? "blur" : "empty"}
               blurDataURL={dataUrl || undefined}
-              priority // Add priority for faster loading
+              priority
               style={{ maxHeight: '100px', objectFit: 'contain', marginTop: '-18px' }}
             />
           ) : (
             <Image 
               src="/iconlogo.svg" 
-              alt="Crr8 Logo" 
+              alt="Logo" 
               width={100} 
               height={80}
               priority
@@ -83,7 +82,7 @@ export function Header({
         <ul className="flex items-center gap-6">
           {navLinks.map((item, index) => (
             <li key={index}>
-              <Link href={item.href || '/'} className="transition-opacity hover:opacity-80">
+              <Link href={item.href || '/'} className="transition-opacity hover:opacity-80 font-medium">
                 {item.label}
               </Link>
             </li>
@@ -92,25 +91,20 @@ export function Header({
       </nav>
 
       {/* 3. Actions Section */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 pr-4">
         {actionLinks.map((item, index) => {
+          
+          // --- 2. REPLACE CART LOGIC HERE ---
           if (item.type === 'cart') {
-            return (
-              <Link key={index} href={item.href} className="relative rounded-full p-2 hover:bg-white/20">
-                <ShoppingCart size={24} />
-                {cartItemCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">
-                    {cartItemCount}
-                  </span>
-                )}
-              </Link>
-            );
+            return <CartButton key={index} />;
           }
+          // ----------------------------------
+
           if (item.type === 'login') {
             return (
-              <Link key={index} href={item.href} className="flex items-center gap-2 rounded-full p-2 hover:bg-white/20">
+              <Link key={index} href={item.href} className="flex items-center gap-2 rounded-full p-2 hover:bg-white/20 transition-colors">
                 <User size={24} />
-                <span className="hidden lg:block">{item.label}</span>
+                <span className="hidden lg:block font-medium">{item.label}</span>
               </Link>
             );
           }

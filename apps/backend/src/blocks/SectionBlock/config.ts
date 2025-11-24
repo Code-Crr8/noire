@@ -14,6 +14,7 @@ import { SpacerBlock } from '../SpacerBlock/config'
 import { ProductGrid } from '../ProductGridBlock/index'
 import { BreadCrumbBlock } from '../BreadCrumbBlock/config'
 import { ProductFilterBlock } from '../ProductFilterBlock/index'
+import { CategoryPillsBlock } from '../CategoryPillsBlock/config'
 
 const paddingOptions: Field = {
   type: 'group',
@@ -102,6 +103,7 @@ export const SectionBlock: Block = {
         ProductGrid,
         BreadCrumbBlock,
         ProductFilterBlock,
+        CategoryPillsBlock,
       ],
     },
   ],

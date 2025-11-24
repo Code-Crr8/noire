@@ -2,7 +2,6 @@ import { headers } from 'next/headers';
 import { Header } from '@/components/layout/header';
 import { Section } from '@/components/layout/Section';
 import { BlockRenderer } from '@/components/BlockRenderer';
-import { notFound } from 'next/navigation';
 import { FilterProvider } from '@/providers/FilterProvider';
 
 // --- Types ---

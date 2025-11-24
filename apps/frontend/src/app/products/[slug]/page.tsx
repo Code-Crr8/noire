@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Header } from '@/components/layout/header';
 import { RichTextParser } from '@/components/ui/RichTextParser';
 import { AddToCartControl } from '@/components/products/AddToCartControl'; // Import the new component
+import Link from 'next/link';
 // --- Types & Defaults ---
 const DEFAULT_THEME = {
   palette: { primary: '#000', onPrimary: '#FFF', background: '#FFF', onBackground: '#000', surface: '#FFF', onSurface: '#000', outline: '#ccc' },
@@ -75,9 +76,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           
           {/* Breadcrumb */}
           <div className="mb-8">
-            <a href="/catering" className="text-sm font-medium opacity-60 hover:opacity-100 hover:underline">
-              ← Terug naar Catering
-            </a>
+            <Link href="/catering" className="text-sm font-medium opacity-60 hover:opacity-100 hover:underline">
+  ← Terug naar Catering
+</Link>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">

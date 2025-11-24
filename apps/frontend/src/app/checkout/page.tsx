@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { CheckoutSummary } from '@/components/checkout/CheckoutSummary';
-
+import Link from 'next/link';
 // --- 1. SHARED TYPES & DEFAULT THEME ---
 interface Palette {
   [key: string]: string;
@@ -90,9 +90,9 @@ export default async function CheckoutPage() {
         <header className="border-b bg-[var(--surface)] sticky top-0 z-10" style={{ borderColor: 'var(--outline-variant)' }}>
           <div className="container mx-auto px-4 h-16 flex items-center justify-center relative">
             {/* Back Button */}
-            <a href="/catering" className="absolute left-4 text-sm font-medium opacity-60 hover:opacity-100">
-              ← Terug
-            </a>
+            <Link href="/catering" className="absolute left-4 text-sm font-medium opacity-60 hover:opacity-100">
+  ← Terug
+</Link>
             
             {/* Brand Title (Or Logo) */}
             <h1 className="text-xl font-bold tracking-wide">

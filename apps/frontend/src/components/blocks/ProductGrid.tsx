@@ -8,14 +8,12 @@ import { useFilters } from '@/providers/FilterProvider';
 interface InitialProduct {
   id: number;
   thumbhash?: string | null;
-  // We need to support the full shape if possible, or partial
-  [key: string]: any; 
 }
 
 interface ProductGridProps {
   headline?: string;
   categorySlug?: string;
-  initialProducts?: any[]; // Allow flexible type for initial data
+  initialProducts?: InitialProduct[];
   limit?: number; 
 }
 
@@ -28,37 +26,18 @@ export function ProductGrid({
   
   const { filters } = useFilters();
 
-  // FIX 1: Initialize State with Server Data immediately
-  const [products, setProducts] = useState<any[]>(initialProducts);
-  
-  // FIX 2: Only show 'loading' if we have NO products and NO server data
-  const [loading, setLoading] = useState(initialProducts.length === 0);
-  
+  const [products, setProducts] = useState<ProductTeaser[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [hasMounted, setHasMounted] = useState(false);
-
-  // Mark when client-side JS takes over
-  useEffect(() => {
-    setHasMounted(true);
-  }, []);
 
   useEffect(() => {
-    // If we just mounted and have initial products, don't fetch again immediately
-    // Only fetch if filters change (category, brand, tags, price)
-    const isFilterActive = filters.category || filters.brand || filters.tag || (filters.price && filters.price[1] !== 100);
-    
-    // If no filters active and we have initial data, skip fetch
-    if (!isFilterActive && initialProducts.length > 0 && !hasMounted) {
-      return;
-    }
-
     async function fetchProducts() {
       setLoading(true);
       setError(null);
       
       try {
-        // Using Relative URL so the Rewrite Proxy handles the domain
-        const apiUrl = new URL('/api/store/products', window.location.origin);
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+        const apiUrl = new URL('/api/store/products', baseUrl);
         
         const params = new URLSearchParams();
         params.append('limit', limit.toString());
@@ -84,9 +63,13 @@ export function ProductGrid({
 
         apiUrl.search = params.toString();
         
+        const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
+
         const res = await fetch(apiUrl.toString(), {
-          headers: { 'Content-Type': 'application/json' },
-          cache: 'no-store'
+          headers: {
+            'Accept': 'application/json',
+            'NEXT_PUBLIC_API_KEY': apiKey,
+          }
         });
 
         if (!res.ok) throw new Error(`Failed: ${res.status}`);
@@ -101,54 +84,54 @@ export function ProductGrid({
       }
     }
 
-    // Only fetch if filters change OR we didn't have initial data
-    if (hasMounted || initialProducts.length === 0) {
-      fetchProducts();
-    }
+    fetchProducts();
     
-  }, [categorySlug, limit, filters, hasMounted]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [categorySlug, limit, filters]); 
 
   return (
     <div className="w-full py-8">
-      {headline && <h2 className="text-3xl font-bold mb-6" style={{ color: 'var(--on-background)' }}>{headline}</h2>}
+      {headline && <h2 className="text-3xl font-bold mb-6">{headline}</h2>}
       
       {error && <div className="text-red-500 mb-4">{error}</div>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         
-        {/* LOADING SKELETONS */}
+        {/* SKELETON LOADING STATE */}
         {loading && (
            <>
-              {Array.from({ length: limit }).map((_, i) => (
+              {Array.from({ length: initialProducts.length > 0 ? initialProducts.length : limit }).map((_, i) => (
                 <ProductCard 
                   key={`skeleton-${i}`} 
                   isLoading={true} 
-                  priority={false}
+                  product={initialProducts[i] ? { id: initialProducts[i].id, thumbhash: initialProducts[i].thumbhash } as ProductTeaser : undefined}
+                  thumbhashUrl={initialProducts[i]?.thumbhash ? thumbHashToDataURL(Buffer.from(initialProducts[i].thumbhash!, 'base64')) : undefined}
+                  // Skeletons don't need priority, but you can set it to true if you want the thumbhash to decode faster
+                  priority={i < 8} 
                 /> 
               ))}
            </>
         )}
 
-        {/* PRODUCTS */}
+        {/* REAL PRODUCTS */}
+        {/* 1. Add 'index' here 👇 */}
         {!loading && products.map((product, index) => {
           const thumbhashUrl = product.thumbhash 
             ? thumbHashToDataURL(Buffer.from(product.thumbhash, 'base64')) 
             : undefined;
-            
           return (
             <ProductCard 
-              key={product.id || index} 
+              key={product.id} 
               product={product}
               thumbhashUrl={thumbhashUrl}
-              // 3. PRIORITY: Force browser to load top 8 images immediately
+              // 2. PASS THE PROP HERE 👇
               priority={index < 8} 
             />
           );
         })}
 
         {!loading && !error && products.length === 0 && (
-          <div className="col-span-full py-12 text-center rounded-lg" style={{ backgroundColor: 'var(--surface-variant)' }}>
-            <p className="text-lg opacity-60">Geen producten gevonden.</p>
+          <div className="col-span-full py-12 text-center bg-gray-50 rounded-lg">
+            <p className="text-gray-500 text-lg">Geen producten gevonden.</p>
           </div>
         )}
       </div>

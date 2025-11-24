@@ -1,9 +1,8 @@
-import { Suspense } from 'react'; // <--- 1. Import Suspense
 import { headers } from 'next/headers';
 import { Header } from '@/components/layout/header';
 import { Section } from '@/components/layout/Section';
 import { BlockRenderer } from '@/components/BlockRenderer';
-import { notFound } from 'next/navigation';
+
 import { FilterProvider } from '@/providers/FilterProvider';
 
 // --- Types ---
@@ -83,21 +82,24 @@ async function getPageData(slug: string) {
   const headersList = await headers();
   const acceptHeader = headersList.get('accept');
 
+  // Backend URL (Use Container Name or Localhost depending on setup)
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
 
+  // 1. Fetch Page Data (Cache for 60 seconds)
   const pageRes = await fetch(`${apiUrl}/api/store/pagedata/${slug}`, {
     headers: {
       'Accept': acceptHeader || 'application/json',
       'NEXT_PUBLIC_API_KEY': apiKey,
     },
-    next: { revalidate: 60 } 
+    next: { revalidate: 60 } // <--- Updates content every minute
   });
 
   if (!pageRes.ok) return null;
 
   const data = await pageRes.json();
 
+  // 2. If 'theme' is missing, fetch it separately
   if (!data.theme && data.themeUrl) {
     let themeUrl = data.themeUrl;
     if (themeUrl.startsWith('/')) {
@@ -105,12 +107,14 @@ async function getPageData(slug: string) {
     }
 
     try {
+      // 3. Fetch Theme Data (Cache for 1 Hour)
+      // This saves the JSON to disk. Next.js will NOT hit your API again for 3600s.
       const themeRes = await fetch(themeUrl, {
         headers: {
           'Accept': 'application/json',
           'NEXT_PUBLIC_API_KEY': apiKey,
         },
-        next: { revalidate: 3600 }
+        next: { revalidate: 3600 } // <--- CACHED HERE
       });
 
       if (themeRes.ok) {
@@ -142,7 +146,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const { slug } = await params;
   const data = await getPageData(slug);
 
-  if (!data) notFound(); // Use Next.js notFound handler
+  if (!data) return <div>Page Not Found (API Error)</div>;
 
   const { layout, theme, navigation, site } = data;
   if (!layout) return <div>No layout found.</div>;
@@ -153,24 +157,13 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       <div className="min-h-screen" style={{ backgroundColor: 'var(--background)', color: 'var(--on-background)' }}>
         <Header navigation={navigation} logo={site.logo} />
         
+        {/* Pass empty initial arrays; Client Component will populate them via API */}
         <FilterProvider brands={[]} categories={[]} tags={[]}>
           <main>
             {layout.map((section: LayoutSection, index: number) => (
               <Section key={index} {...section.props}>
                 {section.children.map((block: Block, blockIndex: number) => (
-                  
-                  /* --- 2. WRAP BLOCKS IN SUSPENSE --- */
-                  /* This fixes Error #460 by handling useSearchParams() gracefully */
-                  <Suspense 
-                    key={blockIndex} 
-                    fallback={
-                      <div className="w-full h-32 animate-pulse rounded-lg bg-gray-100/10 mb-4" />
-                    }
-                  >
-                    <BlockRenderer block={block} />
-                  </Suspense>
-                  /* ---------------------------------- */
-
+                  <BlockRenderer key={blockIndex} block={block} />
                 ))}
               </Section>
             ))}

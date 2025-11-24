@@ -1,4 +1,4 @@
-import { GlobalConfig } from 'payload/types';
+import { GlobalConfig } from 'payload';
 
 export const FilterSettings: GlobalConfig = {
   slug: 'filter-settings',

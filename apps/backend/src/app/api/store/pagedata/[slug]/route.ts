@@ -316,14 +316,27 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
               }
             },
           };
-        case 'categoryPills':
-          return {
-            component: 'CategoryPillsBlock',
-            props: {
-              headline: block.headline,
-              categories: block.categories,
-            },
-          };
+      case 'categoryPills':
+  return {
+    component: 'CategoryPillsBlock',
+    props: {
+      headline: block.headline,
+      // 👇 DATA CLEANUP: Only map the specific fields we need
+      categories: Array.isArray(block.categories)
+        ? block.categories.map((c: any) => {
+            // Safety check
+            if (typeof c !== 'object' || c === null) return null;
+            
+            return {
+              id: c.id,
+              title: c.title,
+              slug: c.slug,
+              // We purposefully DO NOT return 'picture', 'parent', or 'breadcrumbs'
+            };
+          }).filter(Boolean) // Remove any nulls
+        : [],
+    },
+  };
         case 'cta':
           return {
             component: 'CTABlock',

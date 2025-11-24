@@ -196,12 +196,18 @@ export const Products: CollectionConfig = {
               type: 'text',
               unique: true,
             },
+            
             {
               name: 'stock',
               type: 'number',
               required: true,
               defaultValue: 0,
             },
+             {
+              name: 'skipStockCheck', // For items that are always available (e.g. Bread)
+              type: 'checkbox',
+              defaultValue: false,
+             },
           ],
         },
         {
@@ -276,6 +282,7 @@ export const Products: CollectionConfig = {
                   required: true,
                   defaultValue: 0,
                 },
+                
                 {
                   name: 'image',
                   type: 'relationship',

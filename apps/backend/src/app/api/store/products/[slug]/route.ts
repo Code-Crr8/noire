@@ -2,10 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 
-// Helper to get image URL (copied from your pagedata logic)
+// Helper to get image URL
 function getImageUrl(image: any, sizeName: string): string | null {
   if (typeof image !== 'object' || image === null) return null;
-  // Prefer WebP for frontend
   return image.sizes?.[`${sizeName}_webp`]?.url || image.url || null;
 }
 
@@ -31,10 +30,10 @@ export async function GET(
 
     const product = result.docs[0]
     
-    // 2. Get Company (needed for Header/Theme lookup)
+    // 2. Get Company (for Header/Theme)
     const company = (typeof product.company === 'object' && product.company) ? product.company : null;
     
-    // 3. Fetch Header (Navigation) based on Company
+    // 3. Fetch Header
     let header = null;
     if (company) {
       const headers = await payload.find({
@@ -52,7 +51,6 @@ export async function GET(
         let href = '/';
         if (item.link.type === 'custom') href = item.link.url;
         else if (item.link.type === 'reference') href = `/${item.link.reference.value?.slug}`;
-        
         return { label: item.link.label, href, type: 'link' };
       }
       if (item.blockType === 'cartIcon') return { label: 'Cart', href: '/cart', type: 'cart' };
@@ -64,12 +62,40 @@ export async function GET(
     const logoObject = (header?.logo && typeof header.logo === 'object') ? header.logo : null;
     const logoUrl = getImageUrl(logoObject, 'thumbnail');
 
-    // 6. Price Logic (Simple)
-    const productType = product.productType?.[0];
-    const price = productType?.blockType === 'simple' ? productType.price : 0;
+    // --- 6. HANDLE PRODUCT TYPES (Simple vs Weighted vs Variable) ---
+    const typeBlock = product.productType?.[0];
+    let price = 0;
+    let stock = 0;
+    let sku = '';
+    let variants: any[] = [];
+    let productType = 'simple';
+
+    if (typeBlock) {
+      productType = typeBlock.blockType;
+
+      if (typeBlock.blockType === 'simple') {
+        price = typeBlock.price;
+        stock = typeBlock.stock;
+        sku = typeBlock.sku;
+      } 
+      else if (typeBlock.blockType === 'weighted') {
+        price = typeBlock.pricePerUnit; // e.g. €20/kg
+        stock = typeBlock.stockInGrams; // Total grams available
+        sku = typeBlock.sku;
+        // You might want to send 'unit' too (kg, g, etc)
+      } 
+      else if (typeBlock.blockType === 'variable') {
+        // For variable, we usually show the lowest price ("From €10")
+        if (typeBlock.variants && typeBlock.variants.length > 0) {
+          const prices = typeBlock.variants.map((v: any) => v.price);
+          price = Math.min(...prices);
+          // Send all variants so frontend can show a dropdown selector
+          variants = typeBlock.variants;
+        }
+      }
+    }
 
     // --- CONSTRUCT RESPONSE ---
-    // This matches the structure your 'Page' component expects
     const response = {
       page: {
         slug: product.slug,
@@ -88,12 +114,16 @@ export async function GET(
       product: {
         id: product.id,
         name: product.name,
-        price,
-        description: product.description, // Rich Text JSON
+        description: product.description, 
         images: product.media || [],
         categories: product.categories || [],
+        // Dynamic Fields based on Type
+        type: productType,
+        price, 
+        stock, // Cached stock level from Payload
+        sku,   // Critical for ERP Sync
+        variants, // Only for variable products
       },
-      // The Theme URL (Critical for DynamicStyles)
       themeUrl: '/api/store/theme', 
     };
 

@@ -12,6 +12,15 @@ const s3Hostname = s3BucketName && s3Region
   : null;
 
 const nextConfig: NextConfig = {
+   async rewrites() {
+    return [
+      {
+        source: '/api/:path*',
+        // Points to your SINGLE backend
+        destination: `${process.env.NEXT_PUBLIC_API_URL}/api/:path*`, 
+      },
+    ];
+  },
   /* config options here */
   images: {
     remotePatterns: [

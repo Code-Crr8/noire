@@ -74,9 +74,9 @@ export function ProductFilterBlock({
 
         // 🚀 PARALLEL FETCHING: Start all 3 requests at the exact same time
         const [brandsRes, catsRes, tagsRes] = await Promise.all([
-          fetch(`${baseUrl}/api/brands?limit=100`, fetchConfig),
-          fetch(`${baseUrl}/api/categories?limit=100`, fetchConfig),
-          fetch(`${baseUrl}/api/tags?limit=100`, fetchConfig)
+            fetch(`/api/brands?limit=100`, fetchConfig),
+            fetch(`/api/categories?limit=100`, fetchConfig),
+            fetch(`/api/tags?limit=100`, fetchConfig)
         ]);
 
         // 1. Process Brands

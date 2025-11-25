@@ -1,19 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { ProductCard, ProductTeaser } from './ProductCard';
 import { thumbHashToDataURL } from '@/lib/thumbhash-wrapper';
 import { useFilters } from '@/providers/FilterProvider';
 
-interface InitialProduct {
-  id: number;
-  thumbhash?: string | null;
-}
-
 interface ProductGridProps {
   headline?: string;
   categorySlug?: string;
-  initialProducts?: InitialProduct[];
+  initialProducts?: ProductTeaser[];
   limit?: number; 
 }
 
@@ -26,11 +21,23 @@ export function ProductGrid({
   
   const { filters } = useFilters();
 
-  const [products, setProducts] = useState<ProductTeaser[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState<ProductTeaser[]>(initialProducts);
+  const [loading, setLoading] = useState(initialProducts.length === 0);
   const [error, setError] = useState<string | null>(null);
+  const isInitialMount = useRef(true);
 
   useEffect(() => {
+    // If it's the first render and we have initial products, don't fetch.
+    if (isInitialMount.current && initialProducts.length > 0) {
+      isInitialMount.current = false;
+      // If filters are applied on load, we might still want to fetch,
+      // but typical UX is to show initial products then let user filter.
+      // For now, we prioritize showing SSR'd products instantly.
+      if (!filters.brand && !filters.category && !filters.tag && !filters.price) {
+        return;
+      }
+    }
+
     async function fetchProducts() {
       setLoading(true);
       setError(null);
@@ -86,7 +93,9 @@ export function ProductGrid({
 
     fetchProducts();
     
-  }, [categorySlug, limit, filters]); 
+  }, [categorySlug, limit, filters, initialProducts]); // initialProducts is in deps to re-evaluate if the block itself is changed dynamically
+
+  const displayedProducts = products.length > 0 ? products : (initialProducts.length > 0 ? initialProducts : []);
 
   return (
     <div className="w-full py-8">
@@ -96,25 +105,19 @@ export function ProductGrid({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         
-        {/* SKELETON LOADING STATE */}
         {loading && (
            <>
-              {Array.from({ length: initialProducts.length > 0 ? initialProducts.length : limit }).map((_, i) => (
+              {Array.from({ length: limit }).map((_, i) => (
                 <ProductCard 
                   key={`skeleton-${i}`} 
                   isLoading={true} 
-                  product={initialProducts[i] ? { id: initialProducts[i].id, thumbhash: initialProducts[i].thumbhash } as ProductTeaser : undefined}
-                  thumbhashUrl={initialProducts[i]?.thumbhash ? thumbHashToDataURL(Buffer.from(initialProducts[i].thumbhash!, 'base64')) : undefined}
-                  // Skeletons don't need priority, but you can set it to true if you want the thumbhash to decode faster
-                  priority={i < 8} 
+                  priority={i < 4} // Prioritize first few skeletons
                 /> 
               ))}
            </>
         )}
 
-        {/* REAL PRODUCTS */}
-        {/* 1. Add 'index' here 👇 */}
-        {!loading && products.map((product, index) => {
+        {!loading && displayedProducts.map((product, index) => {
           const thumbhashUrl = product.thumbhash 
             ? thumbHashToDataURL(Buffer.from(product.thumbhash, 'base64')) 
             : undefined;
@@ -123,13 +126,12 @@ export function ProductGrid({
               key={product.id} 
               product={product}
               thumbhashUrl={thumbhashUrl}
-              // 2. PASS THE PROP HERE 👇
-              priority={index < 8} 
+              priority={index < 4} // Prioritize first 4 images for LCP
             />
           );
         })}
 
-        {!loading && !error && products.length === 0 && (
+        {!loading && !error && displayedProducts.length === 0 && (
           <div className="col-span-full py-12 text-center bg-gray-50 rounded-lg">
             <p className="text-gray-500 text-lg">Geen producten gevonden.</p>
           </div>

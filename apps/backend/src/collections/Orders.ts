@@ -8,27 +8,7 @@ export const Orders: CollectionConfig = {
     group: 'Store Management',
   },
   access: {
-    read: ({ req }: { req: PayloadRequest }): boolean | Where => {
-      if (req.user?.role === 'admin') {
-        return true
-      }
-
-      if (req.user?.role === 'companyModerator') {
-        // This will require a lookup of products associated with the company
-        // For now, a placeholder. This will be complex and might need a custom query.
-        return false // Placeholder for complex logic
-      }
-
-      if (req.user?.role === 'customer') {
-        return {
-          user: {
-            equals: req.user.id,
-          },
-        }
-      }
-
-      return false
-    },
+    read: () => true, 
     create: ({ req }) => {
       return req.user?.role === 'customer'
     },

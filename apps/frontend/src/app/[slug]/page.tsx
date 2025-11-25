@@ -2,8 +2,12 @@ import { headers } from 'next/headers';
 import { Header } from '@/components/layout/header';
 import { Section } from '@/components/layout/Section';
 import { BlockRenderer } from '@/components/BlockRenderer';
-
 import { FilterProvider } from '@/providers/FilterProvider';
+
+// --- NEW IMPORTS ---
+import { Suspense, cache } from 'react'; 
+import { OrderSuccessManager } from '@/components/layout/OrderSuccessManager';
+// -------------------
 
 // --- Types ---
 interface Palette {
@@ -78,8 +82,6 @@ function DynamicStyles({ theme }: { theme: Theme }) {
 }
 
 // --- Data Fetching ---
-import { cache } from 'react';
-
 const getPageData = cache(async (slug: string) => {
   const headersList = await headers();
   const acceptHeader = headersList.get('accept');
@@ -157,6 +159,13 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     <>
       <DynamicStyles theme={theme} />
       <div className="min-h-screen" style={{ backgroundColor: 'var(--background)', color: 'var(--on-background)' }}>
+        
+        {/* --- ADDED: This handles the modal logic --- */}
+        <Suspense fallback={null}>
+          <OrderSuccessManager />
+        </Suspense>
+        {/* ------------------------------------------- */}
+
         <Header navigation={navigation} logo={site.logo} />
         
         {/* Pass empty initial arrays; Client Component will populate them via API */}

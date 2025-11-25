@@ -18,7 +18,12 @@ interface CartContextType {
   addToCart: (product: CartItem) => void;
   removeFromCart: (id: number) => void;
   updateQuantity: (id: number, delta: number) => void;
-  syncStock: (id: number, realStock: number) => void; // <--- NEW FUNCTION
+  syncStock: (id: number, realStock: number) => void;
+  
+  // --- NEW: Added clearCart to Interface ---
+  clearCart: () => void; 
+  // ----------------------------------------
+  
   totalItems: number;
   cartTotal: number;
   isCartOpen: boolean;
@@ -44,15 +49,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (isLoaded) localStorage.setItem('cuisine_cart', JSON.stringify(items));
   }, [items, isLoaded]);
 
-  
   const addToCart = (product: CartItem) => {
     setItems((prev) => {
       const existing = prev.find((item) => item.id === product.id);
       if (existing) {
-        // Check stock limit before adding
         const newQty = existing.quantity + product.quantity;
-        if (newQty > existing.stock) return prev; // Prevent adding more than stock
-
+        if (newQty > existing.stock) return prev; 
         return prev.map((item) =>
           item.id === product.id ? { ...item, quantity: newQty } : item
         );
@@ -62,12 +64,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setIsCartOpen(true);
   };
 
-  // Helper to handle Drawer + / - buttons specifically
   const updateQuantity = (id: number, delta: number) => {
     setItems((prev) => prev.map((item) => {
       if (item.id === id) {
         const newQty = item.quantity + delta;
-        // Enforce limits: Min 1, Max Stock
         if (newQty < 1) return item; 
         if (newQty > item.stock) return item;
         return { ...item, quantity: newQty };
@@ -76,14 +76,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  // NEW: Forces cart to update when backend reports lower stock
   const syncStock = (id: number, realStock: number) => {
     setItems((prev) => prev.map((item) => {
       if (item.id === id) {
         return {
           ...item,
-          stock: realStock, // Update the local stock limit
-          // If we have 6 but limit is 5 -> set to 5. If we have 3 -> stay 3.
+          stock: realStock,
           quantity: item.quantity > realStock ? realStock : item.quantity 
         };
       }
@@ -95,6 +93,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
+  // --- NEW: Implementation of clearCart ---
+  const clearCart = () => {
+    setItems([]); 
+    localStorage.removeItem('cuisine_cart'); // Use your specific key
+  };
+  // ----------------------------------------
+
   const toggleCart = () => setIsCartOpen(!isCartOpen);
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -102,8 +107,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <CartContext.Provider value={{ 
-      items, addToCart, removeFromCart, updateQuantity, syncStock, 
-      totalItems, cartTotal, isCartOpen, toggleCart 
+      items, 
+      addToCart, 
+      removeFromCart, 
+      updateQuantity, 
+      syncStock, 
+      clearCart, // Pass it here
+      totalItems, 
+      cartTotal, 
+      isCartOpen, 
+      toggleCart 
     }}>
       {children}
     </CartContext.Provider>

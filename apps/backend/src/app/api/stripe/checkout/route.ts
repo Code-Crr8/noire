@@ -20,12 +20,12 @@ const getPlainTextFromRichText = (richText: any): string => {
 };
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
-  apiVersion: '2025-11-17.clover', // Changed to a currently valid version
+  apiVersion: '2025-11-17.clover', 
 });
 
 export async function POST(req: NextRequest) {
   try {
-    const { items, successUrl, cancelUrl, customerEmail } = await req.json();
+    const { items, customerEmail } = await req.json();
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return new NextResponse(JSON.stringify({ error: 'Line items are required.' }), {
@@ -37,7 +37,8 @@ export async function POST(req: NextRequest) {
     const payload = await getPayload({ config: configPromise });
     const stripeLineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
     
-    // Get server URL for images
+    // --- 1. SERVER URL (For Images) ---
+    // This stays constant. It is the URL of THIS backend (where images live).
     const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
 
     for (const item of items) {
@@ -141,32 +142,39 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // --- 2. DYNAMIC FRONTEND ORIGIN ---
+    // The 'origin' header tells us exactly who is calling (localhost:3001, frontend-A.com, etc.)
+    // We default to localhost:3000 ONLY if the header is missing (e.g. server-side calls or Postman)
+    const requestOrigin = req.headers.get('origin');
+    const frontendUrl = requestOrigin || 'http://localhost:3000';
+
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card', 'ideal', 'bancontact'],
       line_items: stripeLineItems,
       mode: 'payment',
-      success_url: successUrl,
-      cancel_url: cancelUrl,
+      
+      // Use the dynamic origin to redirect back to the correct frontend
+      success_url: `${frontendUrl}/?payment_success=true`,
+      cancel_url: `${frontendUrl}/?payment_canceled=true`, 
+      
       customer_email: customerEmail,
       metadata: {
         cart_content: JSON.stringify(items)
       }
     });
 
-    // --- FIX: Create Response Object First ---
     const response = NextResponse.json({ 
         sessionId: session.id, 
         url: session.url 
     });
 
-    // --- FIX: Add CORS Headers to the POST response ---
-    response.headers.set('Access-Control-Allow-Origin', req.headers.get('origin') || '*');
+    // CORS: Allow the specific origin that called us
+    response.headers.set('Access-Control-Allow-Origin', frontendUrl);
     
     return response;
 
   } catch (error: any) {
     console.error('Stripe Checkout Error:', error);
-    // Also return headers on error
     return new NextResponse(JSON.stringify({ error: error.message || 'Server Error' }), {
         status: 500,
         headers: { 'Access-Control-Allow-Origin': req.headers.get('origin') || '*' }

@@ -6,54 +6,84 @@ import { useEffect, useState } from "react";
 export function CheckoutSummary() {
   const { items, cartTotal, syncStock } = useCart(); 
   const [isLoaded, setIsLoaded] = useState(false);
-  const [isValidating, setIsValidating] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false); // Renamed for clarity
 
   useEffect(() => {
     setIsLoaded(true);
   }, []);
 
   const handlePayment = async () => {
-    setIsValidating(true);
+    setIsProcessing(true);
 
     try {
       const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
       
-      // FIX: Updated path to /validation
-      const res = await fetch(`${baseUrl}/api/store/checkout/validation`, {
+      // ---------------------------------------------------------
+      // STEP 1: Validate Stock
+      // ---------------------------------------------------------
+      const validationRes = await fetch(`${baseUrl}/api/store/checkout/validation`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items }) 
       });
 
-      if (!res.ok) {
-        throw new Error(`Server Error: ${res.status}`);
-      }
+      if (!validationRes.ok) throw new Error(`Validation Error: ${validationRes.status}`);
 
-      const result = await res.json();
+      const validationResult = await validationRes.json();
 
-         if (!result.valid) {
-        
-        // 1. AUTO-CORRECT THE CART
-        if (result.adjustments && Array.isArray(result.adjustments)) {
-          result.adjustments.forEach((adj: any) => {
-            // Updates the cart state immediately
+      if (!validationResult.valid) {
+        // Auto-correct cart if stock is low
+        if (validationResult.adjustments && Array.isArray(validationResult.adjustments)) {
+          validationResult.adjustments.forEach((adj: any) => {
             syncStock(adj.id, adj.newStock);
           });
         }
-
-        // 2. Tell the user
-        alert(`⚠️ ${result.errors[0]}\n\nWe hebben je winkelmandje automatisch aangepast.`);
-        
-        setIsValidating(false);
-        return;
+        alert(`⚠️ ${validationResult.errors[0]}\n\nWe hebben je winkelmandje automatisch aangepast.`);
+        setIsProcessing(false);
+        return; // STOP HERE
       }
 
-      alert("✅ Voorraad gereserveerd! Doorsturen naar betaling...");
+      // ---------------------------------------------------------
+      // STEP 2: Create Stripe Session (If validation passed)
+      // ---------------------------------------------------------
       
-    } catch (e) {
+      // We map the items to exactly what the backend expects: only ID and Quantity
+      const stripeItems = items.map((item) => ({
+        id: item.id,
+        quantity: item.quantity
+      }));
+
+      const stripeRes = await fetch(`${baseUrl}/api/stripe/checkout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          items: stripeItems,
+          successUrl: `${window.location.origin}/success`,
+          cancelUrl: `${window.location.origin}/cart`, // Or wherever they currently are
+          customerEmail: "test@example.com" // You can replace this later with real user email
+        })
+      });
+
+      if (!stripeRes.ok) {
+        const errData = await stripeRes.json();
+        throw new Error(errData.error || "Stripe initiation failed");
+      }
+
+      const stripeData = await stripeRes.json();
+
+      if (stripeData.url) {
+        // ---------------------------------------------------------
+        // STEP 3: Redirect to Stripe
+        // ---------------------------------------------------------
+        window.location.href = stripeData.url;
+      } else {
+        throw new Error("No payment URL received from Stripe");
+      }
+
+    } catch (e: any) {
       console.error(e);
-      alert("Er ging iets mis.");
-      setIsValidating(false);
+      alert(`Er ging iets mis: ${e.message}`);
+      setIsProcessing(false);
     }
   };
 
@@ -71,7 +101,7 @@ export function CheckoutSummary() {
           <div key={item.id} className="flex justify-between items-center text-sm">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded bg-gray-100 overflow-hidden border" style={{ borderColor: 'var(--outline-variant)' }}>
-                {item.image && <img src={item.image} className="w-full h-full object-cover" />}
+                {item.image && <img src={item.image} className="w-full h-full object-cover" alt={item.name} />}
               </div>
               <div>
                 <span className="font-bold block">{item.name}</span>
@@ -102,11 +132,11 @@ export function CheckoutSummary() {
       {/* Action Button */}
       <button 
         onClick={handlePayment}
-        disabled={isValidating}
+        disabled={isProcessing}
         className="w-full mt-8 py-4 rounded-lg font-bold text-lg transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
         style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
       >
-        {isValidating ? 'Voorraad controleren...' : 'Betalen & Bestellen'}
+        {isProcessing ? 'Verwerken...' : 'Betalen & Bestellen'}
       </button>
     </div>
   );

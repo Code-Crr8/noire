@@ -216,6 +216,10 @@ export const Orders: CollectionConfig = {
       type: 'select',
       options: [
         {
+          label: 'Paid',
+          value: 'paid',
+        },
+        {
           label: 'Pending',
           value: 'pending',
         },
@@ -269,6 +273,19 @@ export const Orders: CollectionConfig = {
           type: 'text',
         },
       ],
+    },
+    {
+      name: 'stripeSessionId',
+      type: 'text',
+      index: true,
+      unique: true,
+      required: false, // Not required as some orders might not come from Stripe
+    },
+    {
+      name: 'customerEmail',
+      type: 'email',
+      required: false, // Not always available, e.g., for guest checkouts where only email is provided
+      index: true,
     },
     {
       name: 'paymentIntentID',

@@ -42,7 +42,7 @@ export function Section({ padding, backgroundColor, gridColumns = 1, children }:
 
   return (
     <section 
-      className={`${pt} ${pb}`} 
+      className={`${pt} ${pb} relative z-0`}
       style={{ backgroundColor: backgroundColor || undefined }}
     >
       <div className={`container mx-auto px-4 ${gridClass}`}>

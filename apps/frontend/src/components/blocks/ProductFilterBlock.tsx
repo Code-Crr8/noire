@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useFilters } from '@/providers/FilterProvider';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
 interface ProductFilterBlockProps {
   showPriceFilter?: boolean;
@@ -58,6 +59,9 @@ export function ProductFilterBlock({
   const [categoryOptions, setCategoryOptions] = useState<FilterOption[]>([]);
   const [tagOptions, setTagOptions] = useState<FilterOption[]>([]);
   const [loadingTags, setLoadingTags] = useState(true); 
+
+  // Mobile collapse state
+  const [isExpanded, setIsExpanded] = useState(false);
 
   // --- OPTIMIZED DATA FETCHING ---
   useEffect(() => {
@@ -133,6 +137,8 @@ export function ProductFilterBlock({
       tag: selectedTag || undefined,
       price: [0, priceRange],
     });
+    // Close mobile filter after applying
+    setIsExpanded(false);
   };
 
   const handleResetFilters = () => {
@@ -163,16 +169,26 @@ export function ProductFilterBlock({
   };
 
   return (
-    <aside className="w-full h-fit sticky top-4">
+    <aside className="w-full lg:h-fit lg:sticky lg:top-24 relative z-10">
       <div className="rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
-        {/* Title */}
-        <div className="px-6 py-4 border-b border-gray-200" style={{ backgroundColor: 'var(--surface)' }}>
+        
+        {/* Title - Always visible, clickable on mobile */}
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="w-full px-6 py-4 border-b border-gray-200 flex items-center justify-between lg:cursor-default"
+          style={{ backgroundColor: 'var(--surface)' }}
+        >
           <h3 className="font-semibold text-lg" style={{ color: 'var(--on-surface)' }}>
             {t.title}
           </h3>
-        </div>
+          {/* Show chevron only on mobile */}
+          <span className="lg:hidden">
+            {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+          </span>
+        </button>
 
-        <div className="p-6 space-y-6">
+        {/* Collapsible content - hidden on mobile unless expanded */}
+        <div className={`${isExpanded ? 'block' : 'hidden'} lg:block p-6 space-y-6`}>
           {/* Price */}
           {showPriceFilter && (
             <div>

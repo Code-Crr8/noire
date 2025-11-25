@@ -4,42 +4,63 @@ import configPromise from '@payload-config'
 import crypto from 'crypto'
 
 // --- 1. NEW HELPER: Recursive Category Lookup ---
-// This ensures we find Eten -> Dranken -> Wijn
-async function getRecursiveCategoryIds(payload: any, slug: string) {
-  // Find the main category first
-  const mainCat = await payload.find({
+// This function is optimized to fetch all categories at once to avoid N+1 queries.
+async function getRecursiveCategoryIds(payload: any, slug: string): Promise<string[]> {
+  // Define a type for category documents for type safety
+  interface CategoryDoc {
+    id: string;
+    slug: string;
+    parent?: string | null;
+  }
+
+  // 1. Fetch all categories once to build the tree in memory.
+  const allCategoriesQuery = await payload.find({
     collection: 'categories',
-    where: { slug: { equals: slug } },
+    limit: 2000, // Adjust limit as needed for the total number of categories
     depth: 0,
-  })
+    pagination: false, // Ensure we get all categories up to the limit
+  });
+  const allCategories = allCategoriesQuery.docs as CategoryDoc[];
 
-  if (mainCat.docs.length === 0) return []
+  // 2. Create maps for efficient lookups by ID and slug.
+  const slugMap = new Map(allCategories.map((c) => [c.slug, c]));
 
-  const mainId = mainCat.docs[0].id
-  const allCategoryIds = [mainId]
-  
-  // List of parents to check in the next loop
-  let parentsToCheck = [mainId]
+  const startNode = slugMap.get(slug);
+  if (!startNode) {
+    return [];
+  }
 
-  // Keep looping until we hit the bottom of the tree
-  while (parentsToCheck.length > 0) {
-    const children = await payload.find({
-      collection: 'categories',
-      where: { parent: { in: parentsToCheck } },
-      limit: 1000,
-      depth: 0,
-    })
+  // 3. Find all descendants using a breadth-first search.
+  const resultIds: string[] = [startNode.id];
+  const queue: CategoryDoc[] = [startNode];
+  const visited = new Set([startNode.id]);
 
-    if (children.docs.length > 0) {
-      const childIds = children.docs.map((child: any) => child.id)
-      allCategoryIds.push(...childIds)
-      parentsToCheck = childIds
-    } else {
-      parentsToCheck = []
+  // Create a parent-to-child map for faster traversal
+  const parentToChildren = new Map<string, CategoryDoc[]>();
+  allCategories.forEach((c) => {
+    if (c.parent) {
+      if (!parentToChildren.has(c.parent)) {
+        parentToChildren.set(c.parent, []);
+      }
+      parentToChildren.get(c.parent)?.push(c);
+    }
+  });
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (!current) continue;
+    const children = parentToChildren.get(current.id) || [];
+
+    for (const child of children) {
+      if (!visited.has(child.id)) {
+        visited.add(child.id);
+        resultIds.push(child.id);
+        queue.push(child);
+      }
     }
   }
 
-  return allCategoryIds
+  return resultIds;
 }
 // --------------------------------------------------
 
@@ -111,6 +132,29 @@ function mapButtonType(type: string | undefined | null): CtaLink['buttonType'] {
   return type ? mapping[type] : 'default';
 }
 
+function getProductPrice(product: any): number | null {
+    if (!product || !Array.isArray(product.productType) || product.productType.length === 0) {
+        return null;
+    }
+
+    const productBlock = product.productType[0];
+
+    switch (productBlock.blockType) {
+        case 'simple':
+            return productBlock.price;
+        case 'variable':
+            // Return the price of the first variant as the main display price
+            if (Array.isArray(productBlock.variants) && productBlock.variants.length > 0) {
+                return productBlock.variants[0].price;
+            }
+            return null;
+        case 'weighted':
+            return productBlock.pricePerUnit;
+        default:
+            return null;
+    }
+}
+
 function getImageUrl(image: any, sizeName: string, supportsAvif: boolean): string | null {
   if (typeof image !== 'object' || image === null) {
     return null;
@@ -157,7 +201,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
         _status: { equals: 'published' },
       },
       limit: 1,
-      depth: 4,
+      depth: 2,
     })
 
     if (pages.docs.length === 0) {
@@ -177,7 +221,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
             collection: 'headers',
             where: { company: { equals: company.id } },
             limit: 1,
-            depth: 3,
+            depth: 2,
         }),
     ]);
 
@@ -257,7 +301,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
                     const mediaObject = typeof media === 'object' && media !== null ? media : null
                     return {
                       id: p.id,
+                      name: p.name,
+                      slug: p.slug,
+                      categories: Array.isArray(p.categories) ? p.categories.map((c: any) => (typeof c === 'object' ? { id: c.id, title: c.title } : null)).filter(Boolean) : [],
+                      price: getProductPrice(p),
                       thumbhash: mediaObject?.thumbhash || null,
+                      thumbnail_avif: mediaObject?.sizes?.thumbnail_avif?.url || null,
+                      thumbnail: mediaObject?.sizes?.thumbnail?.url || null,
+                      pictureUrl: mediaObject?.url || null,
                     }
                   }) || []
                 ).filter(Boolean) || [],
@@ -277,7 +328,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
                         const mediaObject = (typeof c.picture === 'object' && c.picture !== null) ? c.picture : null;
                         return {
                           id: c.id,
+                          title: c.title,
+                          slug: c.slug,
+                          subtitle: c.subtitle || null,
+                          shortDescription: c.shortDescription || null, 
                           thumbhash: mediaObject?.thumbhash || null,
+                          thumbnail_avif: mediaObject?.sizes?.thumbnail_avif?.url || null,
+                          thumbnail: mediaObject?.sizes?.thumbnail?.url || null,
+                          pictureUrl: mediaObject?.url || null,
                         }
                       })
                     : []
@@ -382,12 +440,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
                 });
 
                 initialProducts = productsQuery.docs.map((p: any) => {
+                    if (typeof p !== 'object' || p === null) return null;
                     const media = (Array.isArray(p.media) ? p.media[0] : p.media) as any;
+                    
                     return {
                         id: p.id,
-                        thumbhash: media?.thumbhash || null
+                        name: p.name,
+                        slug: p.slug,
+                        categories: Array.isArray(p.categories) ? p.categories.map((c: any) => (typeof c === 'object' ? { id: c.id, title: c.title } : null)).filter(Boolean) : [],
+                        price: getProductPrice(p),
+                        thumbhash: media?.thumbhash || null,
+                        thumbnail_avif: media?.sizes?.thumbnail_avif?.url || null,
+                        thumbnail: media?.sizes?.thumbnail?.url || null,
+                        pictureUrl: media?.url || null,
                     };
-                });
+                }).filter(Boolean);
              } catch (e) {
                 console.error("Error pre-fetching products:", e);
              }

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { Card, CardContent } from "@/components/ui/card";
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 export interface ProductTeaser {
@@ -44,9 +44,14 @@ export function ProductCard({
         : new URL(imagePath, backendOrigin).href) 
     : '';
 
-  const title = product?.name || 'Chargement...';
-  const category = product?.categories?.[0]?.title || 'Categorie';
-  const price = product?.price ? `€${product.price.toFixed(2)}` : '€00.00';
+  // Reset image loaded state if the image URL changes.
+  useEffect(() => {
+    setImageLoaded(false);
+  }, [imageUrl]);
+
+  const title = product?.name || 'Nocturne';
+  const category = product?.categories?.[0]?.title || 'Wijn';
+  const price = product?.price ? `€${product.price.toFixed(2)}` : '€12.30';
 
   return (
     <Link 
@@ -90,8 +95,8 @@ export function ProductCard({
           
           <div className="p-4">
             <div style={{ 
-              filter: isLoading || !product ? 'blur(4px)' : 'none',
-              opacity: isLoading || !product ? 0.6 : 1,
+              filter: (isLoading || !product) || (!!imageUrl && !imageLoaded) ? 'blur(4px)' : 'none',
+              opacity: (isLoading || !product) || (!!imageUrl && !imageLoaded) ? 0.6 : 1,
               transition: 'all 0.3s ease-in-out',
               pointerEvents: isLoading ? 'none' : 'auto'
             }}>

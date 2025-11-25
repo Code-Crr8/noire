@@ -78,7 +78,9 @@ function DynamicStyles({ theme }: { theme: Theme }) {
 }
 
 // --- Data Fetching ---
-async function getPageData(slug: string) {
+import { cache } from 'react';
+
+const getPageData = cache(async (slug: string) => {
   const headersList = await headers();
   const acceptHeader = headersList.get('accept');
 
@@ -126,7 +128,7 @@ async function getPageData(slug: string) {
   }
 
   return data;
-}
+})
 
 // --- Metadata ---
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {

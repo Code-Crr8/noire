@@ -8,81 +8,34 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import { thumbHashToDataURL } from '../../lib/thumbhash-wrapper';
-import { useEffect, useState } from 'react';
-import { ProductCard } from './ProductCard';
-
-interface ProductTeaser {
-  id: number;
-  name: string;
-  slug: string;
-  thumbnail_avif: string;
-  categories: { title: string }[];
-  price: number;
-}
-
-interface Product {
-  id: number;
-  thumbhash: string | null;
-}
+import { ProductCard, ProductTeaser } from './ProductCard';
 
 interface ProductCarouselProps {
   headline: string;
-  products: Product[];
+  products: ProductTeaser[];
 }
 
-export function ProductCarousel({ headline, products }: ProductCarouselProps) {
-  const [productTeasers, setProductTeasers] = useState<ProductTeaser[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function fetchTeasers() {
-      try {
-        const ids = products.map(p => p.id).join(',');
-        const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL || '');
-        const response = await fetch(`${apiUrl.origin}/api/store/products-by-id-teaser?ids=${ids}`, {
-          headers: {
-            'Accept': 'image/webp,image/apng,*/*;q=0.8',
-            'NEXT_PUBLIC_API_KEY': process.env.NEXT_PUBLIC_API_KEY || '',
-            'Host': apiUrl.host
-          },
-          next: { revalidate: 60 }
-        });
-        if (!response.ok) throw new Error('Failed to fetch product teasers');
-        const data = await response.json();
-        setProductTeasers(data);
-      } catch (err) {
-        if (err instanceof Error) {
-          setError(err.message);
-        } else {
-          setError('Unknown error');
-        }
-      }
-    }
-    if (products.length > 0) fetchTeasers();
-  }, [products]);
-
+export function ProductCarousel({ headline, products = [] }: ProductCarouselProps) {
   return (
-    <div className="w-full">
+    <div className="w-full py-8">
       <h2 className="text-3xl font-bold mb-6">{headline}</h2>
-      {error && <div className="text-red-500">Error: {error}</div>}
       <Carousel
-        opts={{ align: "start", loop: true }}
+        opts={{ align: "start", loop: products.length > 4 }}
         className="w-full"
       >
         <CarouselContent>
-          {products.map((product) => {
+          {products.map((product, index) => {
             const thumbhashUrl = product.thumbhash 
               ? thumbHashToDataURL(Buffer.from(product.thumbhash, 'base64')) 
               : undefined;
             
-            const teaser = productTeasers.find(t => t.id === product.id);
-            
             return (
-              <CarouselItem key={product.id} className="md:basis-1/3 lg:basis-1/4">
+              <CarouselItem key={product.id} className="sm:basis-1/2 md:basis-1/3 lg:basis-1/4">
                 <ProductCard 
-                  product={teaser} 
+                  product={product} 
                   thumbhashUrl={thumbhashUrl}
-                  isLoading={!teaser}
+                  isLoading={!product}
+                  priority={index < 2}
                 />
               </CarouselItem>
             );

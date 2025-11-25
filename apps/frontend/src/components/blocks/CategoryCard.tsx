@@ -80,25 +80,25 @@ export function CategoryCard({ category, thumbhashUrl, isLoading = false }: Cate
           {/* --- TEXT AREA --- */}
           <div className="p-4 flex-grow flex flex-col">
             <div style={{ 
-              filter: isLoading || !category ? 'blur(4px)' : 'none',
-              opacity: isLoading || !category ? 0.7 : 1,
+              filter: (isLoading || !category) || (!!imageUrl && !imageLoaded) ? 'blur(4px)' : 'none',
+              opacity: (isLoading || !category) || (!!imageUrl && !imageLoaded) ? 0.7 : 1,
               transition: 'all 0.3s ease-in-out',
               userSelect: isLoading ? 'none' : 'auto'
             }}>
               
               {/* Title Fallback */}
               <h3 className="text-lg font-bold line-clamp-1">
-                {category?.title || 'Titre de catégorie'}
+                {category?.title || 'gerechten'}
               </h3>
               
               {/* Subtitle Fallback */}
               <p className="text-sm font-medium text-primary mb-1">
-                {category?.subtitle || 'Collection sélectionnée'}
+                {category?.subtitle || 'Artisanale selectie'}
               </p>
 
               {/* Description Fallback - acts as the skeleton shape */}
               <p className="text-sm text-gray-500 line-clamp-2 mt-2">
-                {category?.shortDescription || 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor.'}
+                {category?.shortDescription || 'Indulge your senses'}
               </p>
             </div>
           </div>

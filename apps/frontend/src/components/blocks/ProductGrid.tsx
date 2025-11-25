@@ -23,23 +23,27 @@ export function ProductGrid({
 
   const [products, setProducts] = useState<ProductTeaser[]>(initialProducts);
   const [loading, setLoading] = useState(initialProducts.length === 0);
+  const [isRefetching, setIsRefetching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isInitialMount = useRef(true);
 
   useEffect(() => {
-    // If it's the first render and we have initial products, don't fetch.
-    if (isInitialMount.current && initialProducts.length > 0) {
+    // If this is the first client-side render and we have products from the server,
+    // don't trigger a fetch. Let the user interact first.
+    if (isInitialMount.current) {
       isInitialMount.current = false;
-      // If filters are applied on load, we might still want to fetch,
-      // but typical UX is to show initial products then let user filter.
-      // For now, we prioritize showing SSR'd products instantly.
-      if (!filters.brand && !filters.category && !filters.tag && !filters.price) {
+      if (initialProducts.length > 0) {
         return;
       }
     }
 
     async function fetchProducts() {
-      setLoading(true);
+      // Show full skeleton loader only if the grid is empty. Otherwise, indicate a refetch.
+      if (products.length === 0) {
+        setLoading(true);
+      } else {
+        setIsRefetching(true);
+      }
       setError(null);
       
       try {
@@ -88,14 +92,13 @@ export function ProductGrid({
         setError("Impossible de charger les produits.");
       } finally {
         setLoading(false);
+        setIsRefetching(false);
       }
     }
 
     fetchProducts();
     
-  }, [categorySlug, limit, filters, initialProducts]); // initialProducts is in deps to re-evaluate if the block itself is changed dynamically
-
-  const displayedProducts = products.length > 0 ? products : (initialProducts.length > 0 ? initialProducts : []);
+  }, [categorySlug, limit, filters]);
 
   return (
     <div className="w-full py-8">
@@ -103,39 +106,42 @@ export function ProductGrid({
       
       {error && <div className="text-red-500 mb-4">{error}</div>}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        
-        {loading && (
-           <>
-              {Array.from({ length: limit }).map((_, i) => (
-                <ProductCard 
-                  key={`skeleton-${i}`} 
-                  isLoading={true} 
-                  priority={i < 4} // Prioritize first few skeletons
-                /> 
-              ))}
-           </>
-        )}
+      <div className="relative">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          
+          {loading && (
+            <>
+                {Array.from({ length: limit }).map((_, i) => (
+                  <ProductCard 
+                    key={`skeleton-${i}`} 
+                    isLoading={true} 
+                    priority={i < 4}
+                  /> 
+                ))}
+            </>
+          )}
 
-        {!loading && displayedProducts.map((product, index) => {
-          const thumbhashUrl = product.thumbhash 
-            ? thumbHashToDataURL(Buffer.from(product.thumbhash, 'base64')) 
-            : undefined;
-          return (
-            <ProductCard 
-              key={product.id} 
-              product={product}
-              thumbhashUrl={thumbhashUrl}
-              priority={index < 4} // Prioritize first 4 images for LCP
-            />
-          );
-        })}
+          {!loading && products.map((product, index) => {
+            const thumbhashUrl = product.thumbhash 
+              ? thumbHashToDataURL(Buffer.from(product.thumbhash, 'base64')) 
+              : undefined;
+            return (
+              <ProductCard 
+                key={product.id} 
+                product={isRefetching ? undefined : product}
+                thumbhashUrl={thumbhashUrl}
+                isLoading={isRefetching}
+                priority={index < 4}
+              />
+            );
+          })}
 
-        {!loading && !error && displayedProducts.length === 0 && (
-          <div className="col-span-full py-12 text-center bg-gray-50 rounded-lg">
-            <p className="text-gray-500 text-lg">Geen producten gevonden.</p>
-          </div>
-        )}
+          {!loading && !error && products.length === 0 && (
+            <div className="col-span-full py-12 text-center bg-gray-50 rounded-lg">
+              <p className="text-gray-500 text-lg">Geen producten gevonden.</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

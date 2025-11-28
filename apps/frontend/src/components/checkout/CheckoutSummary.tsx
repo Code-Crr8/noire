@@ -1,12 +1,15 @@
 "use client";
 
 import { useCart } from "@/providers/CartProvider";
+import { useAuth } from "@/providers/AuthProvider"; // 1. Import Auth
 import { useEffect, useState } from "react";
 
 export function CheckoutSummary() {
-  const { items, cartTotal, syncStock } = useCart(); 
+  const { items, cartTotal, syncStock } = useCart();
+  const { user } = useAuth(); // 2. Get the logged-in user
+  
   const [isLoaded, setIsLoaded] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false); // Renamed for clarity
+  const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
     setIsLoaded(true);
@@ -32,7 +35,6 @@ export function CheckoutSummary() {
       const validationResult = await validationRes.json();
 
       if (!validationResult.valid) {
-        // Auto-correct cart if stock is low
         if (validationResult.adjustments && Array.isArray(validationResult.adjustments)) {
           validationResult.adjustments.forEach((adj: any) => {
             syncStock(adj.id, adj.newStock);
@@ -40,14 +42,13 @@ export function CheckoutSummary() {
         }
         alert(`⚠️ ${validationResult.errors[0]}\n\nWe hebben je winkelmandje automatisch aangepast.`);
         setIsProcessing(false);
-        return; // STOP HERE
+        return; 
       }
 
       // ---------------------------------------------------------
-      // STEP 2: Create Stripe Session (If validation passed)
+      // STEP 2: Create Stripe Session
       // ---------------------------------------------------------
       
-      // We map the items to exactly what the backend expects: only ID and Quantity
       const stripeItems = items.map((item) => ({
         id: item.id,
         quantity: item.quantity
@@ -58,9 +59,12 @@ export function CheckoutSummary() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           items: stripeItems,
-          successUrl: `${window.location.origin}/success`,
-          cancelUrl: `${window.location.origin}/cart`, // Or wherever they currently are
-          customerEmail: "test@example.com" // You can replace this later with real user email
+          successUrl: `${window.location.origin}/success`, // (Note: Backend actually handles the redirect logic now)
+          cancelUrl: `${window.location.origin}/cart`, 
+          
+          // 3. SEND USER EMAIL (If logged in)
+          // If user is null, send undefined. Stripe will ask the user to type it manually.
+          customerEmail: user?.email || undefined 
         })
       });
 

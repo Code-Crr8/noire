@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
       mode: 'payment',
       
       // Use the dynamic origin to redirect back to the correct frontend
-      success_url: `${frontendUrl}/?payment_success=true`,
+      success_url: `${frontendUrl}/?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${frontendUrl}/?payment_canceled=true`, 
       
       customer_email: customerEmail,

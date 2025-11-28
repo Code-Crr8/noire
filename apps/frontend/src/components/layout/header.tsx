@@ -4,8 +4,13 @@ import { useMemo, useState } from 'react';
 import { thumbHashToDataURL } from '../../lib/thumbhash-wrapper';
 import Link from 'next/link';
 import Image from 'next/image';
-import { User, Menu, X } from 'lucide-react';
+import { User, Menu, X, Package, LogOut } from 'lucide-react'; // Added Icons
 import { CartButton } from './CartButton';
+
+// --- NEW IMPORTS ---
+import { useAuth } from '@/providers/AuthProvider';
+import { AuthModal } from '@/components/auth/AuthModal';
+import { OrdersModal } from '@/components/layout/OrdersModal';
 
 interface NavLink {
   label: string;
@@ -30,6 +35,11 @@ export function Header({
   const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
+  // --- AUTH STATE ---
+  const { user, logout } = useAuth();
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showOrdersModal, setShowOrdersModal] = useState(false);
+
   const dataUrl = useMemo(() => {
     if (logo?.thumbhash) {
       try {
@@ -55,7 +65,7 @@ export function Header({
       
       <header
         className="container mx-auto mt-4 flex items-center justify-between rounded p-1 shadow-lg sticky top-4 z-40"
-        style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' } as React.CSSProperties}
+        style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' } as React.CSSProperties}
       >
         {/* 1. Logo Section */}
         <Link href="/" className="flex items-center gap-0">
@@ -108,11 +118,44 @@ export function Header({
               }
 
               if (item.type === 'login') {
+                // --- LOGGED IN VIEW ---
+                if (user) {
+                  return (
+                    <div key={index} className="flex items-center gap-3">
+                      <span className="text-sm font-medium opacity-90 hidden lg:block">
+                        Hi, {user.name || 'Klant'}
+                      </span>
+                      
+                      <button 
+                        onClick={() => setShowOrdersModal(true)}
+                        className="p-2 hover:bg-white/20 rounded-full transition-colors flex items-center gap-2"
+                        title="Mijn Bestellingen"
+                      >
+                        <Package size={20} />
+                        <span className="sr-only">Bestellingen</span>
+                      </button>
+
+                      <button 
+                        onClick={() => { logout(); }}
+                        className="p-2 hover:bg-white/20 rounded-full transition-colors"
+                        title="Uitloggen"
+                      >
+                        <LogOut size={20} />
+                      </button>
+                    </div>
+                  );
+                }
+
+                // --- LOGGED OUT VIEW ---
                 return (
-                  <Link key={index} href={item.href} className="flex items-center gap-2 rounded-full p-2 hover:bg-white/20 transition-colors">
+                  <button 
+                    key={index} 
+                    onClick={() => setShowAuthModal(true)}
+                    className="flex items-center gap-2 rounded-full p-2 hover:bg-white/20 transition-colors"
+                  >
                     <User size={24} />
-                    <span className="hidden lg:block font-medium">{item.label}</span>
-                  </Link>
+                    <span className="hidden lg:block font-medium">{item.label || 'Inloggen'}</span>
+                  </button>
                 );
               }
               return null;
@@ -158,20 +201,46 @@ export function Header({
               </ul>
             </nav>
 
-            {/* Action Links */}
-            <div className="p-4">
+            {/* Action Links (Mobile) */}
+            <div className="p-4 border-t" style={{ borderColor: 'var(--outline)' }}>
               {actionLinks.map((item, index) => {
                 if (item.type === 'login') {
+                  
+                  // --- MOBILE LOGGED IN ---
+                  if (user) {
+                    return (
+                      <div key={index} className="space-y-2">
+                        <div className="px-4 py-2 font-bold opacity-70">
+                          Ingelogd als {user.name || user.email}
+                        </div>
+                        <button 
+                          onClick={() => { setShowOrdersModal(true); setIsMobileMenuOpen(false); }}
+                          className="flex w-full items-center gap-3 px-4 py-3 rounded-lg hover:bg-black/5 transition-colors"
+                        >
+                          <Package size={20} />
+                          <span>Mijn Bestellingen</span>
+                        </button>
+                        <button 
+                          onClick={() => { logout(); setIsMobileMenuOpen(false); }}
+                          className="flex w-full items-center gap-3 px-4 py-3 rounded-lg hover:bg-black/5 transition-colors text-red-600"
+                        >
+                          <LogOut size={20} />
+                          <span>Uitloggen</span>
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  // --- MOBILE LOGGED OUT ---
                   return (
-                    <Link 
+                    <button 
                       key={index} 
-                      href={item.href}
-                      className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-black/5 transition-colors"
-                      onClick={() => setIsMobileMenuOpen(false)}
+                      onClick={() => { setShowAuthModal(true); setIsMobileMenuOpen(false); }}
+                      className="flex w-full items-center gap-3 px-4 py-3 rounded-lg hover:bg-black/5 transition-colors"
                     >
                       <User size={20} />
-                      <span className="font-medium">{item.label}</span>
-                    </Link>
+                      <span className="font-medium">{item.label || 'Inloggen'}</span>
+                    </button>
                   );
                 }
                 return null;
@@ -188,6 +257,16 @@ export function Header({
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
+
+      {/* --- MODALS --- */}
+      <AuthModal 
+        isOpen={showAuthModal} 
+        onClose={() => setShowAuthModal(false)} 
+      />
+      <OrdersModal 
+        isOpen={showOrdersModal} 
+        onClose={() => setShowOrdersModal(false)} 
+      />
     </>
   );
 }

@@ -1,0 +1,65 @@
+{
+  "products": {
+    "DR-WH-RO-COA-NOCT": {
+      "stock": 25,
+      "price": 15,
+      "name": "Nocturne"
+    },
+    "DR-WH-WI-SAJ-VINN": {
+      "stock": 12,
+      "price": 14.99,
+      "name": "Vin noble"
+    },
+    "DR-WH-WI-SAJ-DOMB": {
+      "stock": 5,
+      "price": 13.49,
+      "name": "Domaine Blanc"
+    },
+    "DR-WH-RO-SAP-CHSP": {
+      "stock": 8,
+      "price": 20.99,
+      "name": "Chardonnay Santa Paulina"
+    },
+    "ET-BH-WA-CUC-ZALM": {
+      "stock": 10,
+      "price": 18,
+      "name": "Zalm Schotel"
+    },
+    "DR-WH-RO-COL-PINO": {
+      "stock": 15,
+      "price": 14.55,
+      "name": "Pinot Noir Colimbo Apertura"
+    },
+    "ET-BH-KO-CUC-PLGM": {
+      "stock": 100,
+      "price": 55,
+      "name": "Plank Gemengd"
+    },
+    "ET-BH-KO-CUC-CHA": {
+      "stock": 100,
+      "price": 50,
+      "name": "Charcutrie Bord"
+    },
+    "ET-BH-KO-CUC-KAA": {
+      "stock": 100,
+      "price": 35,
+      "name": "Kaasplank"
+    },
+    "MIM-058-2000": {
+      "stock": 5000,
+      "price": 0.58,
+      "name": "Mimolette 22 maanden"
+    },
+    "STI-058-2000": {
+      "stock": 3000,
+      "price": 0.26,
+      "name": "Blue Stilton"
+    },
+    "BRI-058-2000": {
+      "stock": 4000,
+      "price": 0.30,
+      "name": "Brie"
+    }
+  },
+  "logs": []
+}

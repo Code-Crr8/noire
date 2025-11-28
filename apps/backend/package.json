@@ -32,6 +32,7 @@
   "dependencies": {
     "@payloadcms/admin-bar": "3.50.0",
     "@payloadcms/db-postgres": "3.50.0",
+    "@payloadcms/email-resend": "^3.65.0",
     "@payloadcms/live-preview-react": "3.50.0",
     "@payloadcms/next": "3.50.0",
     "@payloadcms/payload-cloud": "3.50.0",
@@ -48,6 +49,7 @@
     "@radix-ui/react-select": "^2.0.0",
     "@radix-ui/react-slot": "^1.0.2",
     "@types/express": "^5.0.3",
+    "@vercel/speed-insights": "^1.2.0",
     "blurhash": "^1.1.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -72,8 +74,7 @@
     "stripe": "^20.0.0",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
-    "thumbhash": "^0.1.1",
-    "@vercel/speed-insights": "^1.2.0"
+    "thumbhash": "^0.1.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

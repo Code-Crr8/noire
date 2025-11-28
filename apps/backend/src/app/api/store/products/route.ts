@@ -157,6 +157,7 @@ export async function GET(req: NextRequest) {
         id: product.id,
         name: product.name,
         slug: product.slug,
+        
         price: displayPrice,
         categories: (product.categories as Category[] || []).map((c) => ({ title: c.title })),
         

@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { FilterProvider } from "@/providers/FilterProvider";
 import { CartProvider } from '@/providers/CartProvider'; // Import this
+import { AuthProvider } from "@/providers/AuthProvider";
 import { CartDrawer } from '@/components/layout/CartDrawer';
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -58,12 +59,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} antialiased`}
         style={{ fontFamily: 'var(--font-inter)', backgroundColor: 'var(--background)' }}
       >
+         <AuthProvider>
         <CartProvider> 
           <CartDrawer />
         <FilterProvider brands={brands} categories={categories} tags={tags}>
           {children}
         </FilterProvider>
         </CartProvider>
+        </AuthProvider>
       </body>
     </html>
   );

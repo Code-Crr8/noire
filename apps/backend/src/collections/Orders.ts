@@ -7,16 +7,25 @@ export const Orders: CollectionConfig = {
     useAsTitle: 'orderNumber',
     group: 'Store Management',
   },
-  access: {
-    read: () => true, 
-    create: ({ req }) => {
-      return req.user?.role === 'customer'
-    },
-    update: ({ req }) => {
-      return req.user?.role === 'admin'
-    },
-    delete: ({ req }) => {
-      return req.user?.role === 'admin'
+ access: {
+    create: () => true, // Still allow guests/webhooks to create
+    update: ({ req: { user } }) => user?.role === 'admin',
+    delete: ({ req: { user } }) => user?.role === 'admin',
+    
+    // SECURE READ ACCESS 👇
+    read: ({ req: { user } }) => {
+      // 1. If not logged in, you can't see lists of orders
+      if (!user) return false;
+
+      // 2. Admins see everything
+      if (user.role === 'admin') return true;
+
+      // 3. Customers see ONLY their own orders
+      return {
+        orderedBy: {
+          equals: user.id,
+        },
+      };
     },
   },
   fields: [

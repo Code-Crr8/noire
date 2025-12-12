@@ -1,8 +1,11 @@
 import type { CollectionConfig, PayloadRequest, Where } from 'payload'
 import type { User as _User } from '../payload-types'
-
+import { sendOrderConfirmation } from '../hooks/sendOrderConfirmation' 
 export const Orders: CollectionConfig = {
   slug: 'orders',
+  hooks: {
+    afterChange: [sendOrderConfirmation], // <--- Add here
+  },
   admin: {
     useAsTitle: 'orderNumber',
     group: 'Store Management',
@@ -56,6 +59,17 @@ export const Orders: CollectionConfig = {
       relationTo: 'users',
       required: true,
       index: true, // Added index
+    },
+     {
+      name: 'company',
+      type: 'relationship',
+      relationTo: 'companies',
+      required: true,
+      index: true,
+      admin: {
+        position: 'sidebar', // Puts it in the right sidebar in Admin UI
+        readOnly: true, // Generally, you don't want admins changing the company manually
+      },
     },
     {
       name: 'orderDate',

@@ -28,7 +28,7 @@ import { plugins } from './plugins'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
 import { initEndpoint, pageSlugEndpoint } from './endpoints/init'
-
+import { resendAdapter } from '@payloadcms/email-resend'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
@@ -128,6 +128,11 @@ export default buildConfig({
     },
     tasks: [],
   },
+    email: resendAdapter({
+    defaultFromName: 'Cuisine Clement',
+    defaultFromAddress: 'orders@yourdomain.com', // Use 'onboarding@resend.dev' for testing if you don't have a domain yet
+    apiKey: process.env.RESEND_API_KEY || '',
+  }),
   endpoints: [
     {
       path: '/hello',

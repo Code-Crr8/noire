@@ -110,28 +110,52 @@ export async function POST(req: NextRequest) {
 
       if (enrichedItems.length === 0) throw new Error("No valid items found.");
 
-      // 4. Find or Create User
+// 4. Find or Create User
       let userId: number | string | null = null;
+      
       if (customerEmail) {
+        // Normalize email to prevent Case-Sensitive duplicates (e.g. Test@Gmail.com vs test@gmail.com)
+        const normalizedEmail = customerEmail.toLowerCase();
+
         const existingUsers = await payload.find({
           collection: 'users',
-          where: { email: { equals: customerEmail } },
+          where: { email: { equals: normalizedEmail } },
           limit: 1,
+          overrideAccess: true, // <--- CRITICAL: Allows webhook to "see" existing users
         });
 
         if (existingUsers.docs.length > 0) {
           userId = existingUsers.docs[0].id;
+          console.log(`👤 Found existing user: ${userId}`);
         } else {
-          const randomPassword = Math.random().toString(36).slice(-8) + 'Aa1!';
-          const newUser = await payload.create({
-            collection: 'users',
-            data: {
-              email: customerEmail,
-              password: randomPassword, 
-              name: session.customer_details?.name || 'Guest',
+          console.log(`👤 User not found, creating new user for ${normalizedEmail}...`);
+          try {
+            const randomPassword = Math.random().toString(36).slice(-8) + 'Aa1!';
+            const newUser = await payload.create({
+              collection: 'users',
+              data: {
+                email: normalizedEmail,
+                password: randomPassword, 
+                name: session.customer_details?.name || 'Guest',
+              },
+              overrideAccess: true, // <--- Ensure we have permission to create
+            });
+            userId = newUser.id;
+          } catch (createError: any) {
+            // Fallback: If creation failed because of a race condition (user created ms ago), try finding again
+            console.warn("⚠️ User creation failed (likely duplicate), trying to find again...");
+            const retryUser = await payload.find({
+                collection: 'users',
+                where: { email: { equals: normalizedEmail } },
+                limit: 1,
+                overrideAccess: true,
+            });
+            if (retryUser.docs.length > 0) {
+                userId = retryUser.docs[0].id;
+            } else {
+                throw createError; // Real error
             }
-          });
-          userId = newUser.id;
+          }
         }
       }
 

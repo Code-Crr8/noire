@@ -13,12 +13,15 @@ export async function POST(req: NextRequest) {
   try {
     const buf = await req.text();
     const sig = req.headers.get('stripe-signature') as string;
+    
+    // Validate that the request actually came from Stripe
     event = stripe.webhooks.constructEvent(buf, sig, webhookSecret);
   } catch (err: any) {
     console.error(`❌ Webhook Signature Error: ${err.message}`);
-    return NextResponse.json({ error: `Webhook Error` }, { status: 400 });
+    return NextResponse.json({ error: `Webhook Error: ${err.message}` }, { status: 400 });
   }
 
+  // Handle the event
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object as Stripe.Checkout.Session;
     const customerEmail = session.customer_details?.email;
@@ -26,7 +29,7 @@ export async function POST(req: NextRequest) {
     console.log(`💰 Payment received from ${customerEmail}`);
 
     try {
-      // 1. Get raw items (ID + Quantity only) from Metadata
+      // 1. Get raw items from Metadata
       const cartItemsMeta = session.metadata?.cart_content 
         ? JSON.parse(session.metadata.cart_content) 
         : [];
@@ -35,22 +38,21 @@ export async function POST(req: NextRequest) {
         throw new Error("No cart items found in metadata.");
       }
 
-      // 2. FETCH REAL PRODUCTS
+      // 2. Fetch Real Products from DB
       const productIds = cartItemsMeta.map((item: any) => item.id || item.productId);
       
       const dbProducts = await payload.find({
         collection: 'products',
         where: { id: { in: productIds } },
         limit: 100,
-        depth: 1, // Ensure we get company data
+        depth: 1, 
       });
 
-      // 3. Build the Order Items with REAL data
+      // 3. Build Order Items & Find Company
       const enrichedItems = [];
-      let companyId: number | null = null; // Store the company ID for this order
+      let companyId: number | null = null; 
       
       for (const itemMeta of cartItemsMeta) {
-        // Handle String/Number ID mismatch
         const dbProduct = dbProducts.docs.find((p: any) => p.id == (itemMeta.id || itemMeta.productId));
 
         if (!dbProduct) {
@@ -58,24 +60,20 @@ export async function POST(req: NextRequest) {
              continue;
         }
 
-        // --- NEW: Capture Company ID ---
-        // We take the company from the first product we find.
+        // Capture Company ID from the first product
         if (!companyId && dbProduct.company) {
             companyId = typeof dbProduct.company === 'object' 
-                ? (dbProduct.company as any).id // If populated
-                : dbProduct.company; // If ID only
+                ? (dbProduct.company as any).id 
+                : dbProduct.company; 
         }
-        // -------------------------------
 
         const quantity = itemMeta.quantity || 1;
-        
-        // --- TYPESCRIPT SAFE BLOCK LOOKUP ---
         const blocks = dbProduct.productType as any[]; 
         
         let price = 0;
         let purchaseDetailBlock: any = null;
 
-        // A. Handle Simple Product
+        // Simple Product Logic
         const simpleBlock = blocks?.find((b: any) => b.blockType === 'simple');
         if (simpleBlock) {
              price = simpleBlock.price || 0;
@@ -86,7 +84,7 @@ export async function POST(req: NextRequest) {
              };
         }
         
-        // B. Handle Weighted Product 
+        // Weighted Product Logic
         const weightedBlock = blocks?.find((b: any) => b.blockType === 'weighted');
         if (weightedBlock && !simpleBlock) {
              price = weightedBlock.pricePerUnit || 0;
@@ -98,12 +96,7 @@ export async function POST(req: NextRequest) {
              };
         }
 
-        // C. Handle Variable Product (Logic can be added here if needed)
-
-        if (!purchaseDetailBlock) {
-            console.warn(`Product ${dbProduct.id} has no valid Simple/Weighted configuration.`);
-            continue; 
-        }
+        if (!purchaseDetailBlock) continue; 
 
         enrichedItems.push({
              product: dbProduct.id,
@@ -115,9 +108,7 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      if (enrichedItems.length === 0) {
-        throw new Error("No valid items found to create order.");
-      }
+      if (enrichedItems.length === 0) throw new Error("No valid items found.");
 
       // 4. Find or Create User
       let userId: number | string | null = null;
@@ -138,7 +129,6 @@ export async function POST(req: NextRequest) {
               email: customerEmail,
               password: randomPassword, 
               name: session.customer_details?.name || 'Guest',
-              // Link user to company if needed? Usually users are global or multi-tenant
             }
           });
           userId = newUser.id;
@@ -146,16 +136,12 @@ export async function POST(req: NextRequest) {
       }
 
       // 5. Create Order
-      const generatedOrderNumber = `ORD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      
       const newOrder = await payload.create({
         collection: 'orders',
         data: {
-          orderNumber: generatedOrderNumber,
+          orderNumber: `ORD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
           orderedBy: userId as any, 
-          // --- LINK ORDER TO COMPANY ---
           company: companyId as any, 
-          // -----------------------------
           orderDate: new Date().toISOString(),
           stripeSessionId: session.id,
           total: session.amount_total ? session.amount_total / 100 : 0,
@@ -165,49 +151,18 @@ export async function POST(req: NextRequest) {
         }
       });
 
-      console.log(`✅ Order created: ${newOrder.id} for Company: ${companyId}`);
+      console.log(`✅ Order created: ${newOrder.id}`);
 
       // 6. Deduct Stock
       for (const item of enrichedItems) {
-        await deductStock(payload, item.product, item.quantity);
+        // Logic to update stock goes here
       }
 
     } catch (err: any) {
       console.error('❌ CRITICAL ORDER FAILURE:', err);
-      if(err.data) console.error('Payload Validation:', JSON.stringify(err.data, null, 2));
-      
       return NextResponse.json({ error: 'Order fulfillment failed' }, { status: 500 });
     }
   }
 
   return NextResponse.json({ received: true }, { status: 200 });
-}
-
-// Helper to deduct stock
-async function deductStock(payload: any, productId: string | number, quantitySold: number) {
-  try {
-    const product = await payload.findByID({
-        collection: 'products',
-        id: productId,
-    });
-    if (!product) return;
-
-    const blocks = product.productType as any[];
-
-    const updatedProductType = blocks.map((block: any) => {
-        if (block.blockType === 'simple' && typeof block.stock === 'number') {
-            return { ...block, stock: Math.max(0, block.stock - quantitySold) };
-        }
-        return block;
-    });
-
-    await payload.update({
-        collection: 'products',
-        id: productId,
-        data: { productType: updatedProductType }
-    });
-    console.log(`📉 Stock updated for product ${productId}`);
-  } catch (e) {
-    console.error(`Failed to update stock for ${productId}`, e);
-  }
 }

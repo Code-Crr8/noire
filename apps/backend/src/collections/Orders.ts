@@ -93,6 +93,14 @@ export const Orders: CollectionConfig = {
           type: 'text',
           required: true,
         },
+         {
+          name: 'quantity',
+          type: 'number',
+          required: true,
+          admin: {
+            step: 1,
+          },
+        },
         {
           name: 'price',
           type: 'number',

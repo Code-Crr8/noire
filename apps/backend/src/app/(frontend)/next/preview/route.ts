@@ -1,20 +1,10 @@
-import type { CollectionSlug, PayloadRequest } from 'payload'
-import { getPayload } from 'payload'
-
+import { type CollectionSlug, type PayloadRequest, getPayload } from 'payload'
 import { draftMode } from 'next/headers'
 import { redirect } from 'next/navigation'
-
+import { NextRequest, NextResponse } from 'next/server' // <--- Import NextRequest
 import configPromise from '@payload-config'
 
-export async function GET(
-  req: {
-    cookies: {
-      get: (name: string) => {
-        value: string
-      }
-    }
-  } & Request,
-): Promise<Response> {
+export async function GET(req: NextRequest): Promise<Response> {
   const payload = await getPayload({ config: configPromise })
 
   const { searchParams } = new URL(req.url)
@@ -25,15 +15,15 @@ export async function GET(
   const previewSecret = searchParams.get('previewSecret')
 
   if (previewSecret !== process.env.PREVIEW_SECRET) {
-    return new Response('You are not allowed to preview this page', { status: 403 })
+    return new NextResponse('You are not allowed to preview this page', { status: 403 })
   }
 
   if (!path || !collection || !slug) {
-    return new Response('Insufficient search params', { status: 404 })
+    return new NextResponse('Insufficient search params', { status: 404 })
   }
 
   if (!path.startsWith('/')) {
-    return new Response('This endpoint can only be used for relative previews', { status: 500 })
+    return new NextResponse('This endpoint can only be used for relative previews', { status: 500 })
   }
 
   let user
@@ -45,14 +35,14 @@ export async function GET(
     })
   } catch (error) {
     payload.logger.error({ err: error }, 'Error verifying token for live preview')
-    return new Response('You are not allowed to preview this page', { status: 403 })
+    return new NextResponse('You are not allowed to preview this page', { status: 403 })
   }
 
   const draft = await draftMode()
 
   if (!user) {
     draft.disable()
-    return new Response('You are not allowed to preview this page', { status: 403 })
+    return new NextResponse('You are not allowed to preview this page', { status: 403 })
   }
 
   // You can add additional checks here to see if the user is allowed to preview this page

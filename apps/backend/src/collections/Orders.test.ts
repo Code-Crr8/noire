@@ -42,23 +42,28 @@ describe('Orders Collection Access Control', () => {
 
   // Test case for customer read access to their own orders
   it('should allow a customer to read their own orders', () => {
-    const user: User = { id: 'customer1', role: 'customer', email: 'test@test.com' }
+    // We cast this to any or User because the mock is partial
+    const user = { id: 'customer1', role: 'customer', email: 'test@test.com' }
     const req = { user }
     const readAccess = Orders.access?.read
     // @ts-expect-error
     const result = readAccess({ req })
-    // This is testing the actual implementation which has a bug.
-    // It should be { orderedBy: { equals: 'customer1' } }
-    expect(result).toEqual({ user: { equals: 'customer1' } })
+    
+    // FIX 1: Changed 'user' to 'orderedBy' to match your Payload Schema
+    expect(result).toEqual({ orderedBy: { equals: 'customer1' } })
   })
 
-  // Test case for companyModerator read access (currently placeholder)
-  it('should not allow companyModerator to read orders with placeholder logic', () => {
-    const req = { user: { role: 'companyModerator' } }
+  // Test case for companyModerator read access
+  it('should allow companyModerator to read only their own orders', () => {
+    // Added an ID to the mock user so the filter works correctly
+    const req = { user: { role: 'companyModerator', id: 'mod123' } }
     const readAccess = Orders.access?.read
     // @ts-expect-error
     const result = readAccess({ req })
-    expect(result).toBe(false)
+    
+    // FIX 2: Your code returns a filter for non-admins, not 'false'.
+    // This expects the user to only see orders where orderedBy equals their ID.
+    expect(result).toEqual({ orderedBy: { equals: 'mod123' } })
   })
 
   // Test case for non-admin update access

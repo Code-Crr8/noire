@@ -129,8 +129,8 @@ export default buildConfig({
     tasks: [],
   },
     email: resendAdapter({
-    defaultFromName: 'Cuisine Clement',
-    defaultFromAddress: 'orders@yourdomain.com', // Use 'onboarding@resend.dev' for testing if you don't have a domain yet
+    defaultFromName: process.env.RESEND_DEFAULT_NAME || '',
+    defaultFromAddress: process.env.RESEND_DEFAULT_EMAIL || '', // Use 'onboarding@resend.dev' for testing if you don't have a domain yet
     apiKey: process.env.RESEND_API_KEY || '',
   }),
   endpoints: [

@@ -314,32 +314,43 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
                 ).filter(Boolean) || [],
             },
           }
-        case 'productCategories': 
+case 'productCategories':
+          // 1. Resolve Target Page logic
+          // Default to current page slug
+          let targetSlug = slug; 
+          
+          // If Admin selected a page, use that page's slug
+          if (block.targetPage && typeof block.targetPage === 'object') {
+             targetSlug = block.targetPage.slug;
+          }
+
           return {
             component: 'CategoryGrid',
             props: {
               headline: block.headline,
               gridColumns: block.gridColumns,
-              categories:
-                (
-                  Array.isArray(block.categories)
-                    ? block.categories.map((c: any) => {
-                        if (typeof c !== 'object' || c === null) return null
-                        const mediaObject = (typeof c.picture === 'object' && c.picture !== null) ? c.picture : null;
-                        return {
-                          id: c.id,
-                          title: c.title,
-                          slug: c.slug,
-                          subtitle: c.subtitle || null,
-                          shortDescription: c.shortDescription || null, 
-                          thumbhash: mediaObject?.thumbhash || null,
-                          thumbnail_avif: mediaObject?.sizes?.thumbnail_avif?.url || null,
-                          thumbnail: mediaObject?.sizes?.thumbnail?.url || null,
-                          pictureUrl: mediaObject?.url || null,
-                        }
-                      })
-                    : []
-                ).filter(Boolean) || [],
+              
+              // 👇 SEND THE SLUG TO FRONTEND
+              basePageSlug: targetSlug,
+
+              categories: Array.isArray(block.categories)
+                ? block.categories.map((c: any) => {
+                    if (typeof c !== 'object' || c === null) return null;
+                    const mediaObject = (typeof c.picture === 'object' && c.picture !== null) ? c.picture : null;
+                    
+                    return {
+                      id: c.id,
+                      title: c.title,
+                      slug: c.slug,
+                      subtitle: c.subtitle || null,
+                      shortDescription: c.shortDescription || null, 
+                      thumbhash: mediaObject?.thumbhash || null,
+                      thumbnail_avif: mediaObject?.sizes?.thumbnail_avif?.url || null,
+                      thumbnail: mediaObject?.sizes?.thumbnail?.url || null,
+                      pictureUrl: mediaObject?.url || null,
+                    }
+                  }).filter(Boolean)
+                : []
             },
           };
        case 'breadcrumb':

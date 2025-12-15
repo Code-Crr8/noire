@@ -11,36 +11,52 @@ export interface CategoryTeaser {
   slug?: string;
   subtitle: string | null;
   shortDescription: string | null;
-  // Images from your API
-  pictureUrl: string | null;     // Original
-  thumbnail: string | null;      // WebP
-  thumbnail_avif: string | null; // AVIF
+  pictureUrl: string | null;
+  thumbnail: string | null;
+  thumbnail_avif: string | null;
 }
 
 interface CategoryCardProps {
   category?: CategoryTeaser;
   thumbhashUrl?: string;
   isLoading?: boolean;
+  // 👇 1. ADD NEW PROP
+  basePageSlug?: string;
 }
 
-export function CategoryCard({ category, thumbhashUrl, isLoading = false }: CategoryCardProps) {
+export function CategoryCard({ 
+  category, 
+  thumbhashUrl, 
+  isLoading = false,
+  // 👇 2. DESTRUCTURE PROP
+  basePageSlug 
+}: CategoryCardProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
   
   const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
   
-  // Logic: 1. AVIF, 2. WebP, 3. Original
   const imagePath = category?.thumbnail_avif || category?.thumbnail || category?.pictureUrl;
 
-  // Handle both local and S3 URLs
   const imageUrl = imagePath 
     ? (imagePath.startsWith('http') 
         ? imagePath 
         : new URL(imagePath, backendOrigin).href)
     : '';
 
+  // 👇 3. DYNAMIC LINK LOGIC
+  // If basePageSlug comes from API (e.g., "catering"), use it.
+  // Fallback to 'artikelen' (or 'shop') if something goes wrong.
+  const targetPage = basePageSlug || 'artikelen';
+
+  // Construct URL: /catering?category=kaas
+  const href = category?.slug 
+    ? `/${targetPage}?category=${category.slug}` 
+    : '#';
+
   return (
     <Link 
-      href={`/categories/${category?.slug || '#'}`} 
+      href={href} // 👈 USE DYNAMIC HREF
+      scroll={false} // Prevents page jump if filtering on the same page
       className={`block h-full ${isLoading ? 'pointer-events-none' : ''}`}
     >
       <Card className="overflow-hidden h-full flex flex-col hover:shadow-md transition-shadow">
@@ -48,7 +64,6 @@ export function CategoryCard({ category, thumbhashUrl, isLoading = false }: Cate
           
           {/* --- IMAGE AREA --- */}
           <div className="relative h-48 w-full bg-gray-100 shrink-0">
-            {/* 1. Thumbhash Placeholder (Immediate Blur) */}
             {thumbhashUrl && (
               <div
                 className="absolute inset-0 w-full h-full"
@@ -64,7 +79,6 @@ export function CategoryCard({ category, thumbhashUrl, isLoading = false }: Cate
               />
             )}
             
-            {/* 2. Actual Image */}
             {category && imageUrl && (
               <Image
                 src={imageUrl}
@@ -86,17 +100,14 @@ export function CategoryCard({ category, thumbhashUrl, isLoading = false }: Cate
               userSelect: isLoading ? 'none' : 'auto'
             }}>
               
-              {/* Title Fallback */}
               <h3 className="text-lg font-bold line-clamp-1">
                 {category?.title || 'gerechten'}
               </h3>
               
-              {/* Subtitle Fallback */}
               <p className="text-sm font-medium text-primary mb-1">
                 {category?.subtitle || 'Artisanale selectie'}
               </p>
 
-              {/* Description Fallback - acts as the skeleton shape */}
               <p className="text-sm text-gray-500 line-clamp-2 mt-2">
                 {category?.shortDescription || 'Indulge your senses'}
               </p>

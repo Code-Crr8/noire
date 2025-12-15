@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import Image, { ImageProps } from 'next/image';
 import { Card, CardContent } from "@/components/ui/card";
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -23,35 +23,51 @@ interface ProductCardProps {
   product?: ProductTeaser;
   thumbhashUrl?: string;
   isLoading?: boolean;
-  priority?: boolean; // <--- 1. Interface is correct
+  priority?: boolean;
 }
 
 export function ProductCard({ 
   product, 
   thumbhashUrl, 
   isLoading = false, 
-  priority = false // <--- 2. Add default value here
+  priority = false 
 }: ProductCardProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
-  
+  const [imageProps, setImageProps] = useState<ImageProps | null>(null);
+
   const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
   
-  const imagePath = product?.thumbnail_avif || product?.thumbnail || product?.pictureUrl;
-
-  const imageUrl = imagePath 
-    ? (imagePath.startsWith('http') 
-        ? imagePath  
-        : new URL(imagePath, backendOrigin).href) 
-    : '';
-
-  // Reset image loaded state if the image URL changes.
   useEffect(() => {
-    setImageLoaded(false);
-  }, [imageUrl]);
+    const imagePath = product?.thumbnail_avif || product?.thumbnail || product?.pictureUrl;
+    const imageUrl = imagePath 
+      ? (imagePath.startsWith('http') ? imagePath : new URL(imagePath, backendOrigin).href) 
+      : '';
+
+    if (product && imageUrl) {
+      setImageProps({
+        src: imageUrl,
+        alt: product.name || 'Product Image',
+        fill: true,
+        priority: priority,
+        sizes: "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw",
+        onLoad: () => setImageLoaded(true),
+        onError: () => {
+          console.error(`Failed to load image: ${imageUrl}`);
+          // Optionally, hide the thumbhash and show a fallback
+          setImageLoaded(true); 
+        },
+      });
+    } else {
+      setImageProps(null);
+    }
+    setImageLoaded(false); // Reset on product change
+  }, [product, priority, backendOrigin]);
 
   const title = product?.name || 'Nocturne';
   const category = product?.categories?.[0]?.title || 'Wijn';
   const price = product?.price ? `€${product.price.toFixed(2)}` : '€12.30';
+
+  const shouldBlur = (isLoading || !product) || (!!imageProps && !imageLoaded);
 
   return (
     <Link 
@@ -77,26 +93,20 @@ export function ProductCard({
               />
             )}
             
-            {product && imageUrl && (
+            {imageProps && (
               <Image
-                src={imageUrl}
-                alt={product.name}
-                fill
-                // 3. PASS THE PRIORITY PROP HERE
-                priority={priority} 
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-                className={`object-cover transition-transform duration-500 group-hover:scale-105 ${
+                {...imageProps}
+                className={`object-cover transition-all duration-500 group-hover:scale-105 ${
                   imageLoaded ? 'opacity-100' : 'opacity-0'
                 }`}
-                onLoad={() => setImageLoaded(true)}
               />
             )}
           </div>
           
           <div className="p-4">
             <div style={{ 
-              filter: (isLoading || !product) || (!!imageUrl && !imageLoaded) ? 'blur(4px)' : 'none',
-              opacity: (isLoading || !product) || (!!imageUrl && !imageLoaded) ? 0.6 : 1,
+              filter: shouldBlur ? 'blur(4px)' : 'none',
+              opacity: shouldBlur ? 0.6 : 1,
               transition: 'all 0.3s ease-in-out',
               pointerEvents: isLoading ? 'none' : 'auto'
             }}>

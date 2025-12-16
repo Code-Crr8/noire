@@ -2,22 +2,25 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { Header } from '@/components/layout/header';
 import { RichTextParser } from '@/components/ui/RichTextParser';
-import { AddToCartControl } from '@/components/products/AddToCartControl'; // Import the new component
+import { AddToCartControl } from '@/components/products/AddToCartControl'; 
 import Link from 'next/link';
-// --- Types & Defaults ---
-const DEFAULT_THEME = {
-  palette: { primary: '#000', onPrimary: '#FFF', background: '#FFF', onBackground: '#000', surface: '#FFF', onSurface: '#000', outline: '#ccc' },
-  typography: { fontFamily: 'Inter' }
-};
 
-// --- Dynamic Styles (Copied from your main page logic) ---
+// --- 1. THEME LOGIC (Updated to match your API response) ---
 function DynamicStyles({ theme }: { theme: any }) {
-  const safeTheme = theme?.palette ? theme : DEFAULT_THEME;
-  const { palette } = safeTheme;
-  const toKebabCase = (str: string) => str.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-  const generateVars = (p: any) => Object.entries(p).map(([k, v]) => `--${toKebabCase(k)}: ${v};`).join('\n');
+  // Your API returns 'lightScheme', not 'palette'. Let's handle both just in case.
+  const scheme = theme?.lightScheme || theme?.palette || {};
   
-  const css = `:root { ${generateVars(palette)} } body { background-color: var(--background); color: var(--on-background); }`;
+  const toKebabCase = (str: string) => str.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+  
+  // Maps API keys (primaryContainer) to CSS vars (--primary-container)
+  const generateVars = (p: any) => Object.entries(p)
+    .map(([k, v]) => `--${toKebabCase(k)}: ${v};`)
+    .join('\n');
+  
+  const css = `
+    :root { ${generateVars(scheme)} } 
+    body { background-color: var(--background); color: var(--on-background); }
+  `;
   return <style dangerouslySetInnerHTML={{ __html: css }} />;
 }
 
@@ -27,24 +30,23 @@ async function getProductData(slug: string) {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
 
-  // 1. Fetch Product Page Wrapper
   const res = await fetch(`${apiUrl}/api/store/products/${slug}`, {
     headers: { 
       'Accept': 'application/json',
       'NEXT_PUBLIC_API_KEY': apiKey
     },
-    next: { revalidate: 60 }
+    next: { revalidate: 60, tags: [`product-${slug}`] } // Added cache tag for future revalidation
   });
 
   if (!res.ok) return null;
   const data = await res.json();
 
-  // 2. Fetch Theme if needed
+  // Fetch Theme if needed
   if (!data.theme && data.themeUrl) {
     try {
       const themeRes = await fetch(`${apiUrl}${data.themeUrl}`, {
         headers: { 'Accept': 'application/json', 'NEXT_PUBLIC_API_KEY': apiKey },
-        cache: 'no-store'
+        cache: 'force-cache' // Cache themes longer
       });
       if (themeRes.ok) data.theme = await themeRes.json();
     } catch(e) { console.error(e); }
@@ -64,21 +66,56 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   const mainImageUrl = product.images?.[0]?.url ? `${apiUrl}${product.images[0].url}` : null;
 
+  // --- 2. DYNAMIC BACK LINK LOGIC ---
+  const primaryCategory = product.categories?.[0];
+  
+  // If we know the category (e.g. Wijn), link back to the filtered grid.
+  // Otherwise, fallback to the main listing page.
+  const backLink = primaryCategory 
+    ? `/catering?category=${primaryCategory.slug}` 
+    : '/catering'; 
+  
+  const backLabel = primaryCategory 
+    ? `Terug naar ${primaryCategory.title}` 
+    : 'Terug naar Catering';
+
+  // --- 3. SEO SCHEMA (Google Rich Snippets) ---
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    image: mainImageUrl ? [mainImageUrl] : [],
+    description: product.meta?.description || product.name,
+    sku: product.sku,
+    offers: {
+      '@type': 'Offer',
+      price: product.price,
+      priceCurrency: 'EUR',
+      availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    }
+  };
+
   return (
     <>
       <DynamicStyles theme={theme} />
+      
+      {/* Inject SEO Data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
       <div className="min-h-screen" style={{ backgroundColor: 'var(--background)', color: 'var(--on-background)' }}>
         
-        {/* Header */}
         <Header navigation={navigation} logo={site.logo} />
 
         <main className="container mx-auto px-4 py-12 max-w-7xl">
           
-          {/* Breadcrumb */}
+          {/* Dynamic Breadcrumb */}
           <div className="mb-8">
-            <Link href="/catering" className="text-sm font-medium opacity-60 hover:opacity-100 hover:underline">
-  ← Terug naar Catering
-</Link>
+            <Link href={backLink} className="text-sm font-medium opacity-60 hover:opacity-100 hover:underline">
+              ← {backLabel}
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
@@ -91,6 +128,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                     src={mainImageUrl} 
                     alt={product.name} 
                     className="w-full h-full object-cover"
+                    // Consider adding thumbhash blur here if available in data
                   />
                 )}
               </div>
@@ -101,10 +139,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               
               {/* Category Label */}
               {product.categories?.[0] && (
-                <span className="mb-4 inline-block px-3 py-1 text-xs font-bold uppercase tracking-wide rounded-full w-fit"
-                  style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--on-surface-variant)' }}>
+                <Link 
+                  href={`/catering?category=${product.categories[0].slug}`}
+                  className="mb-4 inline-block px-3 py-1 text-xs font-bold uppercase tracking-wide rounded-full w-fit hover:brightness-95 transition-all"
+                  style={{ backgroundColor: 'var(--surface-variant)', color: 'var(--on-surface-variant)' }}
+                >
                   {product.categories[0].title}
-                </span>
+                </Link>
               )}
 
               <h1 className="text-4xl md:text-5xl font-bold mb-4 leading-tight font-serif">
@@ -115,22 +156,21 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 €{product.price?.toFixed(2)}
               </div>
 
-              {/* Add to Cart Control (Client Component) */}
-<AddToCartControl 
-  product={{
-    id: product.id,
-    name: product.name,
-    price: product.price || 0,
-    slug: product.slug,
-    image: mainImageUrl || undefined,
-    // Pass the new fields
-    sku: product.sku,
-    stock: product.stock
-  }}
-/>
+              {/* Client Component for Cart Logic */}
+              <AddToCartControl 
+                product={{
+                  id: product.id,
+                  name: product.name,
+                  price: product.price || 0,
+                  slug: product.slug,
+                  image: mainImageUrl || undefined,
+                  sku: product.sku,
+                  stock: product.stock
+                }}
+              />
 
               {/* Rich Text Description */}
-              <div className="prose max-w-none">
+              <div className="prose max-w-none mt-8">
                 <h3 className="text-xl font-bold mb-4 border-b pb-2" style={{ borderColor: 'var(--outline-variant)' }}>
                   Beschrijving
                 </h3>

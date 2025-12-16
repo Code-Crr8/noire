@@ -5,56 +5,61 @@ import { usePathname } from 'next/navigation';
 import { ChevronRight, Home } from 'lucide-react';
 
 interface BreadcrumbBlockProps {
-  color?: string;
   currentPageTitle?: string;
 }
 
-export function BreadcrumbBlock({ color = 'text-gray-900', currentPageTitle }: BreadcrumbBlockProps) {
+export function BreadcrumbBlock({ currentPageTitle }: BreadcrumbBlockProps) {
   const pathname = usePathname();
   
-  // Don't show breadcrumbs on home page
   if (pathname === '/') return null;
 
-  // Split path into segments
   const segments = pathname.split('/').filter(item => item !== '');
 
   return (
-    <nav aria-label="Breadcrumb" className={`w-full py-2 ${color}`}>
-      <ol className="flex items-center space-x-2 text-sm font-medium">
+    <nav aria-label="Breadcrumb" className="w-full py-4">
+      <ol className="flex items-center space-x-2 text-sm">
         
         {/* Home Link */}
         <li>
           <Link 
             href="/" 
-            className="flex items-center hover:underline opacity-80 hover:opacity-100 transition-opacity"
+            className="flex items-center hover:underline transition-opacity font-medium"
+            style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
           >
             <Home className="w-4 h-4 mr-1" />
             Home
           </Link>
         </li>
 
-        {/* Intermediate Segments (if any) */}
+        {/* Segments */}
         {segments.map((segment, index) => {
           const isLast = index === segments.length - 1;
-          
-          // Construct URL for this segment
           const href = `/${segments.slice(0, index + 1).join('/')}`;
-
-          // Capitalize for display (fallback if not last)
           const label = segment.charAt(0).toUpperCase() + segment.slice(1);
 
           return (
             <li key={href} className="flex items-center">
-              <ChevronRight className="w-4 h-4 mx-1 opacity-50" />
+              {/* Separator */}
+              <ChevronRight 
+                className="w-4 h-4 mx-1" 
+                style={{ color: 'var(--md-sys-color-outline)' }} 
+              />
               
               {isLast ? (
-                <span className="opacity-100 font-bold" aria-current="page">
+                // Active Page (High Emphasis)
+                <span 
+                  className="font-bold" 
+                  aria-current="page"
+                  style={{ color: 'var(--md-sys-color-on-surface)' }}
+                >
                   {currentPageTitle || label}
                 </span>
               ) : (
+                // Inactive Link (Medium Emphasis)
                 <Link 
                   href={href} 
-                  className="hover:underline opacity-80 hover:opacity-100 transition-opacity"
+                  className="hover:underline transition-opacity font-medium"
+                  style={{ color: 'var(--md-sys-color-on-surface-variant)' }}
                 >
                   {label}
                 </Link>

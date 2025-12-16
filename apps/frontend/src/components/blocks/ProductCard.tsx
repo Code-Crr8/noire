@@ -3,19 +3,18 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Card, CardContent } from "@/components/ui/card";
+// We don't need the shadcn Card wrapper anymore, a simple div gives us more control
+// import { Card, CardContent } from "@/components/ui/card"; 
 
 export interface ProductTeaser {
   id: number | string;
   name: string;
   slug: string;
   price: number | null;
-  // Image fields
   pictureUrl?: string | null;
-  thumbnail?: string | null;      // WebP
-  thumbnail_avif?: string | null; // AVIF
+  thumbnail?: string | null;      
+  thumbnail_avif?: string | null; 
   thumbhash?: string | null;
-  // Categories (optional, for the subtitle)
   categories?: { title: string }[];
 }
 
@@ -23,7 +22,7 @@ interface ProductCardProps {
   product?: ProductTeaser;
   thumbhashUrl?: string;
   isLoading?: boolean;
-  priority?: boolean; // For LCP optimization on the first few items
+  priority?: boolean;
 }
 
 export function ProductCard({ 
@@ -34,22 +33,13 @@ export function ProductCard({
 }: ProductCardProps) {
   
   const [imageLoaded, setImageLoaded] = useState(false);
-
-  // 1. Get Backend URL for relative paths
   const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
-
-  // 2. Resolve Image Path (AVIF > WebP > Original)
   const imagePath = product?.thumbnail_avif || product?.thumbnail || product?.pictureUrl;
-
-  // 3. Construct Full URL
+  
   const imageUrl = imagePath 
-    ? (imagePath.startsWith('http') 
-        ? imagePath 
-        : new URL(imagePath, backendOrigin).href)
+    ? (imagePath.startsWith('http') ? imagePath : new URL(imagePath, backendOrigin).href)
     : null;
 
-  // 4. THE FIX: Reset image state when the URL changes.
-  // This prevents the "Blur -> Sharp -> Blur" glitch when filtering.
   useEffect(() => {
     setImageLoaded(false);
   }, [imageUrl]);
@@ -57,82 +47,84 @@ export function ProductCard({
   return (
     <Link 
       href={`/products/${product?.slug || '#'}`} 
-      className={`block h-full transition-opacity duration-300 ${isLoading ? 'pointer-events-none' : ''}`}
+      className={`group block h-full ${isLoading ? 'pointer-events-none' : ''}`}
     >
-      <Card className="overflow-hidden h-full flex flex-col hover:shadow-lg transition-shadow border-none shadow-sm">
-        <CardContent className="p-0 flex-grow flex flex-col">
+      {/* Container: Removed border, added soft shadow, rounded corners, white background */}
+      <div className="h-full flex flex-col rounded-2xl bg-white overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 shadow-sm">
+        
+        {/* --- IMAGE AREA --- */}
+        {/* Changed aspect ratio to 4/3 for a slightly taller, more elegant look */}
+        <div className="relative aspect-[4/3] w-full bg-gray-100 overflow-hidden">
           
-          {/* --- IMAGE AREA --- */}
-          <div className="relative aspect-[4/3] w-full bg-gray-100 overflow-hidden">
-            
-            {/* A. Thumbhash / Blur Placeholder */}
-            {/* Visible if: We have a hash AND (Image isn't loaded OR we are refetching) */}
-            {thumbhashUrl && (
-              <div
-                className="absolute inset-0 w-full h-full"
-                style={{
-                  backgroundImage: `url(${thumbhashUrl})`,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  filter: 'blur(8px)', // Strong blur for placeholder
-                  transform: 'scale(1.1)', // Scale up slightly to hide blurred edges
-                  opacity: imageLoaded && !isLoading ? 0 : 1, // Hide when loaded
-                  transition: 'opacity 0.5s ease-in-out',
-                }}
-              />
-            )}
-
-            {/* B. Actual Image */}
-            {product && imageUrl && (
-              <Image
-                src={imageUrl}
-                alt={product.name}
-                fill
-                priority={priority}
-                sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 25vw"
-                className={`object-cover transition-opacity duration-500 ${
-                  imageLoaded && !isLoading ? 'opacity-100' : 'opacity-0'
-                }`}
-                onLoad={() => setImageLoaded(true)}
-              />
-            )}
-          </div>
-
-          {/* --- TEXT AREA --- */}
-          <div className="p-4 flex flex-col flex-grow bg-surface text-on-surface">
-            
-            {/* Loading / Skeleton State for Text */}
-            <div 
+          {thumbhashUrl && (
+            <div
+              className="absolute inset-0 w-full h-full"
               style={{
-                transition: 'opacity 0.3s',
-                opacity: isLoading || !product ? 0.5 : 1,
-                filter: isLoading || !product ? 'blur(2px)' : 'none'
+                backgroundImage: `url(${thumbhashUrl})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                filter: 'blur(8px)',
+                transform: 'scale(1.1)', 
+                opacity: imageLoaded && !isLoading ? 0 : 1, 
+                transition: 'opacity 0.5s ease-in-out',
               }}
-            >
-              {/* Category Label (Optional) */}
-              {product?.categories?.[0] && (
-                <p className="text-xs text-secondary mb-1 uppercase tracking-wide font-semibold">
-                  {product.categories[0].title}
-                </p>
-              )}
+            />
+          )}
 
-              {/* Product Name */}
-              <h3 className="font-bold text-lg mb-2 line-clamp-2 leading-tight">
-                {product?.name || 'Product laden...'}
-              </h3>
+          {product && imageUrl && (
+            <Image
+              src={imageUrl}
+              alt={product.name}
+              fill
+              priority={priority}
+              sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 25vw"
+              // Add group-hover scale for a subtle zoom effect
+              className={`object-cover transition-all duration-700 group-hover:scale-105 ${
+                imageLoaded && !isLoading ? 'opacity-100' : 'opacity-0'
+              }`}
+              onLoad={() => setImageLoaded(true)}
+            />
+          )}
+          
+          {/* Optional: Add a "Quick Add" button overlay that appears on hover? */}
+        </div>
 
-              {/* Price */}
-              <p className="font-bold text-primary text-xl mt-auto">
+        {/* --- TEXT AREA --- */}
+        <div className="p-5 flex flex-col flex-grow">
+          
+          <div 
+            className="flex flex-col flex-grow"
+            style={{
+              transition: 'opacity 0.3s',
+              opacity: isLoading || !product ? 0.5 : 1,
+              filter: isLoading || !product ? 'blur(2px)' : 'none'
+            }}
+          >
+            {/* Category Label: Made smaller, lighter, and spaced better */}
+            {product?.categories?.[0] && (
+              <span className="text-[10px] font-bold tracking-widest uppercase text-gray-400 mb-2">
+                {product.categories[0].title}
+              </span>
+            )}
+
+            {/* Title: Use Serif font for premium feel, larger line-height */}
+            <h3 className="font-serif text-xl font-medium text-gray-900 mb-2 leading-tight group-hover:text-[var(--primary)] transition-colors">
+              {product?.name || 'Product laden...'}
+            </h3>
+
+            {/* Price: Pushed to bottom */}
+            <div className="mt-auto flex items-center justify-between">
+              <span className="font-bold text-lg" style={{ color: 'var(--primary)' }}>
                 {product?.price 
                   ? `€${product.price.toFixed(2)}` 
                   : <span className="text-sm opacity-50">--</span>
                 }
-              </p>
+              </span>
             </div>
-
           </div>
-        </CardContent>
-      </Card>
+
+        </div>
+      </div>
     </Link>
   );
 }

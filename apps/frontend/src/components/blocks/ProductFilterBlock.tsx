@@ -63,12 +63,10 @@ export function ProductFilterBlock({
   // Mobile collapse state
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // --- OPTIMIZED DATA FETCHING ---
+  // --- DATA FETCHING (Same as before) ---
   useEffect(() => {
     const fetchFilterOptions = async () => {
       try {
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-        
         const fetchConfig: RequestInit = {
           headers: { 'Content-Type': 'application/json' },
           cache: 'no-store',
@@ -76,14 +74,12 @@ export function ProductFilterBlock({
 
         setLoadingTags(true);
 
-        // 🚀 PARALLEL FETCHING: Start all 3 requests at the exact same time
         const [brandsRes, catsRes, tagsRes] = await Promise.all([
             fetch(`/api/brands?limit=100`, fetchConfig),
             fetch(`/api/categories?limit=100`, fetchConfig),
             fetch(`/api/tags?limit=100`, fetchConfig)
         ]);
 
-        // 1. Process Brands
         if (brandsRes.ok) {
           const data = await brandsRes.json();
           if (data.docs) {
@@ -94,7 +90,6 @@ export function ProductFilterBlock({
           }
         }
 
-        // 2. Process Categories
         if (catsRes.ok) {
           const data = await catsRes.json();
           if (data.docs) {
@@ -107,7 +102,6 @@ export function ProductFilterBlock({
           }
         }
 
-        // 3. Process Tags
         if (tagsRes.ok) {
           const data = await tagsRes.json();
           if (data.docs) {
@@ -137,7 +131,6 @@ export function ProductFilterBlock({
       tag: selectedTag || undefined,
       price: [0, priceRange],
     });
-    // Close mobile filter after applying
     setIsExpanded(false);
   };
 
@@ -162,37 +155,54 @@ export function ProductFilterBlock({
     }
   };
 
+  // Shared Styles for M3 Inputs
   const inputStyle = { 
-    borderColor: 'var(--outline)', 
-    backgroundColor: 'var(--surface)', 
-    color: 'var(--on-surface)' 
+    borderColor: 'var(--md-sys-color-outline)', 
+    backgroundColor: 'var(--md-sys-color-surface)', 
+    color: 'var(--md-sys-color-on-surface)' 
   };
 
   return (
     <aside className="w-full lg:h-fit lg:sticky lg:top-24 relative z-10">
-      <div className="rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
+      
+      {/* 
+         M3 CONTAINER 
+         - bg-surface-container-low: Distinction from main background
+         - border-outline-variant: Subtle border
+      */}
+      <div 
+        className="rounded-xl overflow-hidden shadow-sm transition-colors duration-300"
+        style={{ 
+          backgroundColor: 'var(--md-sys-color-surface-container-low)',
+          border: '1px solid var(--md-sys-color-outline-variant)'
+        }}
+      >
         
-        {/* Title - Always visible, clickable on mobile */}
+        {/* Title Bar */}
         <button
           onClick={() => setIsExpanded(!isExpanded)}
-          className="w-full px-6 py-4 border-b border-gray-200 flex items-center justify-between lg:cursor-default"
-          style={{ backgroundColor: 'var(--surface)' }}
+          className="w-full px-6 py-4 border-b flex items-center justify-between lg:cursor-default transition-colors duration-300"
+          style={{ 
+            backgroundColor: 'var(--md-sys-color-surface-container)', 
+            borderColor: 'var(--md-sys-color-outline-variant)',
+            color: 'var(--md-sys-color-on-surface)'
+          }}
         >
-          <h3 className="font-semibold text-lg" style={{ color: 'var(--on-surface)' }}>
+          <h3 className="font-semibold text-lg">
             {t.title}
           </h3>
-          {/* Show chevron only on mobile */}
           <span className="lg:hidden">
             {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
           </span>
         </button>
 
-        {/* Collapsible content - hidden on mobile unless expanded */}
+        {/* Collapsible Content */}
         <div className={`${isExpanded ? 'block' : 'hidden'} lg:block p-6 space-y-6`}>
+          
           {/* Price */}
           {showPriceFilter && (
             <div>
-              <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
+              <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
                 {t.price}: €0 - €{priceRange}
               </label>
               <input 
@@ -203,7 +213,8 @@ export function ProductFilterBlock({
                 onChange={(e) => setPriceRange(Number(e.target.value))}
                 className="w-full h-2 rounded-lg appearance-none cursor-pointer"
                 style={{
-                  background: `linear-gradient(to right, var(--primary) 0%, var(--primary) ${priceRange}%, var(--surface-variant) ${priceRange}%, var(--surface-variant) 100%)`
+                  // Gradient uses Primary for active, Surface Variant for inactive
+                  background: `linear-gradient(to right, var(--md-sys-color-primary) 0%, var(--md-sys-color-primary) ${priceRange}%, var(--md-sys-color-surface-variant) ${priceRange}%, var(--md-sys-color-surface-variant) 100%)`
                 }}
               />
             </div>
@@ -212,13 +223,13 @@ export function ProductFilterBlock({
           {/* Brands */}
           {showBrandFilter && (
             <div>
-              <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
+              <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
                 {t.brand}
               </label>
               <select 
                 value={selectedBrand}
                 onChange={(e) => setSelectedBrand(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2"
+                className="w-full px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)]"
                 style={inputStyle}
               >
                 <option value="">{t.brandPlaceholder}</option>
@@ -234,13 +245,13 @@ export function ProductFilterBlock({
           {/* Categories */}
           {showCategoryFilter && (
             <div>
-              <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
+              <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
                 {t.category}
               </label>
               <select 
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2"
+                className="w-full px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--md-sys-color-primary)]"
                 style={inputStyle}
               >
                 <option value="">{t.categoryPlaceholder}</option>
@@ -253,16 +264,16 @@ export function ProductFilterBlock({
             </div>
           )}
 
-          {/* Tags (PILLS with Skeleton) */}
+          {/* Tags */}
           {showTagFilter && (
             <div>
-              <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--on-surface)' }}>
+              <label className="block font-medium mb-3 text-sm" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
                 {t.tags}
               </label>
               
               <div className="flex flex-wrap gap-2">
                 
-                {/* 1. SKELETON PILLS (The "Mummy" State) */}
+                {/* Skeleton Pills */}
                 {(loadingTags || tagOptions.length === 0) && (
                   <>
                     {[...Array(5)].map((_, i) => (
@@ -270,21 +281,18 @@ export function ProductFilterBlock({
                         key={i}
                         className="px-3 py-1.5 text-xs font-medium rounded-full select-none animate-pulse"
                         style={{
-                          backgroundColor: 'var(--surface-variant)',
-                          border: 'none',
-                          color: 'var(--on-surface-variant)', 
-                          opacity: 0.6
+                          backgroundColor: 'var(--md-sys-color-surface-variant)',
+                          color: 'transparent', 
+                          opacity: 0.5
                         }}
                       >
-                        <span className="blur-[3px]">
-                           {['Vlees', 'Glutten', 'Witte wijn', 'Rode wijn', 'Vis'][i]}
-                        </span>
+                         Tag Placeholder
                       </div>
                     ))}
                   </>
                 )}
 
-                {/* 2. REAL TAGS (Soft Pill Style) */}
+                {/* Real Tags */}
                 {!loadingTags && tagOptions.map((opt) => {
                   const isSelected = selectedTag === opt.value;
                   return (
@@ -293,18 +301,17 @@ export function ProductFilterBlock({
                       onClick={() => handleTagToggle(opt.value)}
                       className="px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 ease-in-out select-none"
                       style={{
-                        backgroundColor: isSelected ? 'var(--primary)' : 'var(--surface-variant)',
-                        color: isSelected ? 'var(--on-primary)' : 'var(--on-surface-variant)',
-                        border: 'none', 
+                        backgroundColor: isSelected ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-surface-variant)',
+                        color: isSelected ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-on-surface-variant)',
                       }}
                       onMouseEnter={(e) => {
                         if (!isSelected) {
-                          e.currentTarget.style.backgroundColor = 'var(--outline-variant)';
+                          e.currentTarget.style.backgroundColor = 'var(--md-sys-color-outline-variant)';
                         }
                       }}
                       onMouseLeave={(e) => {
                         if (!isSelected) {
-                          e.currentTarget.style.backgroundColor = 'var(--surface-variant)';
+                          e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-variant)';
                         }
                       }}
                     >
@@ -319,16 +326,20 @@ export function ProductFilterBlock({
           <div className="flex gap-2 flex-col mt-4">
             <button
               onClick={handleApplyFilters}
-              className="w-full py-2.5 px-4 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
-              style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
+              className="w-full py-2.5 px-4 rounded-full font-medium transition-opacity hover:opacity-90"
+              style={{ backgroundColor: 'var(--md-sys-color-primary)', color: 'var(--md-sys-color-on-primary)' }}
             >
               {t.apply}
             </button>
 
             <button
               onClick={handleResetFilters}
-              className="w-full py-2.5 px-4 rounded-lg font-medium transition-colors border"
-              style={{ borderColor: 'var(--outline)', color: 'var(--primary)', backgroundColor: 'transparent' }}
+              className="w-full py-2.5 px-4 rounded-full font-medium transition-colors border"
+              style={{ 
+                borderColor: 'var(--md-sys-color-outline)', 
+                color: 'var(--md-sys-color-primary)', 
+                backgroundColor: 'transparent' 
+              }}
             >
               {t.reset}
             </button>

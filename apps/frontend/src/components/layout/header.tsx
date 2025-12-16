@@ -1,14 +1,16 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+// 👇 1. Added useEffect to imports
+import { useMemo, useState, useEffect } from 'react';
 import { thumbHashToDataURL } from '../../lib/thumbhash-wrapper';
 import Link from 'next/link';
 import Image from 'next/image';
-import { User, Menu, X, Package, LogOut } from 'lucide-react';
+import { User, Menu, X, Package, LogOut, Sun, Moon } from 'lucide-react'; 
 import { CartButton } from './CartButton';
 import { useAuth } from '@/providers/AuthProvider';
 import { AuthModal } from '@/components/auth/AuthModal';
 import { OrdersModal } from '@/components/layout/OrdersModal';
+import { useTheme } from 'next-themes';
 
 interface NavLink {
   label: string;
@@ -33,9 +35,19 @@ export function Header({
   const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
+  // 👇 2. Theme Hooks
+  const { setTheme, resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
   const { user, logout } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showOrdersModal, setShowOrdersModal] = useState(false);
+
+  // 👇 3. Prevent Hydration Mismatch
+  // We only render the toggle after the component has mounted on the client
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const dataUrl = useMemo(() => {
     if (logo?.thumbhash) {
@@ -57,12 +69,11 @@ export function Header({
       {/* Backdrop */}
       <div 
         className="fixed top-0 left-0 right-0 h-4 z-40"
-        style={{ backgroundColor: 'var(--md-sys-color-background)' }} // 👈 FIXED
+        style={{ backgroundColor: 'var(--md-sys-color-background)' }} 
       />
       
       <header
         className="container mx-auto mt-4 flex items-center justify-between rounded-xl p-2 shadow-md sticky top-4 z-40"
-        // 1. 👇 FIX: Use new M3 variables
         style={{ 
           backgroundColor: 'var(--md-sys-color-primary)', 
           color: 'var(--md-sys-color-on-primary)' 
@@ -72,7 +83,6 @@ export function Header({
         <Link href="/" className="flex items-center gap-0">
           <div 
             className="rounded-lg p-1 mx-2"
-            // 2. 👇 FIX: Use new M3 variables
             style={{ backgroundColor: 'var(--md-sys-color-surface)', maxHeight: '60px' }} 
           >
             {logo && logo.url ? (
@@ -116,6 +126,22 @@ export function Header({
         <div className="flex items-center gap-2 pr-2">
           {/* Desktop */}
           <div className="hidden md:flex items-center gap-4">
+            
+            {/* 👇 4. DESKTOP THEME TOGGLE */}
+            {mounted && (
+              <button
+                onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                className="p-2 hover:bg-white/20 rounded-full transition-colors"
+                aria-label="Toggle Theme"
+              >
+                {resolvedTheme === 'dark' ? (
+                  <Sun size={20} />
+                ) : (
+                  <Moon size={20} />
+                )}
+              </button>
+            )}
+
             {actionLinks.map((item, index) => {
               if (item.type === 'cart') return <CartButton key={index} />;
 
@@ -148,6 +174,7 @@ export function Header({
               }
               return null;
             })}
+            
           </div>
 
           {/* Mobile */}
@@ -169,7 +196,6 @@ export function Header({
         <div className="md:hidden fixed top-[88px] left-0 right-0 z-30 mx-4">
           <div 
             className="rounded-xl shadow-xl overflow-hidden"
-            // 3. 👇 FIX: Use new M3 variables
             style={{ 
               backgroundColor: 'var(--md-sys-color-surface)', 
               color: 'var(--md-sys-color-on-surface)' 
@@ -192,6 +218,19 @@ export function Header({
             </nav>
 
             <div className="p-4">
+               {/* 👇 5. MOBILE THEME TOGGLE */}
+               {mounted && (
+                <button
+                  onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                  className="flex w-full items-center gap-3 px-4 py-3 rounded-lg hover:bg-black/5 mb-2"
+                >
+                  {resolvedTheme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+                  <span className="font-medium">
+                    {resolvedTheme === 'dark' ? 'Lichte modus' : 'Donkere modus'}
+                  </span>
+                </button>
+              )}
+
               {actionLinks.map((item, index) => {
                 if (item.type === 'login') {
                   if (user) {

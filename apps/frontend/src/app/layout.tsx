@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from '@/providers/CartProvider';
 import { AuthProvider } from "@/providers/AuthProvider";
+import { ThemeClientProvider } from '@/providers/ThemeClientProvider';
 import { CartDrawer } from '@/components/layout/CartDrawer';
 // Ideally add a Toast/Notification provider here for "Added to cart" messages
 // import { Toaster } from "@/components/ui/sonner"; 
@@ -48,14 +49,14 @@ export default function RootLayout({
             
             {/* Global Cart Drawer (Slide-out) */}
             <CartDrawer />
-            
+             <ThemeClientProvider>
             {/* 
                Children contains your Page.tsx.
                The Page.tsx will handle the <DynamicStyles /> and <FilterProvider>
                so we don't need them here.
             */}
             {children}
-            
+            </ThemeClientProvider>
             {/* <Toaster /> */}
           </CartProvider>
         </AuthProvider>

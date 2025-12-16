@@ -70,6 +70,9 @@ function DynamicStyles({ theme }: { theme: Theme }) {
       ${generateCss(light)}
       --font-family: '${rawFont}', sans-serif; /* Set the variable */
     }
+       html.dark {
+      ${generateCss(dark)}
+    }
     @media (prefers-color-scheme: dark) {
       :root {
         ${generateCss(dark)}

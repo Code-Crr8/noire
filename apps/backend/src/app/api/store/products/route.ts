@@ -153,20 +153,26 @@ export async function GET(req: NextRequest) {
         }
       }
 
-      return {
-        id: product.id,
-        name: product.name,
-        slug: product.slug,
-        
-        price: displayPrice,
-        categories: (product.categories as Category[] || []).map((c) => ({ title: c.title })),
-        
-        pictureUrl: mainImage?.url || null,
-        thumbnail: mainImage?.sizes?.thumbnail?.url || null,
-        thumbnail_avif: mainImage?.sizes?.thumbnail_avif?.url || null,
-        thumbhash: mainImage?.thumbhash || null,
-      }
-    })
+ return {
+    id: product.id,
+    name: product.name,
+    slug: product.slug,
+    
+    price: displayPrice,
+    
+    // 👇 UPDATE THIS SECTION
+    categories: (product.categories as Category[] || []).map((c) => ({ 
+      id: c.id,
+      title: c.title, 
+      slug: c.slug // <--- THIS WAS MISSING
+    })),
+    
+    pictureUrl: mainImage?.url || null,
+    thumbnail: mainImage?.sizes?.thumbnail?.url || null,
+    thumbnail_avif: mainImage?.sizes?.thumbnail_avif?.url || null,
+    thumbhash: mainImage?.thumbhash || null,
+  }
+})
 
     // --- 6. IN-MEMORY PRICE FILTER ---
     if (minPrice !== null || maxPrice !== null) {

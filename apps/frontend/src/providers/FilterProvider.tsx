@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-// --- Interfaces (Same as before) ---
+// --- Interfaces ---
 interface FilterState {
   brand?: string;
   category?: string;
@@ -28,14 +28,15 @@ interface FilterProviderProps {
   brands?: string[];
   categories?: string[];
   tags?: string[];
+  // 👇 1. ADD THIS PROP
+  initialCategory?: string; 
 }
 
 const FilterContext = createContext<FilterContextType | undefined>(undefined);
 
-// --- 1. NEW COMPONENT: The "Listener" ---
-// This component isolates the useSearchParams hook.
-// It will be wrapped in Suspense so it doesn't break static pages (like 404).
-function FilterURLListener() {
+// --- 1. UPDATED LISTENER COMPONENT ---
+// It now accepts initialCategory to use as a fallback if query params are missing
+function FilterURLListener({ initialCategory }: { initialCategory?: string }) {
   const searchParams = useSearchParams();
   const { setFilters } = useFilters();
 
@@ -44,17 +45,24 @@ function FilterURLListener() {
     const brandParam = searchParams.get('brand');
     const tagParam = searchParams.get('tag');
 
-    // Only update if params exist, otherwise keep existing state or reset based on logic
-    // For now, let's sync strictly to URL
     const newFilters: FilterState = {};
-    if (categoryParam) newFilters.category = categoryParam;
+
+    // 👇 2. PRIORITY LOGIC
+    // Priority 1: Query Param (?category=wine) - User clicked a filter
+    // Priority 2: Initial Prop (path /catering/wine) - User landed on category page
+    if (categoryParam) {
+      newFilters.category = categoryParam;
+    } else if (initialCategory) {
+      newFilters.category = initialCategory;
+    }
+
     if (brandParam) newFilters.brand = brandParam;
     if (tagParam) newFilters.tag = tagParam;
 
     setFilters(newFilters);
-  }, [searchParams, setFilters]);
+  }, [searchParams, setFilters, initialCategory]);
 
-  return null; // This component renders nothing visually
+  return null;
 }
 
 // --- 2. MAIN PROVIDER ---
@@ -62,10 +70,15 @@ export function FilterProvider({
   children, 
   brands = [], 
   categories = [], 
-  tags = [] 
+  tags = [],
+  initialCategory // 👇 Destructure this
 }: FilterProviderProps) {
   
-  const [filters, setFilters] = useState<FilterState>({});
+  // 👇 3. Initialize State
+  // Start with the category immediately so there is no flicker on first render
+  const [filters, setFilters] = useState<FilterState>({
+    category: initialCategory
+  });
 
   return (
     <FilterContext.Provider 
@@ -75,13 +88,9 @@ export function FilterProvider({
         options: { brands, categories, tags } 
       }}
     >
-      {/* 
-         👇 CRITICAL FIX: 
-         Wrap the component that uses useSearchParams in Suspense.
-         fallback={null} means "don't show a loading spinner, just show nothing while parsing URL"
-      */}
       <Suspense fallback={null}>
-        <FilterURLListener />
+        {/* 👇 Pass it to the listener */}
+        <FilterURLListener initialCategory={initialCategory} />
       </Suspense>
       
       {children}

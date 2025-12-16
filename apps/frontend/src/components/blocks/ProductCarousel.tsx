@@ -28,7 +28,7 @@ export function ProductCarousel({ headline, products = [] }: ProductCarouselProp
            👇 FIX 1: 'px-4' adds safety space on the far left and right ends of the slider 
            Combined with -ml-4, this helps, but the inner wrapper below is the real fix.
         */}
-        <CarouselContent className=" py-10 ml-1.7 mr-3">
+        <CarouselContent className=" ">
           {products.map((product, index) => {
             const thumbhashUrl = product.thumbhash 
               ? thumbHashToDataURL(Buffer.from(product.thumbhash, 'base64')) 

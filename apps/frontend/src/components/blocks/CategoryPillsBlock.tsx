@@ -2,7 +2,7 @@
 
 import React, { useMemo, useEffect, useRef } from "react";
 import { useFilters } from "@/providers/FilterProvider";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 interface Category {
   id: number;
@@ -14,15 +14,16 @@ interface Category {
 interface CategoryPillsBlockProps {
   headline?: string;
   categories?: Category[];
+  basePageSlug?: string; // 👈 1. Receive the base slug (e.g. "catering")
 }
 
 export function CategoryPillsBlock({
   headline,
   categories = [],
+  basePageSlug, // 👈 Destructure it
 }: CategoryPillsBlockProps) {
   const { filters, setFilters } = useFilters();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const sortedCategories = useMemo(() => {
@@ -38,34 +39,41 @@ export function CategoryPillsBlock({
     }
   }, [filters.category]);
 
+  // 👇 2. UPDATED NAVIGATION LOGIC
   const handleCategoryClick = (slug: string) => {
-    const newValue = filters.category === slug ? '' : slug;
-    setFilters({ ...filters, category: newValue });
+    // Fallback if basePageSlug is missing
+    const targetBase = basePageSlug || 'catering';
 
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete('page'); 
-    
-    if (newValue) params.set('category', newValue);
-    else params.delete('category');
+    // A. Clicking "Alles" (empty slug) -> Go to root /catering
+    if (!slug) {
+      setFilters({ ...filters, category: undefined }); // Optimistic update
+      router.push(`/${targetBase}`);
+      return;
+    }
 
-    router.push(`?${params.toString()}`, { scroll: false });
+    // B. Clicking the ALREADY active category -> Deselect (Go to root /catering)
+    if (filters.category === slug) {
+      setFilters({ ...filters, category: undefined });
+      router.push(`/${targetBase}`);
+      return;
+    }
+
+    // C. Clicking a new Category -> Go to /catering/kaas
+    setFilters({ ...filters, category: slug });
+    router.push(`/${targetBase}/${slug}`);
   };
 
   // --- MATERIAL DESIGN 3 STYLES ---
-  
-  // Active: Primary Container (Filled)
   const activeStyle = {
     backgroundColor: 'var(--md-sys-color-primary)',
     color: 'var(--md-sys-color-on-primary)',
     border: '1px solid transparent'
   };
   
-  // Inactive: Surface Container High (Subtle background)
-  // In Dark Mode, this is lighter than the background. In Light Mode, it's a soft grey.
   const inactiveStyle = {
     backgroundColor: 'var(--md-sys-color-surface-container-high)', 
     color: 'var(--md-sys-color-on-surface-variant)', 
-    border: '1px solid var(--md-sys-color-outline-variant)' // Subtle border for definition
+    border: '1px solid var(--md-sys-color-outline-variant)' 
   };
 
   return (
@@ -90,16 +98,11 @@ export function CategoryPillsBlock({
           className="whitespace-nowrap px-6 py-2.5 rounded-full text-sm font-medium transition-all duration-200"
           style={!filters.category ? activeStyle : inactiveStyle}
           data-active={!filters.category}
-          // Hover Logic for Inactive State
           onMouseEnter={(e) => {
-            if (filters.category) { // If this button is NOT active
-               e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-highest)';
-            }
+            if (filters.category) e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-highest)';
           }}
           onMouseLeave={(e) => {
-            if (filters.category) {
-               e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-high)';
-            }
+            if (filters.category) e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-high)';
           }}
         >
           Alles
@@ -116,14 +119,10 @@ export function CategoryPillsBlock({
               style={isActive ? activeStyle : inactiveStyle}
               data-active={isActive}
               onMouseEnter={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-highest)';
-                }
+                if (!isActive) e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-highest)';
               }}
               onMouseLeave={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-high)';
-                }
+                if (!isActive) e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-high)';
               }}
             >
               {cat.title}

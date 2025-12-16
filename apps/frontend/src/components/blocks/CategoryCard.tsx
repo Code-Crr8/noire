@@ -41,14 +41,18 @@ export function CategoryCard({
     : '';
 
   const targetPage = basePageSlug || 'artikelen';
+  
+  // 👇 THE CHANGE: Use URL Segments instead of Query Params
+  // Result: /catering/kaas
   const href = category?.slug 
-    ? `/${targetPage}?category=${category.slug}` 
+    ? `/${targetPage}/${category.slug}` 
     : '#';
 
   return (
     <Link 
       href={href} 
-      scroll={false} 
+      // Removed scroll={false} because we are navigating to a new "page" (conceptually), 
+      // so jumping to top is usually better behavior here.
       className={`group block h-full ${isLoading ? 'pointer-events-none' : ''}`}
     >
       {/* 
@@ -63,7 +67,6 @@ export function CategoryCard({
         <div className="absolute inset-0 bg-on-surface opacity-0 group-hover:opacity-[0.08] transition-opacity duration-200 z-10 pointer-events-none" />
 
         {/* --- IMAGE AREA --- */}
-        {/* bg-surface-variant: Correct placeholder color */}
         <div className="relative h-48 w-full bg-surface-variant shrink-0 overflow-hidden">
           
           {thumbhashUrl && (
@@ -104,17 +107,17 @@ export function CategoryCard({
             userSelect: isLoading ? 'none' : 'auto'
           }}>
             
-            {/* Title: High Emphasis */}
+            {/* Title */}
             <h3 className="text-xl font-medium leading-tight mb-1 text-on-surface font-serif">
               {category?.title || 'Categorie'}
             </h3>
             
-            {/* Subtitle: Medium Emphasis (Colored) */}
+            {/* Subtitle */}
             <p className="text-xs font-bold tracking-wide uppercase text-secondary mb-3">
               {category?.subtitle || 'Selectie'}
             </p>
 
-            {/* Description: Medium/Low Emphasis Body Text */}
+            {/* Description */}
             <p className="text-sm text-on-surface-variant line-clamp-2 leading-relaxed">
               {category?.shortDescription || 'Ontdek onze collectie'}
             </p>

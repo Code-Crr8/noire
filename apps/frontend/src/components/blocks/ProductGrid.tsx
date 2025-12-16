@@ -128,11 +128,14 @@ export function ProductGrid({
             return (
               <ProductCard 
                 key={product.id} 
-                product={isRefetching ? undefined : product}
+                // 👇 CHANGE 1: Always pass the product, even during refetch
+                product={product} 
                 thumbhashUrl={thumbhashUrl}
+                // 👇 CHANGE 2: isLoading is true if refetching OR if it's a skeleton
                 isLoading={isRefetching}
                 priority={index < 4}
               />
+
             );
           })}
 

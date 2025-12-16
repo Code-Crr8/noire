@@ -1,40 +1,63 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation'; // 👈 1. Import this
+import React, { createContext, useContext, useState, ReactNode, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 
-// 1. Define the shape of the active filters
+// --- Interfaces (Same as before) ---
 interface FilterState {
   brand?: string;
   category?: string;
   tag?: string;
-  price?: number[]; // [min, max]
+  price?: number[];
 }
 
-// 2. Define the shape of the available options (data from server)
 interface FilterOptions {
   brands: string[];
   categories: string[];
   tags: string[];
 }
 
-// 3. Define the Context Value
 interface FilterContextType {
   filters: FilterState;
   setFilters: (filters: FilterState) => void;
   options: FilterOptions;
 }
 
-// 4. Define the Props
 interface FilterProviderProps {
   children: ReactNode;
-  brands: string[];
-  categories: string[];
-  tags: string[];
+  brands?: string[];
+  categories?: string[];
+  tags?: string[];
 }
 
 const FilterContext = createContext<FilterContextType | undefined>(undefined);
 
+// --- 1. NEW COMPONENT: The "Listener" ---
+// This component isolates the useSearchParams hook.
+// It will be wrapped in Suspense so it doesn't break static pages (like 404).
+function FilterURLListener() {
+  const searchParams = useSearchParams();
+  const { setFilters } = useFilters();
+
+  useEffect(() => {
+    const categoryParam = searchParams.get('category');
+    const brandParam = searchParams.get('brand');
+    const tagParam = searchParams.get('tag');
+
+    // Only update if params exist, otherwise keep existing state or reset based on logic
+    // For now, let's sync strictly to URL
+    const newFilters: FilterState = {};
+    if (categoryParam) newFilters.category = categoryParam;
+    if (brandParam) newFilters.brand = brandParam;
+    if (tagParam) newFilters.tag = tagParam;
+
+    setFilters(newFilters);
+  }, [searchParams, setFilters]);
+
+  return null; // This component renders nothing visually
+}
+
+// --- 2. MAIN PROVIDER ---
 export function FilterProvider({ 
   children, 
   brands = [], 
@@ -43,26 +66,6 @@ export function FilterProvider({
 }: FilterProviderProps) {
   
   const [filters, setFilters] = useState<FilterState>({});
-  const searchParams = useSearchParams(); // 👈 2. Get access to URL params
-
-  // 3. 👇 SYNC URL TO STATE
-  // This effect runs on page load AND whenever the URL changes (like clicking Back)
-  useEffect(() => {
-    const categoryParam = searchParams.get('category');
-    const brandParam = searchParams.get('brand');
-    const tagParam = searchParams.get('tag');
-    
-    // Construct the new filter state based purely on the URL
-    const newFilters: FilterState = {};
-
-    if (categoryParam) newFilters.category = categoryParam;
-    if (brandParam) newFilters.brand = brandParam;
-    if (tagParam) newFilters.tag = tagParam;
-
-    // Optional: Add price parsing here if you pass price in URL later
-
-    setFilters(newFilters);
-  }, [searchParams]); // Re-run this logic when URL parameters change
 
   return (
     <FilterContext.Provider 
@@ -72,6 +75,15 @@ export function FilterProvider({
         options: { brands, categories, tags } 
       }}
     >
+      {/* 
+         👇 CRITICAL FIX: 
+         Wrap the component that uses useSearchParams in Suspense.
+         fallback={null} means "don't show a loading spinner, just show nothing while parsing URL"
+      */}
+      <Suspense fallback={null}>
+        <FilterURLListener />
+      </Suspense>
+      
       {children}
     </FilterContext.Provider>
   );

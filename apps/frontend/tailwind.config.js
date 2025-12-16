@@ -2,51 +2,76 @@ const sharedConfig = require("@repo/tailwind-config");
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  // Use the presets array to import the shared config
   presets: [sharedConfig],
-  // Add the paths to all of your template files
   content: [
     "./src/**/*.{js,ts,jsx,tsx,mdx}",
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
     "../../packages/ui/src/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
-    container: {
-      // ... (container settings)
-    },
     extend: {
+      // 1. Font Fix (This part was correct)
+      fontFamily: {
+        sans: ['var(--font-family)', 'sans-serif'],
+        serif: ['var(--font-family)', 'serif'],
+      },
+      
+      // 2. Color Mapping (The Critical Fix)
+      // We map standard Tailwind/Shadcn names to your M3 variables.
       colors: {
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))", // Main page background
-        foreground: "hsl(var(--foreground))", // Main text color
+        // Base Layout
+        background: 'var(--md-sys-color-background)',
+        foreground: 'var(--md-sys-color-on-background)',
+        
+        // Primary Actions (Buttons, Links)
         primary: {
-          DEFAULT: "hsl(var(--primary))", // Main buttons, primary actions
-          foreground: "hsl(var(--primary-foreground))", // Text on primary buttons
+          DEFAULT: 'var(--md-sys-color-primary)',
+          foreground: 'var(--md-sys-color-on-primary)',
         },
+        
+        // Secondary Actions
         secondary: {
-          DEFAULT: "hsl(var(--secondary))", // Lighter sections, secondary buttons
-          foreground: "hsl(var(--secondary-foreground))", // Text on secondary elements
+          DEFAULT: 'var(--md-sys-color-secondary)',
+          foreground: 'var(--md-sys-color-on-secondary)',
         },
-        destructive: {
-          // ... (keep default)
-        },
-        muted: {
-          // ... (keep default)
-        },
-        accent: {
-          DEFAULT: "hsl(var(--accent))", // The purple outline and other highlights
-          foreground: "hsl(var(--accent-foreground))",
+        
+        // Cards & Surfaces
+        card: {
+          DEFAULT: 'var(--md-sys-color-surface-container-low)', // Use the card color we set up
+          foreground: 'var(--md-sys-color-on-surface)',
         },
         popover: {
-          // ... (keep default)
+          DEFAULT: 'var(--md-sys-color-surface)',
+          foreground: 'var(--md-sys-color-on-surface)',
         },
-        card: {
-          DEFAULT: "hsl(var(--card))", // Background of your product cards
-          foreground: "hsl(var(--card-foreground))", // Text inside cards
+
+        // UI Elements (Borders, Inputs)
+        border: 'var(--md-sys-color-outline-variant)',
+        input: 'var(--md-sys-color-outline)',
+        ring: 'var(--md-sys-color-primary)', // Focus rings
+        
+        // Error States
+        destructive: {
+          DEFAULT: 'var(--md-sys-color-error)',
+          foreground: 'var(--md-sys-color-on-error)',
         },
+
+        // --- EXPOSE RAW M3 VARIABLES (For custom components) ---
+        surface: 'var(--md-sys-color-surface)',
+        'on-surface': 'var(--md-sys-color-on-surface)',
+        'surface-variant': 'var(--md-sys-color-surface-variant)',
+        'on-surface-variant': 'var(--md-sys-color-on-surface-variant)',
+        outline: 'var(--md-sys-color-outline)',
+        'outline-variant': 'var(--md-sys-color-outline-variant)',
+        
+        // Container Roles (Critical for Cards)
+        'surface-container-lowest': 'var(--md-sys-color-surface-container-lowest)',
+        'surface-container-low': 'var(--md-sys-color-surface-container-low)',
+        'surface-container': 'var(--md-sys-color-surface-container)',
+        'surface-container-high': 'var(--md-sys-color-surface-container-high)',
+        'surface-container-highest': 'var(--md-sys-color-surface-container-highest)',
       },
     },
   },
+  plugins: [],
 };

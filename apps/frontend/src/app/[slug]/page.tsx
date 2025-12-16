@@ -3,25 +3,18 @@ import { Header } from '@/components/layout/header';
 import { Section } from '@/components/layout/Section';
 import { BlockRenderer } from '@/components/BlockRenderer';
 import { FilterProvider } from '@/providers/FilterProvider';
-
-// --- NEW IMPORTS ---
 import { Suspense, cache } from 'react'; 
 import { OrderSuccessManager } from '@/components/layout/OrderSuccessManager';
-// -------------------
 
-// --- Types ---
-interface Palette {
+// --- 1. UPDATED INTERFACES (Match new API) ---
+interface ColorScheme {
   [key: string]: string; 
 }
 
-interface Typography {
-  fontFamily: string;
-}
-
 interface Theme {
-  palette: Palette;
-  paletteDark?: Palette;
-  typography: Typography;
+  lightScheme: ColorScheme; // Was 'palette'
+  darkScheme: ColorScheme;  // Was 'paletteDark'
+  typography: { fontFamily: string };
 }
 
 interface Block {
@@ -34,105 +27,115 @@ interface LayoutSection {
   children: Block[];
 }
 
-// --- Default Theme ---
-const DEFAULT_THEME: Theme = {
-  palette: {
-    primary: '#000000', onPrimary: '#FFFFFF',
-    background: '#FFFFFF', onBackground: '#000000',
-    surface: '#FFFFFF', onSurface: '#000000',
-    outline: '#CCCCCC',
-  },
-  typography: { fontFamily: 'Inter' }
-};
-
-// --- Styles Component ---
+// --- 2. UPDATED STYLE GENERATOR (Material 3 Logic) ---
 function DynamicStyles({ theme }: { theme: Theme }) {
-  const safeTheme = theme?.palette ? theme : DEFAULT_THEME;
-  const { palette, paletteDark, typography } = safeTheme;
-
-  const fontFamily = typography?.fontFamily || 'Inter';
-  let fontFamilyValue = 'var(--font-inter)'; 
+  const light = theme?.lightScheme || {};
+  const dark = theme?.darkScheme || {};
   
-  if (fontFamily && fontFamily.toLowerCase() !== 'inter') {
-    fontFamilyValue = fontFamily;
+  // 1. Get the Font Name (e.g. "Roboto", "Inter", or "sans-serif")
+  const rawFont = theme?.typography?.fontFamily || 'Inter';
+  
+  // 2. Logic to load Google Font
+  // We ignore generic names because browsers have them built-in.
+  const isGeneric = ['sans-serif', 'serif', 'monospace', 'inherit'].includes(rawFont.toLowerCase());
+  const isInter = rawFont.toLowerCase() === 'inter'; // Inter is already loaded by Next.js locally
+  
+  let fontImport = null;
+
+  if (!isGeneric && !isInter) {
+    // Construct Google Fonts URL
+    // Replace spaces with + (e.g. "Open Sans" -> "Open+Sans")
+    const fontName = rawFont.replace(/\s+/g, '+');
+    const googleFontUrl = `https://fonts.googleapis.com/css2?family=${fontName}:wght@400;500;700&display=swap`;
+    
+    fontImport = (
+      <link rel="stylesheet" href={googleFontUrl} />
+    );
   }
 
-  const toKebabCase = (str: string) => str.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+  // 3. Generate CSS Variables
+  const toCssVar = (key: string, value: string) => {
+    const kebab = key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+    return `--md-sys-color-${kebab}: ${value};`;
+  };
 
-  const generateVars = (p: Palette) => {
-    return Object.entries(p)
-      .map(([key, value]) => `--${toKebabCase(key)}: ${value};`)
+  const generateCss = (scheme: ColorScheme) => {
+    return Object.entries(scheme)
+      .map(([key, value]) => toCssVar(key, value))
       .join('\n');
   };
 
   const css = `
     :root {
-      ${generateVars(palette)}
-      --font-family: ${fontFamilyValue};
+      ${generateCss(light)}
+      --font-family: '${rawFont}', sans-serif; /* Set the variable */
     }
-    ${paletteDark ? `.dark { ${generateVars(paletteDark)} }` : ''}
+    @media (prefers-color-scheme: dark) {
+      :root {
+        ${generateCss(dark)}
+      }
+    }
     body {
-      font-family: ${fontFamilyValue};
-      background-color: var(--background);
-      color: var(--on-background);
+      /* Apply the variable */
+      font-family: var(--font-family);
+      background-color: var(--md-sys-color-background);
+      color: var(--md-sys-color-on-background);
     }
   `;
   
-  return <style dangerouslySetInnerHTML={{ __html: css }} />;
+  return (
+    <>
+      {/* Inject the Font Loader */}
+      {fontImport}
+      {/* Inject the CSS Variables */}
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+    </>
+  );
 }
 
-// --- Data Fetching ---
+// --- Data Fetching (Logic remains mostly the same) ---
 const getPageData = cache(async (slug: string) => {
   const headersList = await headers();
   const acceptHeader = headersList.get('accept');
-
-  // Backend URL (Use Container Name or Localhost depending on setup)
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
 
-  // 1. Fetch Page Data (Cache for 60 seconds)
   const pageRes = await fetch(`${apiUrl}/api/store/pagedata/${slug}`, {
     headers: {
       'Accept': acceptHeader || 'application/json',
       'NEXT_PUBLIC_API_KEY': apiKey,
     },
-    next: { revalidate: 60 } // <--- Updates content every minute
+    next: { revalidate: 60 } 
   });
 
   if (!pageRes.ok) return null;
 
   const data = await pageRes.json();
 
-  // 2. If 'theme' is missing, fetch it separately
   if (!data.theme && data.themeUrl) {
     let themeUrl = data.themeUrl;
     if (themeUrl.startsWith('/')) {
       themeUrl = `${apiUrl}${themeUrl}`;
     }
-
     try {
-      // 3. Fetch Theme Data (Cache for 1 Hour)
-      // This saves the JSON to disk. Next.js will NOT hit your API again for 3600s.
       const themeRes = await fetch(themeUrl, {
         headers: {
           'Accept': 'application/json',
           'NEXT_PUBLIC_API_KEY': apiKey,
         },
-        next: { revalidate: 3600 } // <--- CACHED HERE
+        next: { revalidate: 3600 }
       });
-
       if (themeRes.ok) {
         data.theme = await themeRes.json();
       }
     } catch (e) {
-      console.error('Error fetching theme, falling back to default:', e);
+      console.error('Error fetching theme:', e);
     }
   }
 
   return data;
 })
 
-// --- Metadata ---
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const data = await getPageData(slug);
@@ -145,7 +148,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-// --- Main Page ---
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const data = await getPageData(slug);
@@ -158,17 +160,18 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   return (
     <>
       <DynamicStyles theme={theme} />
-      <div className="min-h-screen" style={{ backgroundColor: 'var(--background)', color: 'var(--on-background)' }}>
+      {/* 
+         👇 UPDATE: Use the new variable names for the main container too 
+         This ensures the whole page background is correct
+      */}
+      <div className="min-h-screen" style={{ backgroundColor: 'var(--md-sys-color-background)', color: 'var(--md-sys-color-on-background)' }}>
         
-        {/* --- ADDED: This handles the modal logic --- */}
         <Suspense fallback={null}>
           <OrderSuccessManager />
         </Suspense>
-        {/* ------------------------------------------- */}
 
         <Header navigation={navigation} logo={site.logo} />
         
-        {/* Pass empty initial arrays; Client Component will populate them via API */}
         <FilterProvider brands={[]} categories={[]} tags={[]}>
           <main>
             {layout.map((section: LayoutSection, index: number) => (

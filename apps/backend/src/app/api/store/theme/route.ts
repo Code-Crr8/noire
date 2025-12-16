@@ -27,73 +27,27 @@ export async function GET(req: NextRequest) {
     }
 
     const company = companies.docs[0];
+    
+    // Safety checks
+    const light = company.theme?.lightScheme || {};
+    const dark = company.theme?.darkScheme || {};
 
+    // 👇 THE FIX:
+    // Instead of typing "primary: ...", "secondary: ...", we just pass the objects.
+    // This automatically includes 'surfaceContainerLow', 'outlineVariant', and any future colors.
+    
     const theme = {
-      palette: {
-          primary: company.theme?.lightScheme?.primary,
-          onPrimary: company.theme?.lightScheme?.onPrimary,
-          primaryContainer: company.theme?.lightScheme?.primaryContainer,
-          onPrimaryContainer: company.theme?.lightScheme?.onPrimaryContainer,
-          secondary: company.theme?.lightScheme?.secondary,
-          onSecondary: company.theme?.lightScheme?.onSecondary,
-          secondaryContainer: company.theme?.lightScheme?.secondaryContainer,
-          onSecondaryContainer: company.theme?.lightScheme?.onSecondaryContainer,
-          tertiary: company.theme?.lightScheme?.tertiary,
-          onTertiary: company.theme?.lightScheme?.onTertiary,
-          tertiaryContainer: company.theme?.lightScheme?.tertiaryContainer,
-          onTertiaryContainer: company.theme?.lightScheme?.onTertiaryContainer,
-          error: company.theme?.lightScheme?.error,
-          onError: company.theme?.lightScheme?.onError,
-          errorContainer: company.theme?.lightScheme?.errorContainer,
-          onErrorContainer: company.theme?.lightScheme?.onErrorContainer,
-          background: company.theme?.lightScheme?.background,
-          onBackground: company.theme?.lightScheme?.onBackground,
-          surface: company.theme?.lightScheme?.surface,
-          onSurface: company.theme?.lightScheme?.onSurface,
-          surfaceVariant: company.theme?.lightScheme?.surfaceVariant,
-          onSurfaceVariant: company.theme?.lightScheme?.onSurfaceVariant,
-          outline: company.theme?.lightScheme?.outline,
-          outlineVariant: company.theme?.lightScheme?.outlineVariant,
-          shadow: company.theme?.lightScheme?.shadow,
-          scrim: company.theme?.lightScheme?.scrim,
-          inverseSurface: company.theme?.lightScheme?.inverseSurface,
-          inverseOnSurface: company.theme?.lightScheme?.inverseOnSurface,
-          inversePrimary: company.theme?.lightScheme?.inversePrimary,
-        },
-        paletteDark: {
-          primaryDark: company.theme?.darkScheme?.primary || company.theme?.lightScheme?.primary,
-          onPrimaryDark: company.theme?.darkScheme?.onPrimary || company.theme?.lightScheme?.onPrimary,
-          primaryContainerDark: company.theme?.darkScheme?.primaryContainer || company.theme?.lightScheme?.primaryContainer,
-          onPrimaryContainerDark: company.theme?.darkScheme?.onPrimaryContainer || company.theme?.lightScheme?.onPrimaryContainer,
-          secondaryDark: company.theme?.darkScheme?.secondary || company.theme?.lightScheme?.secondary,
-          onSecondaryDark: company.theme?.darkScheme?.onSecondary || company.theme?.lightScheme?.onSecondary,
-          secondaryContainerDark: company.theme?.darkScheme?.secondaryContainer || company.theme?.lightScheme?.secondaryContainer,
-          onSecondaryContainerDark: company.theme?.darkScheme?.onSecondaryContainer || company.theme?.lightScheme?.onSecondaryContainer,
-          tertiaryDark: company.theme?.darkScheme?.tertiary || company.theme?.lightScheme?.tertiary,
-          onTertiaryDark: company.theme?.darkScheme?.onTertiary || company.theme?.lightScheme?.onTertiary,
-          tertiaryContainerDark: company.theme?.darkScheme?.tertiaryContainer || company.theme?.lightScheme?.tertiaryContainer,
-          onTertiaryContainerDark: company.theme?.darkScheme?.onTertiaryContainer || company.theme?.lightScheme?.onTertiaryContainer,
-          errorDark: company.theme?.darkScheme?.error || company.theme?.lightScheme?.error,
-          onErrorDark: company.theme?.darkScheme?.onError || company.theme?.lightScheme?.onError,
-          errorContainerDark: company.theme?.darkScheme?.errorContainer || company.theme?.lightScheme?.errorContainer,
-          onErrorContainerDark: company.theme?.darkScheme?.onErrorContainer || company.theme?.lightScheme?.onErrorContainer,
-          backgroundDark: company.theme?.darkScheme?.background || company.theme?.lightScheme?.background,
-          onBackgroundDark: company.theme?.darkScheme?.onBackground || company.theme?.lightScheme?.onBackground,
-          surfaceDark: company.theme?.darkScheme?.surface || company.theme?.lightScheme?.surface,
-          onSurfaceDark: company.theme?.darkScheme?.onSurface || company.theme?.lightScheme?.onSurface,
-          surfaceVariantDark: company.theme?.darkScheme?.surfaceVariant || company.theme?.lightScheme?.surfaceVariant,
-          onSurfaceVariantDark: company.theme?.darkScheme?.onSurfaceVariant || company.theme?.lightScheme?.onSurfaceVariant,
-          outlineDark: company.theme?.darkScheme?.outline || company.theme?.lightScheme?.outline,
-          outlineVariantDark: company.theme?.darkScheme?.outlineVariant || company.theme?.lightScheme?.outlineVariant,
-          shadowDark: company.theme?.darkScheme?.shadow || company.theme?.lightScheme?.shadow,
-          scrimDark: company.theme?.darkScheme?.scrim || company.theme?.lightScheme?.scrim,
-          inverseSurfaceDark: company.theme?.darkScheme?.inverseSurface || company.theme?.lightScheme?.inverseSurface,
-          inverseOnSurfaceDark: company.theme?.darkScheme?.inverseOnSurface || company.theme?.lightScheme?.inverseOnSurface,
-          inversePrimaryDark: company.theme?.darkScheme?.inversePrimary || company.theme?.lightScheme?.inversePrimary,
-        },
-        typography: {
-          fontFamily: company.theme?.font || "Inter, sans-serif",
-        },
+      // 1. Send the raw Light Scheme (Includes all surface containers)
+      lightScheme: light,
+
+      // 2. Send the Dark Scheme
+      // We merge light into dark ({...light, ...dark}) to ensure that if a dark key 
+      // is missing in the DB, it falls back to the light color instead of crashing.
+      darkScheme: { ...light, ...dark },
+
+      typography: {
+        fontFamily: company.theme?.font || "Inter, sans-serif",
+      },
     };
 
     const body = JSON.stringify(theme);

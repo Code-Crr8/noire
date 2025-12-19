@@ -63,36 +63,18 @@ const getPageData = cache(async (slug: string) => {
   if (!pageRes.ok) return null;
   const data = await pageRes.json();
 
- if (!data.theme && data.themeUrl) {
-    let themeUrl = data.themeUrl;
-    if (themeUrl.startsWith('/')) {
-      themeUrl = `${apiUrl}${themeUrl}`;
-    }
+  // Fetch Theme
+  if (!data.theme && data.themeUrl) {
     try {
+      let themeUrl = data.themeUrl;
+      if (themeUrl.startsWith('/')) themeUrl = `${apiUrl}${themeUrl}`;
       const themeRes = await fetch(themeUrl, {
-        headers: {
-          'Accept': 'application/json',
-          'NEXT_PUBLIC_API_KEY': apiKey,
-        },
+        headers: { 'Accept': 'application/json', 'NEXT_PUBLIC_API_KEY': apiKey },
         next: { revalidate: 3600 }
       });
-      if (themeRes.ok) {
-        let themeData = await themeRes.json();
-        // Normalize theme data
-        if (themeData.palette && themeData.paletteDark) {
-          themeData = {
-            lightScheme: themeData.palette,
-            darkScheme: themeData.paletteDark,
-            typography: themeData.typography,
-          };
-        }
-        data.theme = themeData;
-      }
-    } catch (e) {
-      console.error('Error fetching theme:', e);
-    }
+      if (themeRes.ok) data.theme = await themeRes.json();
+    } catch (e) { console.error(e); }
   }
-
   return data;
 })
 

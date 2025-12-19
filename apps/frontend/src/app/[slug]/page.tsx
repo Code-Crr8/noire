@@ -102,6 +102,7 @@ const getPageData = cache(async (slug: string) => {
   const acceptHeader = headersList.get('accept');
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
   const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
+  console.log('Using API URL:', apiUrl);
 
   const pageRes = await fetch(`${apiUrl}/api/store/pagedata/${slug}`, {
     headers: {
@@ -117,9 +118,11 @@ const getPageData = cache(async (slug: string) => {
 
   if (!data.theme && data.themeUrl) {
     let themeUrl = data.themeUrl;
+    console.log('Original themeUrl:', themeUrl);
     if (themeUrl.startsWith('/')) {
       themeUrl = `${apiUrl}${themeUrl}`;
     }
+    console.log('Fetching theme from:', themeUrl);
     try {
       const themeRes = await fetch(themeUrl, {
         headers: {
@@ -128,21 +131,19 @@ const getPageData = cache(async (slug: string) => {
         },
         next: { revalidate: 3600 }
       });
+      console.log('Theme fetch response status:', themeRes.status);
       if (themeRes.ok) {
-        let themeData = await themeRes.json();
-        // Normalize theme data
-        if (themeData.palette && themeData.paletteDark) {
-          themeData = {
-            lightScheme: themeData.palette,
-            darkScheme: themeData.paletteDark,
-            typography: themeData.typography,
-          };
-        }
-        data.theme = themeData;
+        data.theme = await themeRes.json();
+        console.log('Theme data loaded:', data.theme);
+      } else {
+        console.error('Failed to fetch theme, response not ok.');
       }
     } catch (e) {
       console.error('Error fetching theme:', e);
     }
+  } else {
+    console.log('Theme data was included in initial page load, or no themeUrl was provided.');
+    console.log('Initial theme data:', data.theme);
   }
 
   return data;

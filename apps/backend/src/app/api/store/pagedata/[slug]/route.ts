@@ -458,7 +458,7 @@ case 'productCategories':
                         id: p.id,
                         name: p.name,
                         slug: p.slug,
-                        categories: Array.isArray(p.categories) ? p.categories.map((c: any) => (typeof c === 'object' ? { id: c.id, title: c.title } : null)).filter(Boolean) : [],
+                        categories: Array.isArray(p.categories) ? p.categories.map((c: any) => (typeof c === 'object' ? { id: c.id, title: c.title,slug: c.slug } : null)).filter(Boolean) : [],
                         price: getProductPrice(p),
                         thumbhash: media?.thumbhash || null,
                         thumbnail_avif: media?.sizes?.thumbnail_avif?.url || null,

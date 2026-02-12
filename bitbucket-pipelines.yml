@@ -2,49 +2,36 @@ image: node:20
 
 pipelines:
   branches:
-    development:
+    development: # This is your "Dev / Pilot" environment
       - step:
-          name: Deploy Dev - Nexus & Cuisine
+          name: Deploy Preview - Nexus & Cuisine
           deployment: Test
           script:
-            - corepack enable
-            - corepack prepare pnpm@latest --activate
             - npm install --global vercel
             
-            # Deploy Nexus
-            - echo "Deploying Nexus..."
+            # 1. Deploy Nexus (Preview/Pilot)
+            - echo "Deploying Nexus to Preview..."
             - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --cwd ./apps/nexus
-            - vercel build --token=$VERCEL_TOKEN --cwd ./apps/nexus
+            - vercel deploy --token=$VERCEL_TOKEN --cwd ./apps/nexus
             
-            # Delete node_modules BEFORE deploying so only the build output is sent
-            - rm -rf node_modules
-            - rm -rf apps/nexus/node_modules
-            
-            - vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./apps/nexus 
-            
-            # Deploy Cuisine Clement
-            - echo "Deploying Cuisine Clement..."
+            # 2. Deploy Cuisine Clement (Preview/Pilot)
+            - echo "Deploying Cuisine Clement to Preview..."
             - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --cwd ./apps/cuisine-clement
-            - vercel build --token=$VERCEL_TOKEN --cwd ./apps/cuisine-clement
-            - rm -rf node_modules
-            - rm -rf apps/cuisine-clement/node_modules
-            - vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./apps/cuisine-clement
+            - vercel deploy --token=$VERCEL_TOKEN --cwd ./apps/cuisine-clement
 
-    production:
+    production: # This is your "Live" environment
       - step:
-          name: Deploy Prod - Nexus & Cuisine
+          name: Deploy Production - Nexus & Cuisine
           deployment: Production
           script:
-            - corepack enable
-            - corepack prepare pnpm@latest --activate
             - npm install --global vercel
             
-            # Deploy Nexus Prod
+            # 1. Deploy Nexus (Live)
+            - echo "Deploying Nexus to Production..."
             - vercel pull --yes --environment=production --token=$VERCEL_TOKEN --cwd ./apps/nexus
-            - vercel build --prod --token=$VERCEL_TOKEN --cwd ./apps/nexus
-            - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN --cwd ./apps/nexus
+            - vercel deploy --prod --token=$VERCEL_TOKEN --cwd ./apps/nexus
             
-            # Deploy Cuisine Prod
+            # 2. Deploy Cuisine Clement (Live)
+            - echo "Deploying Cuisine Clement to Production..."
             - vercel pull --yes --environment=production --token=$VERCEL_TOKEN --cwd ./apps/cuisine-clement
-            - vercel build --prod --token=$VERCEL_TOKEN --cwd ./apps/cuisine-clement
-            - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN --cwd ./apps/cuisine-clement
+            - vercel deploy --prod --token=$VERCEL_TOKEN --cwd ./apps/cuisine-clement

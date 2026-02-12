@@ -7,20 +7,23 @@ pipelines:
           name: Deploy Dev - Nexus & Cuisine
           deployment: Test
           script:
-            - corepack enable
+             - corepack enable
             - corepack prepare pnpm@latest --activate
+            
             - npm install --global vercel
             
-            # Deploy Nexus
-            - echo "Deploying Nexus..."
-            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --cwd ./apps/nexus
-            - vercel build --token=$VERCEL_TOKEN --cwd ./apps/nexus
+            # 2. PULL PRODUCTION (Changed from preview to production)
+            - vercel pull --yes --environment=production --token=$VERCEL_TOKEN --cwd ./apps/nexus
             
-            # Delete node_modules BEFORE deploying so only the build output is sent
+            # 3. BUILD
+            - vercel build --prod --token=$VERCEL_TOKEN --cwd ./apps/nexus
+            
+            # 4. CLEANUP (To avoid the symlink error we saw earlier)
             - rm -rf node_modules
             - rm -rf apps/nexus/node_modules
             
-            - vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./apps/nexus --prod
+            # 5. DEPLOY PRODUCTION
+            - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN --cwd ./apps/nexus
             
             # Deploy Cuisine Clement
             - echo "Deploying Cuisine Clement..."

@@ -114,7 +114,7 @@ export default buildConfig({
       },
     }),
   ],
-  secret: process.env.PAYLOAD_SECRET,
+  secret: process.env.PAYLOAD_SECRET || 'TEMPORARY_SECRET_FOR_BUILD_PURPOSES_ONLY_32_CHARS',
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },

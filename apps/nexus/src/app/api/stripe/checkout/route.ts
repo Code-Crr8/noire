@@ -19,7 +19,7 @@ const getPlainTextFromRichText = (richText: any): string => {
   return plainText.trim();
 };
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string || 'sk_test_dummy_key',{
   apiVersion: '2025-11-17.clover', 
 });
 

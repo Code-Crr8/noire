@@ -9,16 +9,22 @@ pipelines:
           script:
             - npm install --global vercel
             
-            # 1. Deploy Nexus
-            # Notice: We remove --cwd and use --project-id instead
+            # --- DEPLOY NEXUS ---
             - echo "Deploying Nexus..."
-            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --project-id $VERCEL_NEXUS_PROJECT_ID
-            - vercel deploy --token=$VERCEL_TOKEN --project-id $VERCEL_NEXUS_PROJECT_ID
+            # We set the Environment Variables that the CLI looks for automatically
+            - export VERCEL_ORG_ID=$VERCEL_ORG_ID
+            - export VERCEL_PROJECT_ID=$VERCEL_NEXUS_PROJECT_ID
             
-            # 2. Deploy Cuisine Clement
+            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN
+            - vercel deploy --token=$VERCEL_TOKEN
+            
+            # --- DEPLOY CUISINE CLEMENT ---
             - echo "Deploying Cuisine Clement..."
-            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --project-id $VERCEL_CUISINE_PROJECT_ID
-            - vercel deploy --token=$VERCEL_TOKEN --project-id $VERCEL_CUISINE_PROJECT_ID
+            # We overwrite the Project ID for the second app
+            - export VERCEL_PROJECT_ID=$VERCEL_CUISINE_PROJECT_ID
+            
+            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN
+            - vercel deploy --token=$VERCEL_TOKEN
 
     production: # This is your "Live" environment
       - step:

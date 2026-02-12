@@ -7,6 +7,8 @@ pipelines:
           name: Deploy Dev - Nexus & Cuisine
           deployment: Test
           script:
+            - corepack enable
+            - corepack prepare pnpm@latest --activate
             - npm install --global vercel
             
             # Deploy Nexus
@@ -26,6 +28,8 @@ pipelines:
           name: Deploy Prod - Nexus & Cuisine
           deployment: Production
           script:
+            - corepack enable
+            - corepack prepare pnpm@latest --activate
             - npm install --global vercel
             
             # Deploy Nexus Prod

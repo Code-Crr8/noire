@@ -11,5 +11,5 @@ pipelines:
             
             - echo "Deploying Nexus (Preview)..."
             
-            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --cwd ./apps/nexus
-            - vercel deploy --token=$VERCEL_TOKEN --cwd ./apps/nexus
+            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN 
+            - vercel deploy --token=$VERCEL_TOKEN 

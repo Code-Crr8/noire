@@ -4,32 +4,15 @@ pipelines:
   branches:
     development:
       - step:
-          name: Deploy Preview - Nexus & Cuisine
+          name: Deploy Dev - Nexus & Cuisine
           deployment: Test
           script:
-            - npm install --global vercel
+            - pnpm install --global vercel
             
-            # 1. Deploy Nexus
-            # Notice: We remove --cwd and use --project-id instead
+            # Deploy Nexus
             - echo "Deploying Nexus..."
-            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --cwd ./apps/nexus
-            - vercel deploy --token=$VERCEL_TOKEN --cwd ./apps/nexus
+            - vercel pull --yes --environment=development --token=$VERCEL_TOKEN --cwd ./apps/nexus
+            - vercel build --token=$VERCEL_TOKEN --cwd ./apps/nexus
+            - vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./apps/nexus
             
-          
-
-    production: # This is your "Live" environment
-      - step:
-          name: Deploy Production - Nexus & Cuisine
-          deployment: Production
-          script:
-            - npm install --global vercel
-            
-            # 1. Deploy Nexus (Live)
-            - echo "Deploying Nexus to Production..."
-            - vercel pull --yes --environment=production --token=$VERCEL_TOKEN --cwd ./apps/nexus
-            - vercel deploy --prod --token=$VERCEL_TOKEN --cwd ./apps/nexus
-            
-            # 2. Deploy Cuisine Clement (Live)
-            - echo "Deploying Cuisine Clement to Production..."
-            - vercel pull --yes --environment=production --token=$VERCEL_TOKEN --cwd ./apps/cuisine-clement
-            - vercel deploy --prod --token=$VERCEL_TOKEN --cwd ./apps/cuisine-clement
+        

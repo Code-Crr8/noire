@@ -4,12 +4,21 @@ pipelines:
   branches:
     development:
       - step:
-          name: Deploy Preview - Nexus
+          name: Deploy Nexus Preview
           deployment: Test
+          caches:
+            - node
           script:
+            # Install Vercel CLI globally
             - npm install -g vercel
-            
-            - echo "Deploying Nexus (Preview)..."
-            
-            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN 
-            - vercel deploy --token=$VERCEL_TOKEN 
+
+            # Pull Vercel project config and link
+            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN
+
+            # Optional: ensure pnpm uses workspace lockfile
+            - npm install -g pnpm
+            - pnpm install
+
+            # Deploy to Vercel Preview
+            # Note: do NOT use --cwd; Root Directory is set in Vercel dashboard
+            - vercel deploy --prebuilt --token=$VERCEL_TOKEN --environment=preview

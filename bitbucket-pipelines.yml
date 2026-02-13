@@ -9,15 +9,13 @@ pipelines:
           script:
             - npm install --global vercel
             
-            # --- DEPLOY NEXUS ---
+            # 1. Deploy Nexus
+            # Notice: We remove --cwd and use --project-id instead
             - echo "Deploying Nexus..."
-            # We set the Environment Variables that the CLI looks for automatically
-            - export VERCEL_ORG_ID=$VERCEL_ORG_ID
-            - export VERCEL_PROJECT_ID=$VERCEL_NEXUS_PROJECT_ID
+            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --project-id $VERCEL_NEXUS_PROJECT_ID
+            - vercel deploy --token=$VERCEL_TOKEN --project-id $VERCEL_NEXUS_PROJECT_ID
             
-            - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --cwd ./apps/nexus
-            - vercel deploy --token=$VERCEL_TOKEN --cwd ./apps/nexus
-            
+          
 
     production: # This is your "Live" environment
       - step:

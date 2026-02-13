@@ -12,13 +12,12 @@ pipelines:
             # Install Vercel CLI globally
             - npm install -g vercel
 
-            # Pull Vercel project config and link
+            # Pull project config
             - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN
 
-            # Optional: ensure pnpm uses workspace lockfile
+            # Install pnpm and dependencies
             - npm install -g pnpm
             - pnpm install
 
-            # Deploy to Vercel Preview
-            # Note: do NOT use --cwd; Root Directory is set in Vercel dashboard
-            - vercel deploy --prebuilt --token=$VERCEL_TOKEN --environment=preview
+            # Deploy to Vercel Preview (no --environment)
+            - vercel deploy --prebuilt --token=$VERCEL_TOKEN

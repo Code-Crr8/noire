@@ -7,7 +7,7 @@ pipelines:
           name: Deploy Dev - Nexus & Cuisine
           deployment: Test
           script:
-            - pnpm install --global vercel
+            - npm install -g vercel
             
             # Deploy Nexus
             - echo "Deploying Nexus..."

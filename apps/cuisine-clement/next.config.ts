@@ -23,14 +23,29 @@ const nextConfig: NextConfig = {
   },
   /* config options here */
   images: {
+    unoptimized: process.env.NODE_ENV !== 'production',
+    domains: ['localhost', '127.0.0.1'],
     remotePatterns: [
       {
         protocol: 'http',
         hostname: 'localhost',
+        port: '3000',
       },
       {
         protocol: 'https',
         hostname: 'localhost',
+        port: '3000',
+      },
+      // Allow direct IP references to localhost used in some environments
+      {
+        protocol: 'http',
+        hostname: '127.0.0.1',
+        port: '3000',
+      },
+      {
+        protocol: 'https',
+        hostname: '127.0.0.1',
+        port: '3000',
       },
       // Add backend hostname if configured
       ...(backendHostname ? [{

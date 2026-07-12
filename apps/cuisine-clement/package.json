@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
 "scripts": {
-  "dev": "dotenv -e ../../.env -- next dev -p 3001",
+  "dev": "dotenv -e ../../.env.local -- next dev -p 3001",
   "build": "payload generate:types && next build",
   "start": "next start -p 3001",
   "lint": "next lint"

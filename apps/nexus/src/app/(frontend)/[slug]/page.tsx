@@ -33,7 +33,7 @@ export default async function Page({ params: paramsPromise }: Args) { // Await p
 
   console.log('pageData:', pageData); // Log pageData
 
-  if (!pageData || pageData.error) { // Check for pageData.error
+  if (!pageData || pageData.error || !pageData.layout) { // Check for pageData.error and layout existence
     return <PayloadRedirects url={`/${slug}`} />
   }
 

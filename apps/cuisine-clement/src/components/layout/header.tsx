@@ -11,6 +11,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { AuthModal } from '@/components/auth/AuthModal';
 import { OrdersModal } from '@/components/layout/OrdersModal';
 import { useTheme } from 'next-themes';
+import { getMediaUrl } from '@/lib/media';
 
 interface NavLink {
   label: string;
@@ -32,7 +33,6 @@ export function Header({
   navigation = [],
   logo,
 }: HeaderProps) {
-  const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   // 👇 2. Theme Hooks
@@ -87,7 +87,7 @@ export function Header({
           >
             {logo && logo.url ? (
               <Image 
-                src={logo.url.startsWith('http') ? logo.url : new URL(logo.url, backendOrigin).href} 
+                src={getMediaUrl(logo.url)} 
                 alt="Logo" 
                 width={100} 
                 height={60} 

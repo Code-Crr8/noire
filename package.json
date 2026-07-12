@@ -9,6 +9,7 @@
     "test:b:watch": "pnpm --filter backend run test:watch",
     "test:b:coverage": "pnpm --filter backend run coverage",
     "dev:f": "pnpm --filter frontend dev",
+    "dev": "concurrently \"pnpm run dev:b\" \"pnpm run dev:f\"",
     "migrate": "pnpm --filter backend migrate",
     "migrate:create": "pnpm --filter backend migrate:create",
     "migrate:down": "pnpm --filter backend migrate:down",
@@ -16,6 +17,7 @@
     "build": "pnpm --filter backend run test && pnpm --filter backend build  && pnpm --filter frontend build"
   },
   "devDependencies": {
+    "@tailwindcss/typography": "^0.5.16",
     "concurrently": "^9.2.0",
     "cross-env": "^7.0.3",
     "dotenv-cli": "^7.4.2",
@@ -25,14 +27,13 @@
   },
   "pnpm": {
     "overrides": {
-    "drizzle-orm": "0.44.5"
-  },
+      "drizzle-orm": "0.44.5"
+    },
     "onlyBuiltDependencies": [
       "esbuild",
       "sharp",
       "supabase",
       "unrs-resolver"
     ]
-    
   }
 }

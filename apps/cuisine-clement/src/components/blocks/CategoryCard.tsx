@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useState } from 'react';
 import Link from 'next/link';
+import { getMediaUrl } from '@/lib/media';
 
 export interface CategoryTeaser {
   id: number;
@@ -30,15 +31,8 @@ export function CategoryCard({
 }: CategoryCardProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
   
-  const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
-  
   const imagePath = category?.thumbnail_avif || category?.thumbnail || category?.pictureUrl;
-
-  const imageUrl = imagePath 
-    ? (imagePath.startsWith('http') 
-        ? imagePath 
-        : new URL(imagePath, backendOrigin).href)
-    : '';
+  const imageUrl = getMediaUrl(imagePath);
 
   const targetPage = basePageSlug || 'artikelen';
   

@@ -16,4 +16,11 @@ All detailed documentation is located in the `/docs` directory.
 *   **Data Models**: The design and structure of our database schema (e.g., Users, Products, Orders).
 *   **API Design**: Specifications for our backend API endpoints.
 *   **UI/UX Wireframes**: Links to or embedded images of user interface mockups and wireframes.
-*   **Setup & Installation**: Instructions for setting up the local development environment. 
+*   **Setup & Installation**: Instructions for setting up the local development environment.
+*   **Environment variables**: See `docs/Environment-Variables.md` for local vs Vercel secrets and `.env.local` usage.
+
+## Environment
+
+Local development uses `.env.local` and `dotenv-cli` to load secrets from the repo root.
+For Vercel, store the same variable names in the Vercel dashboard and keep the values separate.
+See `docs/Environment-Variables.md` and `.env.vercel.example` for the standard workflow.

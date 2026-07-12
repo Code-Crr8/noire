@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
+import { getMediaUrl } from '@/lib/media';
 import { useAuth } from '@/providers/AuthProvider';
 
 interface Order {
@@ -195,7 +196,7 @@ export function OrdersModal({
                         order.items.map((item, idx) => {
                           let imgUrl = '/placeholder.png';
                           const rawUrl = item.product?.media?.[0]?.url;
-                          if (rawUrl) imgUrl = rawUrl.startsWith('http') ? rawUrl : `${process.env.NEXT_PUBLIC_API_URL}${rawUrl}`;
+                          if (rawUrl) imgUrl = getMediaUrl(rawUrl);
                           const qty = item.quantity || item.purchaseDetails?.[0]?.quantity || 1;
                           const itemName = item.product?.name || 'Unknown Product';
                           return (

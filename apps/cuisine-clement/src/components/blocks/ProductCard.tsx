@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { getMediaUrl } from '@/lib/media';
 
 export interface ProductTeaser {
   id: number | string;
@@ -35,12 +36,8 @@ export function ProductCard({
 }: ProductCardProps) {
   
   const [imageLoaded, setImageLoaded] = useState(false);
-  const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
   const imagePath = product?.thumbnail_avif || product?.thumbnail || product?.pictureUrl;
-  
-  const imageUrl = imagePath 
-    ? (imagePath.startsWith('http') ? imagePath : new URL(imagePath, backendOrigin).href)
-    : null;
+  const imageUrl = getMediaUrl(imagePath);
 
   useEffect(() => {
     setImageLoaded(false);

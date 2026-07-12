@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getMediaUrl } from '@/lib/media';
 
 interface Order {
   id: string;
@@ -111,11 +112,9 @@ export default function MyOrdersPage() {
                     let imgUrl = '/placeholder.png'; // Make sure you have a placeholder image in public folder
                     const rawUrl = item.product.media?.[0]?.url;
                     
-                    if (rawUrl) {
-                       imgUrl = rawUrl.startsWith('http') 
-                        ? rawUrl 
-                        : `${process.env.NEXT_PUBLIC_API_URL}${rawUrl}`;
-                    }
+                      if (rawUrl) {
+                        imgUrl = getMediaUrl(rawUrl);
+                      }
 
                     // 2. FIX: Safely retrieve Quantity
                     // Checks top level first, then falls back to purchaseDetails block

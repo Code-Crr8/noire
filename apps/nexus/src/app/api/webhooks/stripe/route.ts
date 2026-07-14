@@ -6,6 +6,38 @@ import configPromise from '@payload-config';
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
+const getCheckoutSessionFromEvent = async (event: Stripe.Event): Promise<Stripe.Checkout.Session | null> => {
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
+    return event.data.object as Stripe.Checkout.Session;
+  }
+
+  let paymentIntentId: string | null = null;
+
+  if (event.type === 'payment_intent.succeeded') {
+    const paymentIntent = event.data.object as Stripe.PaymentIntent;
+    paymentIntentId = paymentIntent.id;
+  } else if (event.type === 'charge.succeeded') {
+    const charge = event.data.object as Stripe.Charge;
+    paymentIntentId = typeof charge.payment_intent === 'string'
+      ? charge.payment_intent
+      : charge.payment_intent?.id || null;
+  }
+
+  if (!paymentIntentId) {
+    return null;
+  }
+
+ const sessions = await stripe.checkout.sessions.list({
+  payment_intent: paymentIntentId,
+  limit: 1,
+});
+const sessionId = sessions.data[0]?.id;
+if (!sessionId) return null;
+return await stripe.checkout.sessions.retrieve(sessionId);
+
+  return sessions.data[0] ?? null;
+};
+
 export async function POST(req: NextRequest) {
   const payload = await getPayload({ config: configPromise });
   let event: Stripe.Event;
@@ -21,19 +53,170 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `Webhook Error: ${err.message}` }, { status: 400 });
   }
 
-  // Handle the event
-  if (event.type === 'checkout.session.completed') {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const customerEmail = session.customer_details?.email;
-    
-    console.log(`💰 Payment received from ${customerEmail}`);
+  console.log('Stripe webhook event received:', event.type);
 
-    try {
-      // 1. Get raw items from Metadata
-      const cartItemsMeta = session.metadata?.cart_content 
-        ? JSON.parse(session.metadata.cart_content) 
-        : [];
-      
+  let session = await getCheckoutSessionFromEvent(event);
+  if (!session) {
+    console.log(`⚠️ Unsupported Stripe event or no Checkout Session found for event ${event.type}`);
+    return NextResponse.json({ received: true }, { status: 200 });
+  }
+
+  // Retrieve the full session directly from Stripe API to ensure metadata and payment_intent are fully loaded
+  session = await stripe.checkout.sessions.retrieve(session.id, {
+    expand: ['payment_intent'],
+  });
+
+  const stripeSession = session as any;
+  const customerEmail = session.customer_details?.email;
+  const paymentIntentId = typeof session.payment_intent === 'string'
+    ? session.payment_intent
+    : session.payment_intent?.id || null;
+
+  console.log(`💰 Payment resolved for session ${session.id}`, {
+    eventType: event.type,
+    paymentIntentId,
+    customerEmail,
+  });
+
+  try {
+    const existingOrder = await payload.find({
+      collection: 'orders',
+      where: {
+        or: [
+          { paymentIntentID: { equals: paymentIntentId } },
+          { stripeSessionId: { equals: session.id } },
+        ],
+      },
+      limit: 1,
+      overrideAccess: true,
+    });
+
+    if (existingOrder.docs.length > 0) {
+      console.log(`🔁 Order already exists for session ${session.id} or payment intent ${paymentIntentId}`);
+      return NextResponse.json({ received: true }, { status: 200 });
+    }
+
+    const cartItemsMeta = session.metadata?.cart_content
+      ? JSON.parse(session.metadata.cart_content)
+      : [];
+
+      const hasValues = (obj: any) => {
+        if (!obj || typeof obj !== 'object') return false;
+        return Object.values(obj).some((value) => value !== null && value !== undefined && value !== '');
+      };
+
+      let shippingMethodMeta: any = null;
+      if (session.metadata?.shipping_method) {
+        try {
+          const parsed = JSON.parse(session.metadata.shipping_method);
+          if (parsed && typeof parsed === 'object' && hasValues(parsed)) {
+            shippingMethodMeta = {
+              methodId: parsed.methodId || parsed.id || null,
+              name: parsed.name || parsed.serviceLevel || null,
+              carrier: parsed.carrier || null,
+              serviceLevel: parsed.serviceLevel || null,
+              price: Number(parsed.price ?? 0),
+            };
+            if (!hasValues(shippingMethodMeta)) {
+              shippingMethodMeta = null;
+            }
+          }
+        } catch (err) {
+          console.warn('Invalid shipping_method metadata', err);
+        }
+      }
+
+      let shippingAddressMeta: any = null;
+      if (session.metadata?.shipping_address) {
+        try {
+          const parsed = JSON.parse(session.metadata.shipping_address);
+          if (parsed && typeof parsed === 'object' && hasValues(parsed)) {
+            shippingAddressMeta = parsed;
+          }
+        } catch (err) {
+          console.warn('Invalid shipping_address metadata', err);
+        }
+      }
+
+      if (!shippingAddressMeta && stripeSession.shipping_details) {
+        const fallbackAddress = {
+          street: stripeSession.shipping_details.address?.line1 || null,
+          city: stripeSession.shipping_details.address?.city || null,
+          state: stripeSession.shipping_details.address?.state || null,
+          postalCode: stripeSession.shipping_details.address?.postal_code || null,
+          country: stripeSession.shipping_details.address?.country || null,
+        };
+        if (hasValues(fallbackAddress)) {
+          shippingAddressMeta = fallbackAddress;
+        }
+      }
+
+      if (!shippingMethodMeta && stripeSession.shipping_option) {
+        shippingMethodMeta = {
+          methodId: stripeSession.shipping_option,
+          name: String(stripeSession.shipping_option),
+          carrier: null,
+          serviceLevel: null,
+          price: 0,
+        };
+      }
+
+      // If we still don't have shipping metadata, try the PaymentIntent metadata
+      // (async payment flows often attach metadata to the PaymentIntent instead)
+      if ((!shippingMethodMeta || !shippingAddressMeta) && paymentIntentId) {
+        try {
+          let paymentIntent: Stripe.PaymentIntent | null = null;
+
+          // If the webhook event itself contains a PaymentIntent with metadata, use that first
+          if (event.type && event.type.startsWith('payment_intent') && (event.data.object as any)?.metadata) {
+            paymentIntent = event.data.object as Stripe.PaymentIntent;
+          } else {
+            paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId as string);
+          }
+
+          const piMeta = (paymentIntent && (paymentIntent as any).metadata) || {};
+
+          if (!shippingMethodMeta && piMeta.shipping_method) {
+            try {
+              const parsed = JSON.parse(piMeta.shipping_method);
+              if (parsed && typeof parsed === 'object' && hasValues(parsed)) {
+                shippingMethodMeta = {
+                  methodId: parsed.methodId || parsed.id || null,
+                  name: parsed.name || parsed.serviceLevel || null,
+                  carrier: parsed.carrier || null,
+                  serviceLevel: parsed.serviceLevel || null,
+                  price: Number(parsed.price ?? 0),
+                };
+                if (!hasValues(shippingMethodMeta)) shippingMethodMeta = null;
+              }
+            } catch (err) {
+              console.warn('Invalid shipping_method in PaymentIntent metadata', err);
+            }
+          }
+
+          if (!shippingAddressMeta && piMeta.shipping_address) {
+            try {
+              const parsed = JSON.parse(piMeta.shipping_address);
+              if (parsed && typeof parsed === 'object' && hasValues(parsed)) {
+                shippingAddressMeta = parsed;
+              }
+            } catch (err) {
+              console.warn('Invalid shipping_address in PaymentIntent metadata', err);
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to retrieve PaymentIntent for metadata fallback', err);
+        }
+      }
+
+      console.log('Stripe webhook parsing:', {
+        metadata: session.metadata,
+        shippingMethodMeta,
+        shippingAddressMeta,
+        stripeShippingDetails: stripeSession.shipping_details,
+        stripeShippingOption: stripeSession.shipping_option,
+      });
+
       if (!cartItemsMeta || cartItemsMeta.length === 0) {
         throw new Error("No cart items found in metadata.");
       }
@@ -168,11 +351,15 @@ export async function POST(req: NextRequest) {
           company: companyId as any, 
           orderDate: new Date().toISOString(),
           stripeSessionId: session.id,
+          paymentIntentID: paymentIntentId,
           total: session.amount_total ? session.amount_total / 100 : 0,
           status: 'paid',
           customerEmail: customerEmail,
+          shippingAddress: shippingAddressMeta,
+          shippingMethod: shippingMethodMeta,
           items: enrichedItems,
-        }
+        } as any,
+        overrideAccess: true,
       });
 
       console.log(`✅ Order created: ${newOrder.id}`);
@@ -186,7 +373,6 @@ export async function POST(req: NextRequest) {
       console.error('❌ CRITICAL ORDER FAILURE:', err);
       return NextResponse.json({ error: 'Order fulfillment failed' }, { status: 500 });
     }
-  }
 
   return NextResponse.json({ received: true }, { status: 200 });
 }

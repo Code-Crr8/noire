@@ -286,6 +286,35 @@ export const Orders: CollectionConfig = {
       ],
     },
     {
+      name: 'shippingMethod',
+      type: 'group',
+      admin: {
+        description: 'Selected delivery option, carrier and shipping cost.',
+      },
+      fields: [
+        {
+          name: 'name',
+          type: 'text',
+        },
+        {
+          name: 'carrier',
+          type: 'text',
+        },
+        {
+          name: 'serviceLevel',
+          type: 'text',
+        },
+        {
+          name: 'price',
+          type: 'number',
+        },
+        {
+          name: 'methodId',
+          type: 'text',
+        },
+      ],
+    },
+    {
       name: 'stripeSessionId',
       type: 'text',
       index: true,

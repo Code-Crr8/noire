@@ -25,7 +25,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string || 'sk_test_du
 
 export async function POST(req: NextRequest) {
   try {
-    const { items, customerEmail } = await req.json();
+    const { items, customerEmail, shippingMethod, shippingAddress } = await req.json();
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return new NextResponse(JSON.stringify({ error: 'Line items are required.' }), {
@@ -142,11 +142,53 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    if (shippingMethod && shippingMethod.price > 0) {
+      stripeLineItems.push({
+        price_data: {
+          currency: 'eur',
+          product_data: {
+            name: shippingMethod.name,
+            description: shippingMethod.carrier || 'Verzending',
+          },
+          unit_amount: Math.round(Number(shippingMethod.price) * 100),
+        },
+        quantity: 1,
+      });
+    }
+
     // --- 2. DYNAMIC FRONTEND ORIGIN ---
     // The 'origin' header tells us exactly who is calling (localhost:3001, frontend-A.com, etc.)
     // We default to localhost:3000 ONLY if the header is missing (e.g. server-side calls or Postman)
     const requestOrigin = req.headers.get('origin');
     const frontendUrl = requestOrigin || 'http://localhost:3000';
+
+    const shippingMethodData = shippingMethod
+      ? {
+          methodId: shippingMethod.id,
+          name: shippingMethod.name,
+          carrier: shippingMethod.carrier || null,
+          serviceLevel: shippingMethod.serviceLevel || null,
+          price: Number(shippingMethod.price ?? 0),
+        }
+      : null;
+
+    const shippingAddressData = shippingAddress
+      ? {
+          street: shippingAddress.street || null,
+          city: shippingAddress.city || null,
+          state: shippingAddress.state || null,
+          postalCode: shippingAddress.postalCode || null,
+          country: shippingAddress.country || null,
+        }
+      : null;
+
+    console.log('Stripe checkout payload:', {
+      shippingMethodData,
+      shippingAddressData,
+      customerEmail,
+      items,
+      stripeLineItems,
+    });
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card', 'ideal', 'bancontact'],
@@ -159,8 +201,17 @@ export async function POST(req: NextRequest) {
       
       customer_email: customerEmail,
       metadata: {
-        cart_content: JSON.stringify(items)
-      }
+        cart_content: JSON.stringify(items),
+        shipping_method: JSON.stringify(shippingMethodData),
+        shipping_address: JSON.stringify(shippingAddressData),
+      },
+      payment_intent_data: {
+        metadata: {
+          cart_content: JSON.stringify(items),
+          shipping_method: JSON.stringify(shippingMethodData),
+          shipping_address: JSON.stringify(shippingAddressData),
+        },
+      },
     });
 
     const response = NextResponse.json({ 

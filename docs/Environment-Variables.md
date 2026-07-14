@@ -16,6 +16,7 @@ cp .env.example .env.local
 	- `NEXT_PUBLIC_API_KEY`
 	- `RESEND_API_KEY`
 	- `STRIPE_SECRET_KEY`
+	- `SHIPPO_API_TOKEN`
 	- `S3_ACCESS_KEY_ID`
 	- `S3_SECRET_ACCESS_KEY`
 	- `B2_KEY_ID`
@@ -23,6 +24,16 @@ cp .env.example .env.local
 	- `PAYLOAD_SECRET`
 	- `CRON_SECRET`
 	- `PREVIEW_SECRET`
+
+Optional Shippo settings:
+	- `SHIPPO_FROM_NAME`
+	- `SHIPPO_FROM_STREET`
+	- `SHIPPO_FROM_CITY`
+	- `SHIPPO_FROM_STATE`
+	- `SHIPPO_FROM_POSTAL_CODE`
+	- `SHIPPO_FROM_COUNTRY`
+	- `SHIPPO_FROM_EMAIL`
+	- `SHIPPO_FROM_PHONE`
 
 3. Start the app from the repo root:
 

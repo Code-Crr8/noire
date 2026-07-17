@@ -220,3 +220,6 @@ access: {
 
 👉 Question: Do you want me to now **generate the actual Payload collection files (`Users.ts`, `Products.ts`, `Orders.ts`)** with this **four-role setup** and the access control already coded in? That way you can drop them straight into `apps/backend/src/collections/`.
 ```
+
+
+

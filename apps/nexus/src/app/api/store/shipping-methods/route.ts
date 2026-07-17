@@ -5,53 +5,197 @@ import configPromise from '@payload-config'
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 }
 
-const shippoHeaders = (token: string) => ({
-  Authorization: `ShippoToken ${token}`,
-  'Content-Type': 'application/json',
-})
+const SENDCLOUD_API_BASE = 'https://panel.sendcloud.sc/api/v2'
 
-const defaultAddressFrom = {
-  name: process.env.SHIPPO_FROM_NAME || 'Cuisine Clément',
-  street1: process.env.SHIPPO_FROM_STREET || 'Kade 1',
-  city: process.env.SHIPPO_FROM_CITY || 'Brussel',
-  state: process.env.SHIPPO_FROM_STATE || 'Brussel',
-  zip: process.env.SHIPPO_FROM_POSTAL_CODE || '1000',
-  country: process.env.SHIPPO_FROM_COUNTRY || 'BE',
-  email: process.env.SHIPPO_FROM_EMAIL || 'info@cuisineclement.local',
-  phone: process.env.SHIPPO_FROM_PHONE || '+3212345678',
+const defaultAddress = {
+  name: 'Cuisine Clément',
+  street1: 'Kade 1',
+  city: 'Brussel',
+  zip: '1000',
+  country: 'BE',
 }
 
-const defaultParcel = {
-  length: Number(process.env.SHIPPO_PARCEL_LENGTH || 20),
-  width: Number(process.env.SHIPPO_PARCEL_WIDTH || 20),
-  height: Number(process.env.SHIPPO_PARCEL_HEIGHT || 10),
-  distance_unit: 'cm',
-  weight: Number(process.env.SHIPPO_PARCEL_WEIGHT || 1),
-  mass_unit: 'kg',
+function normalizeCountryCode(country: string): string {
+  const c = country.trim().toLowerCase()
+  if (['belgië', 'belgique', 'belgium', 'be'].includes(c)) return 'BE'
+  if (['nederland', 'netherlands', 'nl'].includes(c)) return 'NL'
+  if (['germany', 'deutschland', 'de'].includes(c)) return 'DE'
+  if (['france', 'fr'].includes(c)) return 'FR'
+  if (['luxemburg', 'luxembourg', 'lu'].includes(c)) return 'LU'
+  if (['united kingdom', 'uk', 'gb'].includes(c)) return 'GB'
+  if (['united states', 'usa', 'us'].includes(c)) return 'US'
+  return country.toUpperCase()
 }
 
-function normaliseShippingMethod(method: any) {
+function getSendcloudHeaders(): Record<string, string> | null {
+  const pub = process.env.SENDCLOUD_PUBLIC_KEY
+  const sec = process.env.SENDCLOUD_SECRET_KEY
+
+  console.log('[Sendcloud] Checking credentials...')
+  console.log('[Sendcloud] SENDCLOUD_PUBLIC_KEY:', pub ? `${pub.substring(0, 8)}...` : 'NOT SET')
+  console.log('[Sendcloud] SENDCLOUD_SECRET_KEY:', sec ? `${sec.substring(0, 8)}...` : 'NOT SET')
+
+  if (!pub || !sec) return null
+
+  const auth = Buffer.from(`${pub}:${sec}`).toString('base64')
   return {
-    id: String(
-      method.id ??
-        method.object_id ??
-        method.name ??
-        `${method.provider ?? 'rate'}_${method.servicelevel_name ?? method.servicelevel?.name ?? 'shipping'}`
-    ),
-    name: String(
-      method.name ?? ([method.provider, method.servicelevel_name ?? method.servicelevel?.name]
-        .filter(Boolean)
-        .join(' ')) ?? 'Shipping Method'
-    ),
-    price: Number(method.price ?? method.amount ?? 0),
-    currency: String(method.currency ?? 'EUR'),
-    estimatedDelivery: method.estimated_days ? `~${method.estimated_days} dagen` : method.estimatedDelivery ?? undefined,
-    carrier: method.provider,
-    serviceLevel: method.servicelevel_name ?? method.servicelevel?.name ?? undefined,
-    raw: method,
+    Authorization: `Basic ${auth}`,
+    'Content-Type': 'application/json',
+  }
+}
+
+async function getSendcloudRates(addressTo: any) {
+  console.log('--- [1/4] Starting getSendcloudRates ---')
+
+  const headers = getSendcloudHeaders()
+  if (!headers) {
+    console.error('--- [ERROR] Missing Sendcloud API Keys! Check .env.local ---')
+    return null
+  }
+
+  const country = normalizeCountryCode(addressTo?.country || 'BE')
+
+  try {
+    // Step 1: Fetch all shipping methods
+    console.log(`--- [2/4] Fetching shipping methods from Sendcloud (to: ${country}) ---`)
+    const methodsRes = await fetch(`${SENDCLOUD_API_BASE}/shipping_methods`, { headers })
+
+    if (!methodsRes.ok) {
+      const err = await methodsRes.text()
+      console.error('--- [ERROR] Sendcloud rejected method fetch:', methodsRes.status, err)
+      return null
+    }
+
+    const data = await methodsRes.json()
+    const allMethods = data.shipping_methods ?? []
+    console.log(`--- [3/4] Successfully fetched methods. Count: ${allMethods.length} ---`)
+
+    if (allMethods.length === 0) {
+      console.log('--- [INFO] No shipping methods returned by Sendcloud ---')
+      return null
+    }
+
+    // Step 2: Filter methods available for the destination country and get prices
+    // Step 2: Filter and group methods for a clean webshop experience
+    // Exclude B2B, letters, niche variants (signature, 2nd attempt)
+    console.log('--- [4/4] Filtering methods for webshop display ---')
+
+    const EXCLUDED_KEYWORDS = ['b2b', 'letter', 'unstamped', 'signature', '2nd attempt', 'retour', 'return']
+
+    type MethodType = 'home' | 'pickup'
+
+    interface ParsedMethod {
+      id: string
+      rawName: string
+      name: string
+      price: number
+      currency: string
+      carrier: string
+      type: MethodType
+      estimatedDelivery?: string
+    }
+
+    const parsed: ParsedMethod[] = []
+
+    for (const method of allMethods) {
+      const rawName = (method.name || '').toLowerCase()
+
+      // Skip excluded methods
+      if (EXCLUDED_KEYWORDS.some((kw) => rawName.includes(kw))) continue
+
+      // Check if this method serves the destination country
+      const countryEntry = method.countries?.find(
+        (c: any) => c.iso_2 === country
+      )
+      if (!countryEntry) continue
+
+      const price = Number(countryEntry.price ?? 0)
+      if (price <= 0) continue
+
+      // Determine delivery type
+      const isPickup = rawName.includes('@bpack') || rawName.includes('shop') || rawName.includes('pickup') || rawName.includes('point')
+      const type: MethodType = isPickup ? 'pickup' : 'home'
+
+      // Friendly display name
+      const carrierName = (method.carrier || 'Shipping').charAt(0).toUpperCase() + (method.carrier || 'shipping').slice(1)
+
+      parsed.push({
+        id: String(method.id),
+        rawName: method.name,
+        name: method.name,
+        price,
+        currency: 'EUR',
+        carrier: carrierName,
+        type,
+        estimatedDelivery: method.delivery_time || undefined,
+      })
+    }
+
+    // Group by type, pick cheapest per type
+    const byType = new Map<MethodType, ParsedMethod[]>()
+    for (const m of parsed) {
+      const arr = byType.get(m.type) || []
+      arr.push(m)
+      byType.set(m.type, arr)
+    }
+
+    const finalMethods: any[] = []
+
+    // Home delivery — cheapest option
+    const homeOptions = byType.get('home') || []
+    if (homeOptions.length > 0) {
+      homeOptions.sort((a, b) => a.price - b.price)
+      const cheapest = homeOptions[0]
+      finalMethods.push({
+        id: cheapest.id,
+        name: `Thuislevering (${cheapest.carrier})`,
+        price: cheapest.price,
+        currency: cheapest.currency,
+        carrier: cheapest.carrier,
+        estimatedDelivery: cheapest.estimatedDelivery || '1-3 werkdagen',
+      })
+
+      // Also offer a premium/express option if there's a Saturday or express delivery
+      const saturday = parsed.find((m) => m.rawName.toLowerCase().includes('saturday'))
+      if (saturday) {
+        finalMethods.push({
+          id: saturday.id,
+          name: `Zaterdaglevering (${saturday.carrier})`,
+          price: saturday.price,
+          currency: saturday.currency,
+          carrier: saturday.carrier,
+          estimatedDelivery: 'Zaterdag',
+        })
+      }
+    }
+
+    // Pickup point — cheapest option
+    const pickupOptions = byType.get('pickup') || []
+    if (pickupOptions.length > 0) {
+      pickupOptions.sort((a, b) => a.price - b.price)
+      const cheapest = pickupOptions[0]
+      finalMethods.push({
+        id: cheapest.id,
+        name: `Afhaalpunt (${cheapest.carrier})`,
+        price: cheapest.price,
+        currency: cheapest.currency,
+        carrier: cheapest.carrier,
+        estimatedDelivery: cheapest.estimatedDelivery || '1-3 werkdagen',
+      })
+    }
+
+    finalMethods.forEach((m) =>
+      console.log(`  ✓ ${m.name} — €${m.price.toFixed(2)} (${m.estimatedDelivery})`)
+    )
+    console.log(`--- [SUCCESS] ${finalMethods.length} webshop methods for ${country} ---`)
+    return finalMethods.length > 0 ? finalMethods : null
+
+  } catch (error) {
+    console.error('--- [CRITICAL] Fatal error in getSendcloudRates:', error)
+    return null
   }
 }
 
@@ -59,10 +203,19 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: corsHeaders })
 }
 
+// GET: Fetch default shipping methods (BE → BE)
 export async function GET() {
   const payload = await getPayload({ config: configPromise })
 
   try {
+    const rates = await getSendcloudRates({ country: defaultAddress.country })
+
+    if (rates && rates.length > 0) {
+      return NextResponse.json({ methods: rates }, { status: 200, headers: corsHeaders })
+    }
+
+    // Fallback to database shipping methods
+    console.log('[Shipping] Sendcloud unavailable, falling back to database methods')
     const result = await payload.find({
       collection: 'shippingMethods',
       limit: 50,
@@ -81,22 +234,21 @@ export async function GET() {
     return NextResponse.json({ methods }, { status: 200, headers: corsHeaders })
   } catch (error) {
     console.error('Shipping methods fetch failed:', error)
-    return NextResponse.json({ error: 'Unable to fetch shipping methods.' }, { status: 500, headers: corsHeaders })
+    return NextResponse.json(
+      { error: 'Unable to fetch shipping methods.' },
+      { status: 500, headers: corsHeaders }
+    )
   }
 }
 
+// POST: Calculate rates for a specific delivery address
 export async function POST(req: NextRequest) {
-  const payload = await getPayload({ config: configPromise })
-
   try {
     const body = await req.json()
-    const shippoToken = process.env.SHIPPO_API_TOKEN
-
-    if (!shippoToken) {
-      return GET()
-    }
+    console.log('--- [POST] Body received ---', JSON.stringify(body))
 
     const addressTo = body.addressTo
+
     if (!addressTo || !addressTo.street || !addressTo.postalCode || !addressTo.city || !addressTo.country) {
       return NextResponse.json(
         { error: 'Missing delivery address. Provide street, postalCode, city, and country.' },
@@ -104,42 +256,19 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const response = await fetch('https://api.goshippo.com/shipments/', {
-      method: 'POST',
-      headers: shippoHeaders(shippoToken),
-      body: JSON.stringify({
-        async: false,
-        address_from: defaultAddressFrom,
-        address_to: {
-          name: body.addressTo.name || 'Klant',
-          street1: body.addressTo.street,
-          city: body.addressTo.city,
-          state: body.addressTo.state || '',
-          zip: body.addressTo.postalCode,
-          country: body.addressTo.country,
-          email: body.addressTo.email || 'customer@example.com',
-          phone: body.addressTo.phone || '+32000000000',
-        },
-        parcels: [defaultParcel],
-      }),
-    })
+    const rates = await getSendcloudRates(addressTo)
 
-    if (!response.ok) {
-      const errorBody = await response.text()
-      console.error('Shippo shipping rate fetch failed:', response.status, errorBody)
-      return GET()
-    }
-
-    const shipment = await response.json()
-    const rates = Array.isArray(shipment.rates) ? shipment.rates.map(normaliseShippingMethod) : []
-
-    if (rates.length > 0) {
+    if (rates && rates.length > 0) {
       return NextResponse.json({ methods: rates }, { status: 200, headers: corsHeaders })
     }
 
+    // Fallback to GET (database methods)
     return GET()
   } catch (error) {
     console.error('Shipping rate calculation failed:', error)
-    return NextResponse.json({ error: 'Shipping rate calculation failed.' }, { status: 500, headers: corsHeaders })
+    return NextResponse.json(
+      { error: 'Shipping rate calculation failed.' },
+      { status: 500, headers: corsHeaders }
+    )
   }
 }

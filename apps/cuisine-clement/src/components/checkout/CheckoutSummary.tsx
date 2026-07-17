@@ -1,8 +1,8 @@
-﻿"use client"
+"use client"
 
 import { useCart } from "@/providers/CartProvider"
 import { useAuth } from "@/providers/AuthProvider"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, useCallback, useRef } from "react"
 
 interface ShippingMethod {
   id: string
@@ -10,73 +10,87 @@ interface ShippingMethod {
   price: number
   estimatedDelivery?: string
   carrier?: string
-  serviceLevel?: string
+}
+
+interface BillingDetails {
+  firstName: string
+  lastName: string
+  company: string
+  vatNumber: string
+  country: string
+  street: string
+  apartment: string
+  postalCode: string
+  city: string
+  phone: string
+  email: string
 }
 
 interface ShippingAddress {
   street: string
+  apartment: string
   postalCode: string
   city: string
   country: string
-  state?: string
-  email?: string
-  phone?: string
 }
 
-const DEFAULT_SHIPPING_ADDRESS: ShippingAddress = {
-  street: '',
-  postalCode: '',
-  city: '',
-  country: '',
-  state: '',
-  email: '',
-  phone: '',
-}
-
-const DEFAULT_CONTACT = {
+const DEFAULT_BILLING: BillingDetails = {
   firstName: '',
   lastName: '',
-  email: '',
+  company: '',
+  vatNumber: '',
+  country: 'België',
+  street: '',
+  apartment: '',
+  postalCode: '',
+  city: '',
   phone: '',
+  email: '',
 }
 
 const normalizeMethod = (method: any): ShippingMethod => ({
-  id: String(method.id ?? method.object_id ?? `${method.provider ?? 'rate'}_${method.servicelevel_name ?? method.servicelevel?.name ?? method.name ?? 'shipping'}`),
-  name:
-    method.name ||
-    [method.provider, method.servicelevel_name || method.servicelevel?.name]
-      .filter(Boolean)
-      .join(' ')
-      .trim() ||
-    'Verzendmethode',
+  id: String(method.id ?? method.object_id ?? `${method.provider ?? 'rate'}_${method.name ?? 'shipping'}`),
+  name: method.name || 'Verzendmethode',
   price: Number(method.price ?? method.amount ?? 0),
-  estimatedDelivery:
-    method.estimatedDelivery ??
-    (method.estimated_days ? `~${method.estimated_days} dagen` : undefined),
-  carrier: method.provider,
-  serviceLevel: method.servicelevel_name ?? method.servicelevel?.name,
+  estimatedDelivery: method.estimatedDelivery ?? method.delivery_time ?? undefined,
+  carrier: method.carrier,
 })
 
+const inputClasses = "p-3 rounded-lg border bg-transparent border-[var(--outline)] w-full focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all text-sm"
+
 export function CheckoutSummary() {
-  const { items, cartTotal, syncStock, clearCart } = useCart()
+  const { items, cartTotal, clearCart } = useCart()
   const { user } = useAuth()
 
   const [isLoaded, setIsLoaded] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
+
+  // Billing & shipping
+  const [billing, setBilling] = useState<BillingDetails>(DEFAULT_BILLING)
+  const [shipToDifferentAddress, setShipToDifferentAddress] = useState(false)
+  const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
+    street: '', apartment: '', postalCode: '', city: '', country: 'België',
+  })
+  const [createAccount, setCreateAccount] = useState(false)
+  const [orderNotes, setOrderNotes] = useState('')
+
+  // Shipping methods
   const [shippingMethods, setShippingMethods] = useState<ShippingMethod[]>([])
   const [selectedShippingId, setSelectedShippingId] = useState<string | null>(null)
-  const [shippingAddress, setShippingAddress] = useState<ShippingAddress>(DEFAULT_SHIPPING_ADDRESS)
-  const [contact, setContact] = useState({ ...DEFAULT_CONTACT })
+  const [shippingCalculated, setShippingCalculated] = useState(false)
+  const [shippingLoading, setShippingLoading] = useState(false)
   const [shippingError, setShippingError] = useState<string | null>(null)
   const [checkoutError, setCheckoutError] = useState<string | null>(null)
-  const [shippingLoading, setShippingLoading] = useState(false)
+
+  // Track address changes to reset shipping
+  const prevAddressRef = useRef<string>('')
 
   const selectedShippingMethod = useMemo(() => {
     if (!shippingMethods.length) return null
     if (selectedShippingId) {
-      return shippingMethods.find((method) => method.id === selectedShippingId) || null
+      return shippingMethods.find((m) => m.id === selectedShippingId) || null
     }
-    return shippingMethods.find((method) => method.estimatedDelivery?.includes('Gratis')) ?? shippingMethods[0]
+    return shippingMethods[0]
   }, [selectedShippingId, shippingMethods])
 
   const shippingTotal = selectedShippingMethod?.price ?? 0
@@ -84,48 +98,73 @@ export function CheckoutSummary() {
 
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
 
+  // Get the active delivery address (billing or separate shipping)
+  const activeDeliveryAddress = useMemo(() => {
+    if (shipToDifferentAddress) {
+      return shippingAddress
+    }
+    return {
+      street: billing.street,
+      apartment: billing.apartment,
+      postalCode: billing.postalCode,
+      city: billing.city,
+      country: billing.country,
+    }
+  }, [shipToDifferentAddress, shippingAddress, billing.street, billing.apartment, billing.postalCode, billing.city, billing.country])
+
+  // Serialize address for change detection
+  const addressFingerprint = useMemo(() => {
+    const addr = activeDeliveryAddress
+    return `${addr.street}|${addr.postalCode}|${addr.city}|${addr.country}`
+  }, [activeDeliveryAddress])
+
+  // Reset shipping when address changes
+  useEffect(() => {
+    if (prevAddressRef.current && prevAddressRef.current !== addressFingerprint) {
+      setShippingCalculated(false)
+      setShippingMethods([])
+      setSelectedShippingId(null)
+      setShippingError(null)
+    }
+    prevAddressRef.current = addressFingerprint
+  }, [addressFingerprint])
+
   useEffect(() => {
     setIsLoaded(true)
     if (user?.email) {
-      setContact((prev) => ({ ...prev, email: user.email }))
+      setBilling((prev) => ({ ...prev, email: user.email }))
     }
+  }, [user?.email])
 
-    const loadMethods = async () => {
-      try {
-        const res = await fetch(`${baseUrl}/api/store/shipping-methods`)
-        if (!res.ok) throw new Error('Unable to load shipping methods')
-        const json = await res.json()
-        const methods = (json.methods ?? []).map(normalizeMethod)
-        setShippingMethods(methods)
-        if (methods.length > 0) {
-          setSelectedShippingId(methods[0].id)
-        }
-      } catch (error) {
-        console.error('Shipping methods load failed:', error)
-      }
-    }
+  const isAddressComplete = useCallback(() => {
+    const addr = activeDeliveryAddress
+    return !!(addr.street && addr.postalCode && addr.city && addr.country)
+  }, [activeDeliveryAddress])
 
-    loadMethods()
-  }, [baseUrl, user?.email])
-
-  const handleAddressChange = (field: keyof ShippingAddress, value: string) => {
-    setShippingAddress((prev) => ({ ...prev, [field]: value }))
-  }
-
-  const calculateShippoRates = async () => {
+  const calculateShippingRates = async () => {
     setShippingError(null)
-    if (!shippingAddress.street || !shippingAddress.postalCode || !shippingAddress.city || !shippingAddress.country) {
-      setShippingError('Vul alstublieft een volledig afleveradres in om verzendopties te berekenen.')
+
+    if (!isAddressComplete()) {
+      setShippingError('Vul een volledig afleveradres in om verzendopties te berekenen.')
       return
     }
 
     setShippingLoading(true)
 
     try {
+      const addr = activeDeliveryAddress
       const res = await fetch(`${baseUrl}/api/store/shipping-methods`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ addressTo: shippingAddress, items }),
+        body: JSON.stringify({
+          addressTo: {
+            street: addr.street,
+            postalCode: addr.postalCode,
+            city: addr.city,
+            country: addr.country,
+          },
+          items,
+        }),
       })
 
       if (!res.ok) {
@@ -135,11 +174,14 @@ export function CheckoutSummary() {
 
       const json = await res.json()
       const methods = (json.methods ?? []).map(normalizeMethod)
+
       if (methods.length === 0) {
-        throw new Error('Geen verzendmethodes gevonden. Controleer de configuratie.')
+        throw new Error('Geen verzendmethodes gevonden voor dit adres.')
       }
+
       setShippingMethods(methods)
       setSelectedShippingId(methods[0].id)
+      setShippingCalculated(true)
     } catch (error: any) {
       setShippingError(error?.message || 'Kon verzendopties niet laden.')
     } finally {
@@ -153,12 +195,8 @@ export function CheckoutSummary() {
       setCheckoutError('Selecteer eerst een verzendmethode.')
       return
     }
-    if (!shippingAddress.street || !shippingAddress.postalCode || !shippingAddress.city || !shippingAddress.country) {
-      setCheckoutError('Voer een volledig afleveradres in om verder te gaan.')
-      return
-    }
-    if (!contact.email) {
-      setCheckoutError('Voer een geldig e-mailadres in om verder te gaan.')
+    if (!billing.email) {
+      setCheckoutError('Voer een geldig e-mailadres in.')
       return
     }
 
@@ -171,11 +209,26 @@ export function CheckoutSummary() {
         quantity: item.quantity,
       }))
 
+      const addr = activeDeliveryAddress
+
       const body = {
         items: stripeItems,
-        customerEmail: contact.email,
+        customerEmail: billing.email,
         shippingMethod: selectedShippingMethod,
-        shippingAddress,
+        shippingAddress: {
+          street: addr.street,
+          postalCode: addr.postalCode,
+          city: addr.city,
+          country: addr.country,
+        },
+        billing: {
+          firstName: billing.firstName,
+          lastName: billing.lastName,
+          company: billing.company,
+          vatNumber: billing.vatNumber,
+          phone: billing.phone,
+        },
+        orderNotes,
       }
 
       const stripeRes = await fetch(`${baseUrl}/api/stripe/checkout`, {
@@ -203,6 +256,14 @@ export function CheckoutSummary() {
     }
   }
 
+  const updateBilling = (field: keyof BillingDetails, value: string) => {
+    setBilling((prev) => ({ ...prev, [field]: value }))
+  }
+
+  const updateShipping = (field: keyof ShippingAddress, value: string) => {
+    setShippingAddress((prev) => ({ ...prev, [field]: value }))
+  }
+
   if (!isLoaded) return <div className="p-4 opacity-50">Laden...</div>
 
   if (items.length === 0) {
@@ -211,92 +272,190 @@ export function CheckoutSummary() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+      {/* LEFT COLUMN: Billing & Shipping Form */}
       <div className="space-y-8">
+        {/* Factuurgegevens */}
         <section className="space-y-4 p-6 rounded-2xl border bg-[var(--surface)]" style={{ borderColor: 'var(--outline-variant)' }}>
-          <h2 className="text-lg font-semibold">Contactgegevens</h2>
+          <h2 className="text-lg font-semibold">Factuurgegevens</h2>
+
           <div className="grid grid-cols-2 gap-4">
             <input
-              value={contact.firstName}
-              onChange={(e) => setContact((prev) => ({ ...prev, firstName: e.target.value }))}
+              value={billing.firstName}
+              onChange={(e) => updateBilling('firstName', e.target.value)}
               type="text"
-              placeholder="Voornaam"
-              className="p-3 rounded-lg border bg-transparent border-[var(--outline)] w-full focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all"
+              placeholder="Voornaam *"
+              className={inputClasses}
             />
             <input
-              value={contact.lastName}
-              onChange={(e) => setContact((prev) => ({ ...prev, lastName: e.target.value }))}
+              value={billing.lastName}
+              onChange={(e) => updateBilling('lastName', e.target.value)}
               type="text"
-              placeholder="Achternaam"
-              className="p-3 rounded-lg border bg-transparent border-[var(--outline)] w-full focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all"
+              placeholder="Achternaam *"
+              className={inputClasses}
             />
           </div>
+
           <input
-            value={contact.email}
-            onChange={(e) => setContact((prev) => ({ ...prev, email: e.target.value }))}
-            type="email"
-            placeholder="Emailadres"
-            className="p-3 rounded-lg border bg-transparent border-[var(--outline)] w-full focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all"
+            value={billing.company}
+            onChange={(e) => updateBilling('company', e.target.value)}
+            type="text"
+            placeholder="Bedrijfsnaam (optioneel)"
+            className={inputClasses}
           />
+
           <input
-            value={contact.phone}
-            onChange={(e) => setContact((prev) => ({ ...prev, phone: e.target.value }))}
+            value={billing.vatNumber}
+            onChange={(e) => updateBilling('vatNumber', e.target.value)}
+            type="text"
+            placeholder="BTW nummer (optioneel)"
+            className={inputClasses}
+          />
+
+          <input
+            value={billing.country}
+            onChange={(e) => updateBilling('country', e.target.value)}
+            type="text"
+            placeholder="Land/regio *"
+            className={inputClasses}
+          />
+
+          <input
+            value={billing.street}
+            onChange={(e) => updateBilling('street', e.target.value)}
+            type="text"
+            placeholder="Straat en huisnummer *"
+            className={inputClasses}
+          />
+
+          <input
+            value={billing.apartment}
+            onChange={(e) => updateBilling('apartment', e.target.value)}
+            type="text"
+            placeholder="Appartement, suite, unit enz. (optioneel)"
+            className={inputClasses}
+          />
+
+          <div className="grid grid-cols-2 gap-4">
+            <input
+              value={billing.postalCode}
+              onChange={(e) => updateBilling('postalCode', e.target.value)}
+              type="text"
+              placeholder="Postcode *"
+              className={inputClasses}
+            />
+            <input
+              value={billing.city}
+              onChange={(e) => updateBilling('city', e.target.value)}
+              type="text"
+              placeholder="Plaats *"
+              className={inputClasses}
+            />
+          </div>
+
+          <input
+            value={billing.phone}
+            onChange={(e) => updateBilling('phone', e.target.value)}
             type="tel"
-            placeholder="Telefoonnummer"
-            className="p-3 rounded-lg border bg-transparent border-[var(--outline)] w-full focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all"
+            placeholder="Telefoon"
+            className={inputClasses}
+          />
+
+          <input
+            value={billing.email}
+            onChange={(e) => updateBilling('email', e.target.value)}
+            type="email"
+            placeholder="E-mailadres *"
+            className={inputClasses}
           />
         </section>
 
-        <section className="space-y-4 p-6 rounded-2xl border bg-[var(--surface)]" style={{ borderColor: 'var(--outline-variant)' }}>
-          <h2 className="text-lg font-semibold">Leveradres</h2>
+        {/* Account aanmaken */}
+        <label className="flex items-center gap-3 px-6 cursor-pointer select-none">
           <input
-            value={shippingAddress.street}
-            onChange={(e) => handleAddressChange('street', e.target.value)}
-            type="text"
-            placeholder="Straat en huisnummer"
-            className="p-3 rounded-lg border bg-transparent border-[var(--outline)] w-full focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all"
+            type="checkbox"
+            checked={createAccount}
+            onChange={(e) => setCreateAccount(e.target.checked)}
+            className="w-4 h-4 accent-[var(--primary)]"
           />
-          <div className="grid grid-cols-3 gap-4">
+          <span className="text-sm">Een account aanmaken?</span>
+        </label>
+
+        {/* Verzenden naar ander adres */}
+        <section className="space-y-4 p-6 rounded-2xl border bg-[var(--surface)]" style={{ borderColor: 'var(--outline-variant)' }}>
+          <label className="flex items-center gap-3 cursor-pointer select-none">
             <input
-              value={shippingAddress.postalCode}
-              onChange={(e) => handleAddressChange('postalCode', e.target.value)}
-              type="text"
-              placeholder="Postcode"
-              className="p-3 rounded-lg border bg-transparent border-[var(--outline)] w-full focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all"
+              type="checkbox"
+              checked={shipToDifferentAddress}
+              onChange={(e) => setShipToDifferentAddress(e.target.checked)}
+              className="w-4 h-4 accent-[var(--primary)]"
             />
-            <input
-              value={shippingAddress.city}
-              onChange={(e) => handleAddressChange('city', e.target.value)}
-              type="text"
-              placeholder="Stad"
-              className="p-3 rounded-lg border bg-transparent border-[var(--outline)] w-full focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all"
-            />
-            <input
-              value={shippingAddress.country}
-              onChange={(e) => handleAddressChange('country', e.target.value)}
-              type="text"
-              placeholder="Land"
-              className="p-3 rounded-lg border bg-transparent border-[var(--outline)] w-full focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={calculateShippoRates}
-            disabled={shippingLoading}
-            className="mt-2 py-3 px-4 rounded-lg font-semibold bg-[var(--primary)] text-[var(--on-primary)] w-full hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {shippingLoading ? 'Verzendopties bijwerken…' : 'Verzendopties berekenen'}
-          </button>
-          {shippingError && <p className="text-sm text-red-600">{shippingError}</p>}
+            <span className="font-semibold">Verzenden naar een ander adres?</span>
+          </label>
+
+          {shipToDifferentAddress && (
+            <div className="space-y-4 pt-2">
+              <input
+                value={shippingAddress.country}
+                onChange={(e) => updateShipping('country', e.target.value)}
+                type="text"
+                placeholder="Land/regio *"
+                className={inputClasses}
+              />
+              <input
+                value={shippingAddress.street}
+                onChange={(e) => updateShipping('street', e.target.value)}
+                type="text"
+                placeholder="Straat en huisnummer *"
+                className={inputClasses}
+              />
+              <input
+                value={shippingAddress.apartment}
+                onChange={(e) => updateShipping('apartment', e.target.value)}
+                type="text"
+                placeholder="Appartement, suite, unit enz. (optioneel)"
+                className={inputClasses}
+              />
+              <div className="grid grid-cols-2 gap-4">
+                <input
+                  value={shippingAddress.postalCode}
+                  onChange={(e) => updateShipping('postalCode', e.target.value)}
+                  type="text"
+                  placeholder="Postcode *"
+                  className={inputClasses}
+                />
+                <input
+                  value={shippingAddress.city}
+                  onChange={(e) => updateShipping('city', e.target.value)}
+                  type="text"
+                  placeholder="Plaats *"
+                  className={inputClasses}
+                />
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Bestelnotities */}
+        <section className="space-y-4 p-6 rounded-2xl border bg-[var(--surface)]" style={{ borderColor: 'var(--outline-variant)' }}>
+          <h2 className="text-lg font-semibold">Bestelnotities</h2>
+          <textarea
+            value={orderNotes}
+            onChange={(e) => setOrderNotes(e.target.value)}
+            placeholder="Notities over je bestelling, bijv. speciale bezorginstructies."
+            rows={4}
+            className={`${inputClasses} resize-none`}
+          />
         </section>
       </div>
 
-      <div className="space-y-6 p-6 rounded-2xl border bg-[var(--surface)]" style={{ borderColor: 'var(--outline-variant)' }}>
+      {/* RIGHT COLUMN: Order Summary */}
+      <div className="space-y-6 p-6 rounded-2xl border bg-[var(--surface)] h-fit lg:sticky lg:top-8" style={{ borderColor: 'var(--outline-variant)' }}>
         <div className="space-y-4">
           <h2 className="text-xl font-semibold">Bestellingsoverzicht</h2>
           {items.map((item) => (
             <div key={item.id} className="flex justify-between items-center text-sm">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded bg-gray-100 overflow-hidden border" style={{ borderColor: 'var(--outline-variant)' }}>
+                <div className="w-10 h-10 rounded bg-gray-100 overflow-hidden border flex-shrink-0" style={{ borderColor: 'var(--outline-variant)' }}>
                   {item.image && <img src={item.image} className="w-full h-full object-cover" alt={item.name} />}
                 </div>
                 <div>
@@ -309,62 +468,91 @@ export function CheckoutSummary() {
           ))}
         </div>
 
-        <section className="space-y-4 p-4 rounded-2xl border bg-white/50" style={{ borderColor: 'var(--outline-variant)' }}>
-          <h3 className="text-lg font-semibold">Kies een verzendmethode</h3>
-          {shippingMethods.length === 0 ? (
-            <p className="text-sm opacity-70">Laad eerst verzendmethodes of gebruik de knop om Shippo-rates te berekenen.</p>
-          ) : (
-            <div className="space-y-3">
-              {shippingMethods.map((method) => (
-                <label
-                  key={method.id}
-                  className={`flex flex-col gap-2 rounded-2xl p-4 border ${selectedShippingId === method.id ? 'border-[var(--primary)] bg-[var(--primary)]/10' : 'border-[var(--outline)]'} cursor-pointer transition-all`}
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <div className="font-semibold">{method.name}</div>
-                      {method.estimatedDelivery && <p className="text-xs opacity-70">{method.estimatedDelivery}</p>}
-                    </div>
-                    <span className="text-sm font-semibold">€{method.price.toFixed(2)}</span>
-                  </div>
-                  <input
-                    type="radio"
-                    name="shippingMethod"
-                    checked={selectedShippingId === method.id}
-                    onChange={() => setSelectedShippingId(method.id)}
-                    className="h-4 w-4 text-[var(--primary)]"
-                  />
-                </label>
-              ))}
-            </div>
-          )}
-        </section>
-
+        {/* Totals */}
         <div className="border-t pt-4 space-y-2" style={{ borderColor: 'var(--outline-variant)' }}>
           <div className="flex justify-between text-sm opacity-70">
             <span>Subtotaal</span>
             <span>€{cartTotal.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-sm opacity-70">
-            <span>Verzending</span>
-            <span>€{shippingTotal.toFixed(2)}</span>
-          </div>
+          {shippingCalculated && selectedShippingMethod && (
+            <div className="flex justify-between text-sm opacity-70">
+              <span>Verzending</span>
+              <span>€{shippingTotal.toFixed(2)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-xl font-bold mt-4 pt-4 border-t" style={{ borderColor: 'var(--outline-variant)' }}>
             <span>Totaal</span>
-            <span style={{ color: 'var(--primary)' }}>€{totalWithShipping.toFixed(2)}</span>
+            <span style={{ color: 'var(--primary)' }}>
+              €{shippingCalculated ? totalWithShipping.toFixed(2) : cartTotal.toFixed(2)}
+            </span>
           </div>
         </div>
 
+        {/* Shipping Methods (shown after calculation) */}
+        {shippingCalculated && shippingMethods.length > 0 && (
+          <section className="space-y-3 p-4 rounded-2xl border bg-white/50" style={{ borderColor: 'var(--outline-variant)' }}>
+            <h3 className="text-base font-semibold">Verzendmethode</h3>
+            <div className="space-y-2">
+              {shippingMethods.map((method) => (
+                <label
+                  key={method.id}
+                  className={`flex items-center justify-between gap-4 rounded-xl p-3 border cursor-pointer transition-all ${
+                    selectedShippingId === method.id
+                      ? 'border-[var(--primary)] bg-[var(--primary)]/10'
+                      : 'border-[var(--outline)]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      name="shippingMethod"
+                      checked={selectedShippingId === method.id}
+                      onChange={() => setSelectedShippingId(method.id)}
+                      className="h-4 w-4 accent-[var(--primary)]"
+                    />
+                    <div>
+                      <div className="font-semibold text-sm">{method.name}</div>
+                      {method.estimatedDelivery && (
+                        <p className="text-xs opacity-60">{method.estimatedDelivery}</p>
+                      )}
+                    </div>
+                  </div>
+                  <span className="text-sm font-semibold whitespace-nowrap">€{method.price.toFixed(2)}</span>
+                </label>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Errors */}
+        {shippingError && <p className="text-sm text-red-600">{shippingError}</p>}
         {checkoutError && <p className="text-sm text-red-600">{checkoutError}</p>}
 
-        <button
-          onClick={handlePayment}
-          disabled={isProcessing || !selectedShippingMethod}
-          className="w-full mt-4 py-4 rounded-lg font-bold text-lg transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
-        >
-          {isProcessing ? 'Verwerken...' : 'Betalen & Bestellen'}
-        </button>
+        {/* Single action button: Calculate shipping → then Pay */}
+        {!shippingCalculated ? (
+          <button
+            type="button"
+            onClick={calculateShippingRates}
+            disabled={shippingLoading || !isAddressComplete()}
+            className="w-full py-4 rounded-lg font-bold text-lg transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
+          >
+            {shippingLoading ? 'Verzendopties berekenen…' : 'Verzendopties berekenen'}
+          </button>
+        ) : (
+          <button
+            onClick={handlePayment}
+            disabled={isProcessing || !selectedShippingMethod}
+            className="w-full py-4 rounded-lg font-bold text-lg transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
+          >
+            {isProcessing ? 'Verwerken...' : 'Betalen & Bestellen'}
+          </button>
+        )}
+
+        {!shippingCalculated && !isAddressComplete() && (
+          <p className="text-xs opacity-50 text-center">Vul je adresgegevens in om verzendopties te berekenen.</p>
+        )}
       </div>
     </div>
   )

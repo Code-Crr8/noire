@@ -222,7 +222,7 @@ export const AnalyticsDashboard: React.FC = () => {
                   {kpi.icon}
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.8rem', textTransform: 'uppercase', tracking: '0.05em', opacity: 0.6, fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.6, fontWeight: 600 }}>
                     {kpi.label}
                   </div>
                   <div style={{ fontSize: '1.5rem', fontWeight: 700, marginTop: '0.2rem' }}>

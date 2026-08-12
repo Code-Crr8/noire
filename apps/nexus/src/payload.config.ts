@@ -32,6 +32,9 @@ import { resendAdapter } from '@payloadcms/email-resend'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
+import { Analytics } from './globals/Analytics'
+import { FilterSettings } from './globals/FilterSettings'
+
 export default buildConfig({
   // @ts-expect-error-next-line
   sharp,
@@ -76,7 +79,7 @@ export default buildConfig({
   }),
   collections: [Pages, Posts, Media, Categories, Tags, Companies, Users, Header, Footer, Products, Orders, Cart, Discounts, Brands,ShippingMethods, Payments],
   cors: [getServerSideURL(), 'http://localhost:3001', 'https://ecommerce-template-cms-frontend.vercel.app', process.env.PAYLOAD_PUBLIC_SERVER_URL].filter(Boolean) as string[],
-  globals: [],
+  globals: [Analytics, FilterSettings],
   localization: {
     locales: [
       {

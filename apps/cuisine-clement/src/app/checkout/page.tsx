@@ -1,64 +1,69 @@
 ﻿import { headers } from 'next/headers'
 import { CheckoutSummary } from '@/components/checkout/CheckoutSummary'
 
-interface Palette {
-  [key: string]: string
-}
-
-interface Theme {
-  palette: Palette
-  paletteDark?: Palette
-  typography: { fontFamily: string }
-}
+// --- THEME LOGIC (mirrors the product page's DynamicStyles) ---
+interface ColorScheme { [key: string]: string }
+interface Theme { lightScheme: ColorScheme; darkScheme: ColorScheme; typography: { fontFamily: string } }
 
 const DEFAULT_THEME: Theme = {
-  palette: {
+  lightScheme: {
     primary: '#8F4C38',
     onPrimary: '#FFFFFF',
     background: '#FFF8F6',
     onBackground: '#231917',
     surface: '#FFF8F6',
     onSurface: '#231917',
+    surfaceContainerLow: '#F9EDE9',
     outline: '#85736E',
+    outlineVariant: '#D8C2BC',
     surfaceVariant: '#F5DED8',
     onSurfaceVariant: '#53433F',
+    error: '#BA1A1A',
+    onError: '#FFFFFF',
   },
+  darkScheme: {},
   typography: { fontFamily: 'Inter' },
 }
 
 function DynamicStyles({ theme }: { theme: Theme }) {
-  const safeTheme = theme?.palette ? theme : DEFAULT_THEME
-  const { palette, paletteDark, typography } = safeTheme
+  const safeTheme = theme?.lightScheme ? theme : DEFAULT_THEME
+  const light = safeTheme.lightScheme || {}
+  const dark = safeTheme.darkScheme || {}
+  const rawFont = safeTheme.typography?.fontFamily || 'Inter'
 
-  const fontFamily = typography?.fontFamily || 'Inter'
-  let fontFamilyValue = 'var(--font-inter)'
-  if (fontFamily && fontFamily.toLowerCase() !== 'inter') {
-    fontFamilyValue = fontFamily
+  const isGeneric = ['sans-serif', 'serif', 'monospace', 'inherit'].includes(rawFont.toLowerCase())
+  const isInter = rawFont.toLowerCase() === 'inter'
+
+  let fontImport = null
+  if (!isGeneric && !isInter) {
+    const fontName = rawFont.replace(/\s+/g, '+')
+    const googleFontUrl = `https://fonts.googleapis.com/css2?family=${fontName}:wght@400;500;700&display=swap`
+    fontImport = <link rel="stylesheet" href={googleFontUrl} />
   }
 
-  const toKebabCase = (str: string) => str.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
-  const generateVars = (p: Palette) =>
-    Object.entries(p)
-      .map(([k, v]) => `--${toKebabCase(k)}: ${v};`)
-      .join('\n')
+  const toCssVar = (key: string, value: string) => {
+    const kebab = key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+    return `--md-sys-color-${kebab}: ${value};`
+  }
+  const generateCss = (scheme: ColorScheme) =>
+    Object.entries(scheme).map(([key, value]) => toCssVar(key, value)).join('\n')
 
   const css = `
-    :root {
-      ${generateVars(palette)}
-      --font-family: ${fontFamilyValue};
-    }
-    ${paletteDark ? `.dark { ${generateVars(paletteDark)} }` : ''}
-    body {
-      font-family: ${fontFamilyValue};
-      background-color: var(--background);
-      color: var(--on-background);
-    }
+    :root { ${generateCss(light)} --font-family: '${rawFont}', sans-serif; }
+    html.dark { ${generateCss(dark)} }
+    body { font-family: var(--font-family); background-color: var(--md-sys-color-background); color: var(--md-sys-color-on-background); }
   `
 
-  return <style dangerouslySetInnerHTML={{ __html: css }} />
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      {fontImport}
+    </>
+  )
 }
 
-async function getThemeData() {
+// --- DATA FETCHING ---
+async function getThemeData(): Promise<Theme> {
   await headers()
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
   const apiKey = process.env.NEXT_PUBLIC_API_KEY || ''
@@ -88,8 +93,11 @@ export default async function CheckoutPage() {
     <>
       <DynamicStyles theme={theme} />
 
-      <div className="min-h-screen bg-[var(--background)] text-[var(--on-background)]">
-        <header className="border-b bg-[var(--surface)] sticky top-0 z-10" style={{ borderColor: 'var(--outline-variant)' }}>
+      <div className="min-h-screen" style={{ backgroundColor: 'var(--md-sys-color-background)', color: 'var(--md-sys-color-on-background)' }}>
+        <header
+          className="border-b sticky top-0 z-10"
+          style={{ backgroundColor: 'var(--md-sys-color-surface)', borderColor: 'var(--md-sys-color-outline-variant)' }}
+        >
           <div className="container mx-auto px-4 h-16 flex items-center justify-center relative">
             <a href="/catering" className="absolute left-4 text-sm font-medium opacity-60 hover:opacity-100">
               ← Terug

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getMediaUrl } from '@/lib/media';
+import useProductAnalytics from '@/components/analytics/useProductAnalytics';
 
 export interface ProductTeaser {
   id: number | string;
@@ -54,14 +55,16 @@ export function ProductCard({
   const href = product?.slug 
     ? `/${shopSlug}/${categorySlug}/${product.slug}` 
     : '#';
+  const { ref, onHover, onClick } = useProductAnalytics(product)
 
   return (
-    <Link 
-      href={href} 
+    <Link
+      href={href}
       className={`group block h-full ${isLoading ? 'pointer-events-none' : ''}`}
+      onClick={() => onClick()}
     >
       {/* M3 Card Container */}
-      <div className="relative h-full flex flex-col rounded-2xl overflow-hidden transition-all duration-300 bg-surface-container-low border border-outline-variant hover:shadow-md hover:-translate-y-1">
+      <div ref={ref as any} className="relative h-full flex flex-col rounded-2xl overflow-hidden transition-all duration-300 bg-surface-container-low border border-outline-variant hover:shadow-md hover:-translate-y-1" onMouseEnter={onHover}>
         
         {/* M3 State Layer */}
         <div className="absolute inset-0 bg-on-surface opacity-0 group-hover:opacity-[0.08] transition-opacity duration-200 z-10 pointer-events-none" />

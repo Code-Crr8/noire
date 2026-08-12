@@ -1,47 +1,98 @@
-"use client";
+import { headers } from 'next/headers'
+import { SuccessContent } from '@/components/layout/SuccessContent'
 
-import Link from 'next/link';
-import { useEffect } from 'react';
-// import { useCart } from '@/providers/CartProvider'; // Uncomment if you have a cart provider
+// --- THEME LOGIC (mirrors DynamicStyles used on product & checkout pages) ---
+interface ColorScheme { [key: string]: string }
+interface Theme { lightScheme: ColorScheme; darkScheme: ColorScheme; typography: { fontFamily: string } }
 
-export default function SuccessPage() {
-  // const { clearCart } = useCart();
+const DEFAULT_THEME: Theme = {
+  lightScheme: {
+    primary: '#8F4C38',
+    onPrimary: '#FFFFFF',
+    background: '#FFF8F6',
+    onBackground: '#231917',
+    surface: '#FFF8F6',
+    onSurface: '#231917',
+    surfaceContainerLow: '#F9EDE9',
+    outline: '#85736E',
+    outlineVariant: '#D8C2BC',
+    surfaceVariant: '#F5DED8',
+    onSurfaceVariant: '#53433F',
+    error: '#BA1A1A',
+    onError: '#FFFFFF',
+  },
+  darkScheme: {},
+  typography: { fontFamily: 'Inter' },
+}
 
-  useEffect(() => {
-    // Clear the cart when the user lands here
-    // clearCart(); 
-    localStorage.removeItem('payload-cart'); // Simple fallback if you use localstorage
-  }, []);
+function DynamicStyles({ theme }: { theme: Theme }) {
+  const safeTheme = theme?.lightScheme ? theme : DEFAULT_THEME
+  const light = safeTheme.lightScheme || {}
+  const dark = safeTheme.darkScheme || {}
+  const rawFont = safeTheme.typography?.fontFamily || 'Inter'
+
+  const isGeneric = ['sans-serif', 'serif', 'monospace', 'inherit'].includes(rawFont.toLowerCase())
+  const isInter = rawFont.toLowerCase() === 'inter'
+
+  let fontImport = null
+  if (!isGeneric && !isInter) {
+    const fontName = rawFont.replace(/\s+/g, '+')
+    const googleFontUrl = `https://fonts.googleapis.com/css2?family=${fontName}:wght@400;500;700&display=swap`
+    fontImport = <link rel="stylesheet" href={googleFontUrl} />
+  }
+
+  const toCssVar = (key: string, value: string) => {
+    const kebab = key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+    return `--md-sys-color-${kebab}: ${value};`
+  }
+  const generateCss = (scheme: ColorScheme) =>
+    Object.entries(scheme).map(([key, value]) => toCssVar(key, value)).join('\n')
+
+  const css = `
+    :root { ${generateCss(light)} --font-family: '${rawFont}', sans-serif; }
+    html.dark { ${generateCss(dark)} }
+    body { font-family: var(--font-family); background-color: var(--md-sys-color-background); color: var(--md-sys-color-on-background); }
+  `
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-4">
-      <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-lg text-center">
-        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-          <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-        
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">Payment Successful!</h1>
-        <p className="text-gray-600 mb-8">
-          Thank you for your order. We have sent a confirmation email to you.
-        </p>
+    <>
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      {fontImport}
+    </>
+  )
+}
 
-        <div className="space-y-3">
-          <Link 
-            href="/orders" 
-            className="block w-full bg-primary text-white py-3 rounded-lg font-semibold hover:bg-opacity-90 transition"
-          >
-            View My Order
-          </Link>
-          <Link 
-            href="/" 
-            className="block w-full text-gray-500 hover:text-gray-700 font-medium transition"
-          >
-            Continue Shopping
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
+// --- DATA FETCHING ---
+async function getThemeData(): Promise<Theme> {
+  await headers()
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
+  const apiKey = process.env.NEXT_PUBLIC_API_KEY || ''
+
+  try {
+    const res = await fetch(`${apiUrl}/api/store/theme`, {
+      headers: {
+        'Content-Type': 'application/json',
+        NEXT_PUBLIC_API_KEY: apiKey,
+      },
+      next: { revalidate: 3600 },
+    })
+
+    if (res.ok) return await res.json()
+    console.warn('Theme fetch failed:', res.status)
+    return DEFAULT_THEME
+  } catch (error) {
+    console.error('Theme fetch error:', error)
+    return DEFAULT_THEME
+  }
+}
+
+export default async function SuccessPage() {
+  const theme = await getThemeData()
+
+  return (
+    <>
+      <DynamicStyles theme={theme} />
+      <SuccessContent />
+    </>
+  )
 }

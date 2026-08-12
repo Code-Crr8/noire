@@ -78,12 +78,10 @@ async function getSendcloudRates(addressTo: any) {
       return null
     }
 
-    // Step 2: Filter methods available for the destination country and get prices
     // Step 2: Filter and group methods for a clean webshop experience
-    // Exclude B2B, letters, niche variants (signature, 2nd attempt)
     console.log('--- [4/4] Filtering methods for webshop display ---')
 
-    const EXCLUDED_KEYWORDS = ['b2b', 'letter', 'unstamped', 'signature', '2nd attempt', 'retour', 'return']
+    const EXCLUDED_KEYWORDS = ['b2b', 'letter', 'signature', '2nd attempt', 'retour', 'return']
 
     type MethodType = 'home' | 'pickup'
 
@@ -102,9 +100,10 @@ async function getSendcloudRates(addressTo: any) {
 
     for (const method of allMethods) {
       const rawName = (method.name || '').toLowerCase()
+      const isUnstampedLetter = rawName.includes('unstamped letter')
 
-      // Skip excluded methods
-      if (EXCLUDED_KEYWORDS.some((kw) => rawName.includes(kw))) continue
+      // Keep unstamped letter for testing, but skip other noisy variants.
+      if (!isUnstampedLetter && EXCLUDED_KEYWORDS.some((kw) => rawName.includes(kw))) continue
 
       // Check if this method serves the destination country
       const countryEntry = method.countries?.find(
@@ -113,7 +112,7 @@ async function getSendcloudRates(addressTo: any) {
       if (!countryEntry) continue
 
       const price = Number(countryEntry.price ?? 0)
-      if (price <= 0) continue
+      if (price < 0 || (!isUnstampedLetter && price === 0)) continue
 
       // Determine delivery type
       const isPickup = rawName.includes('@bpack') || rawName.includes('shop') || rawName.includes('pickup') || rawName.includes('point')
@@ -137,6 +136,8 @@ async function getSendcloudRates(addressTo: any) {
     // Group by type, pick cheapest per type
     const byType = new Map<MethodType, ParsedMethod[]>()
     for (const m of parsed) {
+      if (m.rawName.toLowerCase().includes('unstamped letter')) continue
+
       const arr = byType.get(m.type) || []
       arr.push(m)
       byType.set(m.type, arr)
@@ -144,7 +145,18 @@ async function getSendcloudRates(addressTo: any) {
 
     const finalMethods: any[] = []
 
-    // Home delivery — cheapest option
+    const letter = parsed.find((m) => m.rawName.toLowerCase().includes('unstamped letter'))
+    if (letter) {
+      finalMethods.push({
+        id: letter.id,
+        name: 'Store pick-up',
+        price: letter.price,
+        currency: letter.currency,
+        carrier: letter.carrier,
+        estimatedDelivery: letter.estimatedDelivery || '1-3 werkdagen',
+      })
+    }
+
     const homeOptions = byType.get('home') || []
     if (homeOptions.length > 0) {
       homeOptions.sort((a, b) => a.price - b.price)
@@ -158,7 +170,6 @@ async function getSendcloudRates(addressTo: any) {
         estimatedDelivery: cheapest.estimatedDelivery || '1-3 werkdagen',
       })
 
-      // Also offer a premium/express option if there's a Saturday or express delivery
       const saturday = parsed.find((m) => m.rawName.toLowerCase().includes('saturday'))
       if (saturday) {
         finalMethods.push({
@@ -172,7 +183,6 @@ async function getSendcloudRates(addressTo: any) {
       }
     }
 
-    // Pickup point — cheapest option
     const pickupOptions = byType.get('pickup') || []
     if (pickupOptions.length > 0) {
       pickupOptions.sort((a, b) => a.price - b.price)

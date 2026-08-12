@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useCart } from '@/providers/CartProvider';
+import { gtagEvent } from '@/components/analytics/gtag';
 
 interface AddToCartProps {
   product: {
@@ -34,6 +35,17 @@ export function AddToCartControl({ product }: AddToCartProps) {
       sku: product.sku || '',
       stock: product.stock || 99,
     });
+
+    // Analytics: send add_to_cart event
+    try {
+      gtagEvent('add_to_cart', {
+        currency: 'EUR',
+        value: product.price * qty,
+        items: [{ item_id: String(product.id), item_name: product.name, price: product.price, quantity: qty }]
+      })
+    } catch (e) {
+      console.error('Failed to send add_to_cart event', e)
+    }
   };
 
   // --- 1. OUT OF STOCK VIEW (M3 Error State) ---

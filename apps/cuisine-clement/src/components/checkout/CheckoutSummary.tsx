@@ -56,7 +56,21 @@ const normalizeMethod = (method: any): ShippingMethod => ({
   carrier: method.carrier,
 })
 
-const inputClasses = "p-3 rounded-lg border bg-transparent border-[var(--outline)] w-full focus:ring-2 focus:ring-[var(--primary)] outline-none transition-all text-sm"
+// Shared style helpers — all colors reference --md-sys-color-* tokens directly,
+// same pattern as ProductFilterBlock. No local alias layer, no global CSS classes.
+const fieldStyle = {
+  backgroundColor: 'var(--md-sys-color-surface)',
+  borderColor: 'var(--md-sys-color-outline)',
+  color: 'var(--md-sys-color-on-surface)',
+}
+
+const panelStyle = {
+  backgroundColor: 'var(--md-sys-color-surface-container-low)',
+  borderColor: 'var(--md-sys-color-outline-variant)',
+  color: 'var(--md-sys-color-on-surface)',
+}
+
+const inputClasses = "p-3 rounded-lg border w-full outline-none transition-all text-sm focus:ring-2 focus:ring-[var(--md-sys-color-primary)]"
 
 export function CheckoutSummary() {
   const { items, cartTotal, clearCart } = useCart()
@@ -275,7 +289,7 @@ export function CheckoutSummary() {
       {/* LEFT COLUMN: Billing & Shipping Form */}
       <div className="space-y-8">
         {/* Factuurgegevens */}
-        <section className="space-y-4 p-6 rounded-2xl border bg-[var(--surface)]" style={{ borderColor: 'var(--outline-variant)' }}>
+        <section className="space-y-4 p-6 rounded-xl border shadow-sm" style={panelStyle}>
           <h2 className="text-lg font-semibold">Factuurgegevens</h2>
 
           <div className="grid grid-cols-2 gap-4">
@@ -285,6 +299,7 @@ export function CheckoutSummary() {
               type="text"
               placeholder="Voornaam *"
               className={inputClasses}
+              style={fieldStyle}
             />
             <input
               value={billing.lastName}
@@ -292,6 +307,7 @@ export function CheckoutSummary() {
               type="text"
               placeholder="Achternaam *"
               className={inputClasses}
+              style={fieldStyle}
             />
           </div>
 
@@ -301,6 +317,7 @@ export function CheckoutSummary() {
             type="text"
             placeholder="Bedrijfsnaam (optioneel)"
             className={inputClasses}
+            style={fieldStyle}
           />
 
           <input
@@ -309,6 +326,7 @@ export function CheckoutSummary() {
             type="text"
             placeholder="BTW nummer (optioneel)"
             className={inputClasses}
+            style={fieldStyle}
           />
 
           <input
@@ -317,6 +335,7 @@ export function CheckoutSummary() {
             type="text"
             placeholder="Land/regio *"
             className={inputClasses}
+            style={fieldStyle}
           />
 
           <input
@@ -325,6 +344,7 @@ export function CheckoutSummary() {
             type="text"
             placeholder="Straat en huisnummer *"
             className={inputClasses}
+            style={fieldStyle}
           />
 
           <input
@@ -333,6 +353,7 @@ export function CheckoutSummary() {
             type="text"
             placeholder="Appartement, suite, unit enz. (optioneel)"
             className={inputClasses}
+            style={fieldStyle}
           />
 
           <div className="grid grid-cols-2 gap-4">
@@ -342,6 +363,7 @@ export function CheckoutSummary() {
               type="text"
               placeholder="Postcode *"
               className={inputClasses}
+              style={fieldStyle}
             />
             <input
               value={billing.city}
@@ -349,6 +371,7 @@ export function CheckoutSummary() {
               type="text"
               placeholder="Plaats *"
               className={inputClasses}
+              style={fieldStyle}
             />
           </div>
 
@@ -358,6 +381,7 @@ export function CheckoutSummary() {
             type="tel"
             placeholder="Telefoon"
             className={inputClasses}
+            style={fieldStyle}
           />
 
           <input
@@ -366,6 +390,7 @@ export function CheckoutSummary() {
             type="email"
             placeholder="E-mailadres *"
             className={inputClasses}
+            style={fieldStyle}
           />
         </section>
 
@@ -375,19 +400,21 @@ export function CheckoutSummary() {
             type="checkbox"
             checked={createAccount}
             onChange={(e) => setCreateAccount(e.target.checked)}
-            className="w-4 h-4 accent-[var(--primary)]"
+            className="w-4 h-4"
+            style={{ accentColor: 'var(--md-sys-color-primary)' }}
           />
           <span className="text-sm">Een account aanmaken?</span>
         </label>
 
         {/* Verzenden naar ander adres */}
-        <section className="space-y-4 p-6 rounded-2xl border bg-[var(--surface)]" style={{ borderColor: 'var(--outline-variant)' }}>
+        <section className="space-y-4 p-6 rounded-xl border shadow-sm" style={panelStyle}>
           <label className="flex items-center gap-3 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={shipToDifferentAddress}
               onChange={(e) => setShipToDifferentAddress(e.target.checked)}
-              className="w-4 h-4 accent-[var(--primary)]"
+              className="w-4 h-4"
+              style={{ accentColor: 'var(--md-sys-color-primary)' }}
             />
             <span className="font-semibold">Verzenden naar een ander adres?</span>
           </label>
@@ -400,6 +427,7 @@ export function CheckoutSummary() {
                 type="text"
                 placeholder="Land/regio *"
                 className={inputClasses}
+                style={fieldStyle}
               />
               <input
                 value={shippingAddress.street}
@@ -407,6 +435,7 @@ export function CheckoutSummary() {
                 type="text"
                 placeholder="Straat en huisnummer *"
                 className={inputClasses}
+                style={fieldStyle}
               />
               <input
                 value={shippingAddress.apartment}
@@ -414,6 +443,7 @@ export function CheckoutSummary() {
                 type="text"
                 placeholder="Appartement, suite, unit enz. (optioneel)"
                 className={inputClasses}
+                style={fieldStyle}
               />
               <div className="grid grid-cols-2 gap-4">
                 <input
@@ -422,6 +452,7 @@ export function CheckoutSummary() {
                   type="text"
                   placeholder="Postcode *"
                   className={inputClasses}
+                  style={fieldStyle}
                 />
                 <input
                   value={shippingAddress.city}
@@ -429,6 +460,7 @@ export function CheckoutSummary() {
                   type="text"
                   placeholder="Plaats *"
                   className={inputClasses}
+                  style={fieldStyle}
                 />
               </div>
             </div>
@@ -436,7 +468,7 @@ export function CheckoutSummary() {
         </section>
 
         {/* Bestelnotities */}
-        <section className="space-y-4 p-6 rounded-2xl border bg-[var(--surface)]" style={{ borderColor: 'var(--outline-variant)' }}>
+        <section className="space-y-4 p-6 rounded-xl border shadow-sm" style={panelStyle}>
           <h2 className="text-lg font-semibold">Bestelnotities</h2>
           <textarea
             value={orderNotes}
@@ -444,23 +476,27 @@ export function CheckoutSummary() {
             placeholder="Notities over je bestelling, bijv. speciale bezorginstructies."
             rows={4}
             className={`${inputClasses} resize-none`}
+            style={fieldStyle}
           />
         </section>
       </div>
 
       {/* RIGHT COLUMN: Order Summary */}
-      <div className="space-y-6 p-6 rounded-2xl border bg-[var(--surface)] h-fit lg:sticky lg:top-8" style={{ borderColor: 'var(--outline-variant)' }}>
+      <div className="space-y-6 p-6 rounded-xl border shadow-sm h-fit lg:sticky lg:top-8" style={panelStyle}>
         <div className="space-y-4">
           <h2 className="text-xl font-semibold">Bestellingsoverzicht</h2>
           {items.map((item) => (
             <div key={item.id} className="flex justify-between items-center text-sm">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded bg-gray-100 overflow-hidden border flex-shrink-0" style={{ borderColor: 'var(--outline-variant)' }}>
+                <div
+                  className="w-10 h-10 rounded overflow-hidden border flex-shrink-0"
+                  style={{ backgroundColor: 'var(--md-sys-color-surface)', borderColor: 'var(--md-sys-color-outline-variant)' }}
+                >
                   {item.image && <img src={item.image} className="w-full h-full object-cover" alt={item.name} />}
                 </div>
                 <div>
                   <span className="font-bold block">{item.name}</span>
-                  <span className="text-xs opacity-60">Aantal: {item.quantity}</span>
+                  <span className="text-xs" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>Aantal: {item.quantity}</span>
                 </div>
               </div>
               <span className="font-medium">€{(item.price * item.quantity).toFixed(2)}</span>
@@ -469,20 +505,22 @@ export function CheckoutSummary() {
         </div>
 
         {/* Totals */}
-        <div className="border-t pt-4 space-y-2" style={{ borderColor: 'var(--outline-variant)' }}>
-          <div className="flex justify-between text-sm opacity-70">
+        <div className="border-t pt-4 space-y-2" style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}>
+          <div className="flex justify-between text-sm" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
             <span>Subtotaal</span>
             <span>€{cartTotal.toFixed(2)}</span>
           </div>
           {shippingCalculated && selectedShippingMethod && (
-            <div className="flex justify-between text-sm opacity-70">
+            <div className="flex justify-between text-sm" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
               <span>Verzending</span>
-              <span>€{shippingTotal.toFixed(2)}</span>
+              <span className={shippingTotal === 0 ? 'font-bold' : undefined}>
+                {shippingTotal === 0 ? 'Free' : `€${shippingTotal.toFixed(2)}`}
+              </span>
             </div>
           )}
-          <div className="flex justify-between text-xl font-bold mt-4 pt-4 border-t" style={{ borderColor: 'var(--outline-variant)' }}>
+          <div className="flex justify-between text-xl font-bold mt-4 pt-4 border-t" style={{ borderColor: 'var(--md-sys-color-outline-variant)' }}>
             <span>Totaal</span>
-            <span style={{ color: 'var(--primary)' }}>
+            <span style={{ color: 'var(--md-sys-color-primary)' }}>
               €{shippingCalculated ? totalWithShipping.toFixed(2) : cartTotal.toFixed(2)}
             </span>
           </div>
@@ -490,17 +528,21 @@ export function CheckoutSummary() {
 
         {/* Shipping Methods (shown after calculation) */}
         {shippingCalculated && shippingMethods.length > 0 && (
-          <section className="space-y-3 p-4 rounded-2xl border bg-white/50" style={{ borderColor: 'var(--outline-variant)' }}>
+          <section className="space-y-3 p-4 rounded-xl border" style={panelStyle}>
             <h3 className="text-base font-semibold">Verzendmethode</h3>
             <div className="space-y-2">
               {shippingMethods.map((method) => (
                 <label
                   key={method.id}
-                  className={`flex items-center justify-between gap-4 rounded-xl p-3 border cursor-pointer transition-all ${
-                    selectedShippingId === method.id
-                      ? 'border-[var(--primary)] bg-[var(--primary)]/10'
-                      : 'border-[var(--outline)]'
-                  }`}
+                  className="flex items-center justify-between gap-4 rounded-lg p-3 border cursor-pointer transition-all"
+                  style={{
+                    borderColor: selectedShippingId === method.id
+                      ? 'var(--md-sys-color-primary)'
+                      : 'var(--md-sys-color-outline)',
+                    backgroundColor: selectedShippingId === method.id
+                      ? 'color-mix(in srgb, var(--md-sys-color-primary) 10%, var(--md-sys-color-surface))'
+                      : 'var(--md-sys-color-surface)',
+                  }}
                 >
                   <div className="flex items-center gap-3">
                     <input
@@ -508,16 +550,19 @@ export function CheckoutSummary() {
                       name="shippingMethod"
                       checked={selectedShippingId === method.id}
                       onChange={() => setSelectedShippingId(method.id)}
-                      className="h-4 w-4 accent-[var(--primary)]"
+                      className="h-4 w-4"
+                      style={{ accentColor: 'var(--md-sys-color-primary)' }}
                     />
                     <div>
                       <div className="font-semibold text-sm">{method.name}</div>
                       {method.estimatedDelivery && (
-                        <p className="text-xs opacity-60">{method.estimatedDelivery}</p>
+                        <p className="text-xs" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{method.estimatedDelivery}</p>
                       )}
                     </div>
                   </div>
-                  <span className="text-sm font-semibold whitespace-nowrap">€{method.price.toFixed(2)}</span>
+                  <span className="text-sm font-semibold whitespace-nowrap">
+                    {method.price === 0 ? <strong>Free</strong> : `€${method.price.toFixed(2)}`}
+                  </span>
                 </label>
               ))}
             </div>
@@ -525,8 +570,8 @@ export function CheckoutSummary() {
         )}
 
         {/* Errors */}
-        {shippingError && <p className="text-sm text-red-600">{shippingError}</p>}
-        {checkoutError && <p className="text-sm text-red-600">{checkoutError}</p>}
+        {shippingError && <p className="text-sm font-medium" style={{ color: 'var(--md-sys-color-error)' }}>{shippingError}</p>}
+        {checkoutError && <p className="text-sm font-medium" style={{ color: 'var(--md-sys-color-error)' }}>{checkoutError}</p>}
 
         {/* Single action button: Calculate shipping → then Pay */}
         {!shippingCalculated ? (
@@ -534,8 +579,8 @@ export function CheckoutSummary() {
             type="button"
             onClick={calculateShippingRates}
             disabled={shippingLoading || !isAddressComplete()}
-            className="w-full py-4 rounded-lg font-bold text-lg transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
+            className="w-full py-4 rounded-full font-bold text-lg transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+            style={{ backgroundColor: 'var(--md-sys-color-primary)', color: 'var(--md-sys-color-on-primary)' }}
           >
             {shippingLoading ? 'Verzendopties berekenen…' : 'Verzendopties berekenen'}
           </button>
@@ -543,15 +588,15 @@ export function CheckoutSummary() {
           <button
             onClick={handlePayment}
             disabled={isProcessing || !selectedShippingMethod}
-            className="w-full py-4 rounded-lg font-bold text-lg transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
+            className="w-full py-4 rounded-full font-bold text-lg transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+            style={{ backgroundColor: 'var(--md-sys-color-primary)', color: 'var(--md-sys-color-on-primary)' }}
           >
             {isProcessing ? 'Verwerken...' : 'Betalen & Bestellen'}
           </button>
         )}
 
         {!shippingCalculated && !isAddressComplete() && (
-          <p className="text-xs opacity-50 text-center">Vul je adresgegevens in om verzendopties te berekenen.</p>
+          <p className="text-xs text-center" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>Vul je adresgegevens in om verzendopties te berekenen.</p>
         )}
       </div>
     </div>

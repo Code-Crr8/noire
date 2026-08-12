@@ -5,6 +5,8 @@ import { CartProvider } from '@/providers/CartProvider';
 import { AuthProvider } from "@/providers/AuthProvider";
 import { ThemeClientProvider } from '@/providers/ThemeClientProvider';
 import { CartDrawer } from '@/components/layout/CartDrawer';
+import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
+import { CookieConsentProvider } from '@/components/analytics/CookieConsentProvider';
 // Ideally add a Toast/Notification provider here for "Added to cart" messages
 // import { Toaster } from "@/components/ui/sonner"; 
 
@@ -44,12 +46,13 @@ export default function RootLayout({
           color: 'var(--md-sys-color-on-background, #000)'
         }}
       >
-        <AuthProvider>
-          <CartProvider>
-            
-            {/* Global Cart Drawer (Slide-out) */}
-            <CartDrawer />
-             <ThemeClientProvider>
+        <CookieConsentProvider>
+          <AuthProvider>
+            <GoogleAnalytics />
+            <CartProvider>
+              {/* Global Cart Drawer (Slide-out) */}
+              <CartDrawer />
+               <ThemeClientProvider>
             {/* 
                Children contains your Page.tsx.
                The Page.tsx will handle the <DynamicStyles /> and <FilterProvider>
@@ -59,7 +62,8 @@ export default function RootLayout({
             </ThemeClientProvider>
             {/* <Toaster /> */}
           </CartProvider>
-        </AuthProvider>
+          </AuthProvider>
+        </CookieConsentProvider>
       </body>
     </html>
   );

@@ -26,6 +26,7 @@ import { NavigationBlock } from '../../blocks/NavigationBlock/config'
 import { ProductGrid } from '../../blocks/ProductGridBlock'
 import { BreadCrumbBlock } from '../../blocks/BreadCrumbBlock/config'
 import { CategoryPillsBlock } from '../../blocks/CategoryPillsBlock/config'
+import { FooterBlock } from '../../blocks/FooterBlock/config'
 import {
   MetaDescriptionField,
   MetaImageField,
@@ -177,6 +178,7 @@ export const Pages: CollectionConfig<'pages'> = {
                 ProductGrid,
                 BreadCrumbBlock,
                 CategoryPillsBlock,
+                FooterBlock,
               ],
               required: true,
               localized: true,

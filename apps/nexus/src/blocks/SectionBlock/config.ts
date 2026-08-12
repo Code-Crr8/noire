@@ -15,6 +15,7 @@ import { ProductGrid } from '../ProductGridBlock/index'
 import { BreadCrumbBlock } from '../BreadCrumbBlock/config'
 import { ProductFilterBlock } from '../ProductFilterBlock/index'
 import { CategoryPillsBlock } from '../CategoryPillsBlock/config'
+import { FooterBlock } from '../FooterBlock/config'
 
 const paddingOptions: Field = {
   type: 'group',
@@ -104,6 +105,7 @@ export const SectionBlock: Block = {
         BreadCrumbBlock,
         ProductFilterBlock,
         CategoryPillsBlock,
+        FooterBlock,
       ],
     },
   ],

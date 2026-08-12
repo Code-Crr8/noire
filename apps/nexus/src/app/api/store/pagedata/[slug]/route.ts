@@ -406,6 +406,16 @@ case 'productCategories':
         : [],
     },
   };
+        case 'footer':
+          return {
+            component: 'FooterBlock',
+            props: {
+              headline: block.headline,
+              text: block.text,
+              privacyLabel: block.privacyLabel,
+              showPrivacyLink: block.showPrivacyLink !== false,
+            },
+          };
         case 'cta':
           return {
             component: 'CTABlock',

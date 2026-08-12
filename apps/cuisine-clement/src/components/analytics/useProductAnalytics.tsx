@@ -15,7 +15,7 @@ function sendEvent(name: string, params: Record<string, any>) {
   }
 }
 
-export default function useProductAnalytics(product?: { id?: string | number; name?: string; slug?: string; price?: number }) {
+export default function useProductAnalytics(product?: { id?: string | number; name?: string; slug?: string; price?: number | null }) {
   const ref = useRef<HTMLElement | null>(null)
   const [seen, setSeen] = useState(false)
 

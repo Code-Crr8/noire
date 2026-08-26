@@ -2,6 +2,22 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import dotenv from 'dotenv'
 import path from 'path'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import { headers } from 'next/headers'
+
+function timingSafeCompare(provided: string, expected: string): boolean {
+  const expectedBuf = Buffer.from(expected, 'utf8')
+  const providedBuf = Buffer.from(provided, 'utf8')
+
+  if (expectedBuf.length !== providedBuf.length) {
+    // Run timingSafeEqual against expectedBuf to prevent timing side channels
+    crypto.timingSafeEqual(expectedBuf, expectedBuf)
+    return false
+  }
+
+  return crypto.timingSafeEqual(expectedBuf, providedBuf)
+}
 
 function loadEnvVars() {
   if (!process.env.GA4_PROPERTY_ID) {
@@ -136,6 +152,42 @@ async function runReport(propertyId: string, accessToken: string, body: object):
 
 export async function GET(req: NextRequest) {
   loadEnvVars()
+
+  const authHeader = req.headers.get('authorization')
+  let isAuthorized = false
+  const expectedToken = process.env.ANALYTICS_API_KEY
+
+  if (authHeader) {
+    if (!authHeader.startsWith('Bearer ')) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+    const token = authHeader.substring(7)
+    if (!expectedToken) {
+      // Fail closed if the key isn't configured in the environment
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+    isAuthorized = timingSafeCompare(token, expectedToken)
+    if (!isAuthorized) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+  } else {
+    // Fallback to active Payload user session for the dashboard browser client
+    try {
+      const payload = await getPayload({ config })
+      const requestHeaders = await headers()
+      const { user } = await payload.auth({ headers: requestHeaders })
+      if (user) {
+        isAuthorized = true
+      }
+    } catch (e) {
+      // Fail closed
+    }
+  }
+
+  if (!isAuthorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
   const propertyId = process.env.GA4_PROPERTY_ID
   if (!propertyId) {
     return NextResponse.json({ error: 'GA4_PROPERTY_ID is not set' }, { status: 500 })

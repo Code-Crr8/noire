@@ -72,6 +72,7 @@ export const seed = async ({
     collection: 'companies',
     data: {
       name: 'Demo Company',
+      inventoryProvider: 'manual',
       // Add other required company fields as needed
     },
   })

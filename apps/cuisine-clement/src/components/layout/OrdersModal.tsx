@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import { getMediaUrl } from '@/lib/media';
 import { useAuth } from '@/providers/AuthProvider';
+import { gtagEvent } from '@/components/analytics/gtag';
 
 interface Order {
   id: string;
@@ -96,6 +97,32 @@ export function OrdersModal({
         const singleOrder = await res.json();
         console.log("✅ Guest Order Found:", singleOrder.id);
         data = { docs: [singleOrder] };
+
+        // Send enriched GA4 purchase event with true DB order total and items
+        if (typeof window !== 'undefined' && guestSessionId && singleOrder) {
+          const trackerKey = `ga4_purchase_sent_${guestSessionId}`;
+          if (!sessionStorage.getItem(trackerKey)) {
+            sessionStorage.setItem(trackerKey, '1');
+            try {
+              const items = (singleOrder.items || []).map((it: any) => ({
+                item_id: String(it.product?.id || it.id || ''),
+                item_name: it.product?.name || it.name || 'Product',
+                price: Number(it.price || 0),
+                quantity: Number(it.quantity || 1),
+              }));
+              const value = Number(singleOrder.total || 0);
+              gtagEvent('purchase', {
+                transaction_id: String(singleOrder.id || guestSessionId),
+                value,
+                currency: 'EUR',
+                items,
+              });
+              console.log('🎯 Sent Enriched GA4 Purchase Event:', { transaction_id: singleOrder.id, value, items });
+            } catch (e) {
+              console.error('Failed to send enriched GA4 purchase event', e);
+            }
+          }
+        }
       } 
       
       // 2. USER FLOW

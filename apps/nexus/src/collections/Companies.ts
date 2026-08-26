@@ -22,6 +22,7 @@ function normalizeCompanyIds(input: unknown): number[] {
     .filter((id): id is number => Number.isFinite(id)) // Keep only finite numbers
 }
 
+
 /**
  * A reusable validator for hex color codes.
  * @param value The value to validate.
@@ -163,6 +164,102 @@ export const Companies: CollectionConfig = {
       options: ['trialing', 'active', 'past_due', 'cancelled'],
       label: 'Subscription Status',
     },
+    // --- START: INVENTORY PROVIDER FIELDS ---
+    {
+      type: 'collapsible',
+      label: 'Inventory Provider',
+      fields: [
+        {
+          name: 'inventoryProvider',
+          label: 'Inventory Provider',
+          type: 'select',
+          required: true,
+          defaultValue: 'manual',
+          options: [
+            { label: 'Manual (Payload stock field)', value: 'manual' },
+            { label: 'Loyverse', value: 'loyverse' },
+            { label: 'Square', value: 'square' },
+            { label: 'Lightspeed Retail', value: 'lightspeed' },
+            { label: 'uniCenta oPOS (MySQL)', value: 'unicenta' },
+          ],
+          admin: {
+            description: 'Which system this company\'s stock levels are sourced from. Determines which InventoryProvider adapter Nexus loads for this tenant.',
+          },
+        },
+
+        // --- Loyverse credentials ---
+        {
+          name: 'loyverseConfig',
+          type: 'group',
+          admin: {
+            condition: (_, siblingData) => siblingData?.inventoryProvider === 'loyverse',
+            description: 'Loyverse API credentials for this company.',
+          },
+          fields: [
+            { name: 'apiToken', type: 'text', label: 'Loyverse API Access Token' },
+            { name: 'storeId', type: 'text', label: 'Loyverse Store ID' },
+          ],
+        },
+
+        // --- Square credentials ---
+        {
+          name: 'squareConfig',
+          type: 'group',
+          admin: {
+            condition: (_, siblingData) => siblingData?.inventoryProvider === 'square',
+            description: 'Square API credentials for this company.',
+          },
+          fields: [
+            { name: 'accessToken', type: 'text', label: 'Square Access Token' },
+            { name: 'locationId', type: 'text', label: 'Square Location ID' },
+            {
+              name: 'environment',
+              type: 'select',
+              label: 'Environment',
+              defaultValue: 'sandbox',
+              options: [
+                { label: 'Sandbox', value: 'sandbox' },
+                { label: 'Production', value: 'production' },
+              ],
+            },
+          ],
+        },
+
+        // --- Lightspeed credentials ---
+        {
+          name: 'lightspeedConfig',
+          type: 'group',
+          admin: {
+            condition: (_, siblingData) => siblingData?.inventoryProvider === 'lightspeed',
+            description: 'Lightspeed Retail (X-Series) OAuth credentials for this company.',
+          },
+          fields: [
+            { name: 'accountId', type: 'text', label: 'Lightspeed Account ID' },
+            { name: 'clientId', type: 'text', label: 'Client ID' },
+            { name: 'clientSecret', type: 'text', label: 'Client Secret' },
+            { name: 'refreshToken', type: 'text', label: 'Refresh Token' },
+          ],
+        },
+
+        // --- uniCenta credentials (direct DB, not HTTP) ---
+        {
+          name: 'unicentaConfig',
+          type: 'group',
+          admin: {
+            condition: (_, siblingData) => siblingData?.inventoryProvider === 'unicenta',
+            description: 'Direct MySQL connection to this company\'s uniCenta oPOS database. No public API exists for uniCenta — this connects straight to their schema.',
+          },
+          fields: [
+            { name: 'host', type: 'text', label: 'MySQL Host' },
+            { name: 'port', type: 'number', label: 'MySQL Port', defaultValue: 3306 },
+            { name: 'schema', type: 'text', label: 'Database / Schema Name' },
+            { name: 'user', type: 'text', label: 'MySQL User' },
+            { name: 'password', type: 'text', label: 'MySQL Password' },
+          ],
+        },
+      ],
+    },
+    // --- END: INVENTORY PROVIDER FIELDS ---
     {
       name: 'domain',
       type: 'text',

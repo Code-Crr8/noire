@@ -176,14 +176,36 @@ export const AnalyticsDashboard: React.FC = () => {
   // ── Small chart / bar renderers ──────────────────────────────────────
 
   const renderTrendChart = (trend: TrendPoint[]) => {
-    if (!trend || trend.length < 2) return null
+    if (!trend || trend.length === 0) return null
     const values = trend.map((t) => parseInt(t.sessions, 10) || 0)
     const max = Math.max(...values, 1)
     const W = 600
     const H = 160
-    const pad = 10
-    const stepX = (W - pad * 2) / (trend.length - 1)
+    const pad = 20
 
+    if (trend.length === 1) {
+      const p = {
+        x: W / 2,
+        y: H / 2,
+        v: values[0],
+        date: trend[0].date,
+      }
+      return (
+        <div style={{ textAlign: 'center' }}>
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: '100%', height: '160px', display: 'block' }}>
+            <line x1={pad} y1={H / 2} x2={W - pad} y2={H / 2} stroke="#e2e8f0" strokeDasharray="4 4" strokeWidth={1} />
+            <circle cx={p.x} cy={p.y} r={6} fill="#3b82f6">
+              <title>{`${formatDateLabel(p.date)}: ${p.v.toLocaleString()} sessions`}</title>
+            </circle>
+          </svg>
+          <div style={{ fontSize: '0.75rem', opacity: 0.6, marginTop: '0.25rem' }}>
+            Showing 1 day of recorded traffic ({formatDateLabel(p.date)}: {p.v.toLocaleString()} sessions).
+          </div>
+        </div>
+      )
+    }
+
+    const stepX = (W - pad * 2) / (trend.length - 1)
     const points = values.map((v, i) => ({
       x: pad + i * stepX,
       y: H - pad - (v / max) * (H - pad * 2),
@@ -506,7 +528,7 @@ export const AnalyticsDashboard: React.FC = () => {
               The single most useful thing to watch here: a sudden flat line
               usually means tracking broke (tag not firing, consent blocked
               it, etc.) rather than traffic actually dropping to zero. */}
-          {data.trend && data.trend.length > 1 && (
+          {data.trend && data.trend.length >= 1 && (
             <div style={{ ...sectionCardStyle, marginBottom: '1.5rem' }}>
               <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.1rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 📉 Sessions Over Time
@@ -566,7 +588,7 @@ export const AnalyticsDashboard: React.FC = () => {
                 be combined in the same runReport call as session-scoped
                 metrics like sessions/transactions/totalRevenue — GA4 rejects
                 that combination. Query this as a separate report. */}
-            {data.topProducts && data.topProducts.length > 0 && (
+            {data.topProducts && (
               <div style={sectionCardStyle}>
                 <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.1rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   🍽️ Top Products
@@ -581,17 +603,25 @@ export const AnalyticsDashboard: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {data.topProducts.map((p, i) => (
-                        <tr key={i} style={{ borderBottom: '1px solid var(--theme-elevation-150, #f1f5f9)' }}>
-                          <td style={{ padding: '0.65rem 0', fontWeight: 600 }}>{p.name}</td>
-                          <td style={{ padding: '0.65rem 0.5rem', textAlign: 'right', fontWeight: 600 }}>
-                            {formatCurrency(p.revenue)}
-                          </td>
-                          <td style={{ padding: '0.65rem 0', textAlign: 'right', opacity: 0.8 }}>
-                            {formatNumber(p.unitsSold)}
+                      {data.topProducts.length > 0 ? (
+                        data.topProducts.map((p, i) => (
+                          <tr key={i} style={{ borderBottom: '1px solid var(--theme-elevation-150, #f1f5f9)' }}>
+                            <td style={{ padding: '0.65rem 0', fontWeight: 600 }}>{p.name}</td>
+                            <td style={{ padding: '0.65rem 0.5rem', textAlign: 'right', fontWeight: 600 }}>
+                              {formatCurrency(p.revenue)}
+                            </td>
+                            <td style={{ padding: '0.65rem 0', textAlign: 'right', opacity: 0.8 }}>
+                              {formatNumber(p.unitsSold)}
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={3} style={{ padding: '1rem', textAlign: 'center', opacity: 0.5 }}>
+                            No product sales recorded yet for this period
                           </td>
                         </tr>
-                      ))}
+                      )}
                     </tbody>
                   </table>
                 </div>

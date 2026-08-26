@@ -13,14 +13,57 @@ function loadEnvVars() {
 
 async function getGoogleAccessToken(): Promise<string> {
   loadEnvVars()
-  const email = process.env.GA4_SERVICE_ACCOUNT_EMAIL
+  let email = process.env.GA4_SERVICE_ACCOUNT_EMAIL
   const rawKey = process.env.GA4_SERVICE_ACCOUNT_PRIVATE_KEY
 
-  if (!email || !rawKey) {
-    throw new Error('GA4_SERVICE_ACCOUNT_EMAIL or GA4_SERVICE_ACCOUNT_PRIVATE_KEY is not set')
+  if (!rawKey) {
+    throw new Error('GA4_SERVICE_ACCOUNT_PRIVATE_KEY is not set')
   }
 
-  const privateKey = rawKey.replace(/\\n/g, '\n')
+  let privateKey = rawKey.trim()
+
+  // Handle surrounding quotes that might be present in production/Vercel environments
+  if (privateKey.startsWith('"') && privateKey.endsWith('"')) {
+    privateKey = privateKey.slice(1, -1)
+  }
+  if (privateKey.startsWith("'") && privateKey.endsWith("'")) {
+    privateKey = privateKey.slice(1, -1)
+  }
+
+  // Detect base64 encoding (e.g. base64-encoded JSON or base64-encoded PEM key)
+  if (!privateKey.includes('-----BEGIN PRIVATE KEY-----') && !privateKey.startsWith('{')) {
+    try {
+      const decoded = Buffer.from(privateKey, 'base64').toString('utf8')
+      if (decoded.includes('-----BEGIN PRIVATE KEY-----') || decoded.startsWith('{')) {
+        privateKey = decoded.trim()
+      }
+    } catch (e) {
+      // Not base64 or failed to decode, keep original
+    }
+  }
+
+  // Detect if the key is actually the entire service account JSON (raw or decoded)
+  if (privateKey.startsWith('{')) {
+    try {
+      const serviceAccount = JSON.parse(privateKey)
+      if (serviceAccount.private_key) {
+        privateKey = serviceAccount.private_key
+      }
+      if (serviceAccount.client_email && !email) {
+        email = serviceAccount.client_email
+      }
+    } catch (e) {
+      // Failed to parse JSON, keep original
+    }
+  }
+
+  if (!email) {
+    throw new Error('GA4_SERVICE_ACCOUNT_EMAIL is not set')
+  }
+
+  // Replace raw \n character sequence with actual newline characters
+  privateKey = privateKey.split(String.raw`\n`).join('\n')
+
   const now = Math.floor(Date.now() / 1000)
 
   const base64url = (input: string | object): string => {
@@ -104,20 +147,33 @@ export async function GET(req: NextRequest) {
   try {
     const accessToken = await getGoogleAccessToken()
 
-    // 1. Core KPI metrics
-    const kpiReport = await runReport(propertyId, accessToken, {
+    const kpiMetrics = [
+      { name: 'sessions' },
+      { name: 'screenPageViews' },
+      { name: 'activeUsers' },
+      { name: 'bounceRate' },
+      { name: 'averageSessionDuration' },
+      { name: 'totalRevenue' },
+      { name: 'transactions' },
+      { name: 'averagePurchaseRevenue' },
+    ]
+
+    const previousDateRange = { startDate: `${days * 2}daysAgo`, endDate: `${days + 1}daysAgo` }
+
+    // 1. Core KPI metrics & Ecommerce
+    const kpiReportPromise = runReport(propertyId, accessToken, {
       dateRanges: [dateRange],
-      metrics: [
-        { name: 'sessions' },
-        { name: 'screenPageViews' },
-        { name: 'activeUsers' },
-        { name: 'bounceRate' },
-        { name: 'averageSessionDuration' },
-      ],
+      metrics: kpiMetrics,
     })
 
-    // 2. Top pages by pageviews
-    const pagesReport = await runReport(propertyId, accessToken, {
+    // 2. Previous Period KPIs & Ecommerce for delta comparison
+    const previousKpiReportPromise = runReport(propertyId, accessToken, {
+      dateRanges: [previousDateRange],
+      metrics: kpiMetrics,
+    }).catch(() => null)
+
+    // 3. Top pages by pageviews
+    const pagesReportPromise = runReport(propertyId, accessToken, {
       dateRanges: [dateRange],
       dimensions: [{ name: 'pagePath' }, { name: 'pageTitle' }],
       metrics: [{ name: 'screenPageViews' }, { name: 'sessions' }],
@@ -125,8 +181,8 @@ export async function GET(req: NextRequest) {
       limit: 10,
     })
 
-    // 3. Country breakdown
-    const countryReport = await runReport(propertyId, accessToken, {
+    // 4. Country breakdown
+    const countryReportPromise = runReport(propertyId, accessToken, {
       dateRanges: [dateRange],
       dimensions: [{ name: 'country' }],
       metrics: [{ name: 'sessions' }, { name: 'activeUsers' }],
@@ -134,15 +190,51 @@ export async function GET(req: NextRequest) {
       limit: 10,
     })
 
-    // 4. Daily timeseries for sparkline
-    const timeseriesReport = await runReport(propertyId, accessToken, {
+    // 5. Daily timeseries for trend chart
+    const timeseriesReportPromise = runReport(propertyId, accessToken, {
       dateRanges: [dateRange],
       dimensions: [{ name: 'date' }],
       metrics: [{ name: 'sessions' }, { name: 'activeUsers' }],
       orderBys: [{ dimension: { dimensionName: 'date' }, desc: false }],
     })
 
-    // Parse KPI row
+    // 6. Traffic channels breakdown
+    const channelsReportPromise = runReport(propertyId, accessToken, {
+      dateRanges: [dateRange],
+      dimensions: [{ name: 'sessionDefaultChannelGroup' }],
+      metrics: [{ name: 'sessions' }],
+      orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
+      limit: 10,
+    }).catch(() => null)
+
+    // 7. Top products (item-scoped query)
+    const topProductsReportPromise = runReport(propertyId, accessToken, {
+      dateRanges: [dateRange],
+      dimensions: [{ name: 'itemName' }],
+      metrics: [{ name: 'itemRevenue' }, { name: 'itemsPurchased' }],
+      orderBys: [{ metric: { metricName: 'itemRevenue' }, desc: true }],
+      limit: 10,
+    }).catch(() => null)
+
+    const [
+      kpiReport,
+      previousKpiReport,
+      pagesReport,
+      countryReport,
+      timeseriesReport,
+      channelsReport,
+      topProductsReport,
+    ] = await Promise.all([
+      kpiReportPromise,
+      previousKpiReportPromise,
+      pagesReportPromise,
+      countryReportPromise,
+      timeseriesReportPromise,
+      channelsReportPromise,
+      topProductsReportPromise,
+    ])
+
+    // Parse KPI & Ecommerce row
     const kpiRow = kpiReport.rows?.[0]
     const kpi = {
       sessions: kpiRow?.metricValues?.[0]?.value ?? '0',
@@ -150,6 +242,32 @@ export async function GET(req: NextRequest) {
       activeUsers: kpiRow?.metricValues?.[2]?.value ?? '0',
       bounceRate: kpiRow?.metricValues?.[3]?.value ?? '0',
       avgSessionDuration: kpiRow?.metricValues?.[4]?.value ?? '0',
+    }
+
+    const ecommerce = {
+      revenue: kpiRow?.metricValues?.[5]?.value ?? '0',
+      transactions: kpiRow?.metricValues?.[6]?.value ?? '0',
+      averageOrderValue: kpiRow?.metricValues?.[7]?.value ?? '0',
+    }
+
+    // Previous period delta parsing
+    let previousPeriod: any = undefined
+    if (previousKpiReport?.rows?.[0]) {
+      const prevRow = previousKpiReport.rows[0]
+      previousPeriod = {
+        kpi: {
+          sessions: prevRow.metricValues?.[0]?.value ?? '0',
+          pageviews: prevRow.metricValues?.[1]?.value ?? '0',
+          activeUsers: prevRow.metricValues?.[2]?.value ?? '0',
+          bounceRate: prevRow.metricValues?.[3]?.value ?? '0',
+          avgSessionDuration: prevRow.metricValues?.[4]?.value ?? '0',
+        },
+        ecommerce: {
+          revenue: prevRow.metricValues?.[5]?.value ?? '0',
+          transactions: prevRow.metricValues?.[6]?.value ?? '0',
+          averageOrderValue: prevRow.metricValues?.[7]?.value ?? '0',
+        },
+      }
     }
 
     const topPages = (pagesReport.rows ?? []).map((row: any) => ({
@@ -165,13 +283,40 @@ export async function GET(req: NextRequest) {
       activeUsers: row.metricValues?.[1]?.value ?? '0',
     }))
 
-    const timeseries = (timeseriesReport.rows ?? []).map((row: any) => ({
+    const trend = (timeseriesReport.rows ?? []).map((row: any) => ({
       date: row.dimensionValues?.[0]?.value ?? '',
       sessions: row.metricValues?.[0]?.value ?? '0',
-      activeUsers: row.metricValues?.[1]?.value ?? '0',
     }))
 
-    return NextResponse.json({ kpi, topPages, countries, timeseries, days }, { status: 200 })
+    const channels = channelsReport?.rows
+      ? channelsReport.rows.map((row: any) => ({
+          channel: row.dimensionValues?.[0]?.value ?? 'Unassigned',
+          sessions: row.metricValues?.[0]?.value ?? '0',
+        }))
+      : []
+
+    const topProducts = topProductsReport?.rows
+      ? topProductsReport.rows.map((row: any) => ({
+          name: row.dimensionValues?.[0]?.value ?? '',
+          revenue: row.metricValues?.[0]?.value ?? '0',
+          unitsSold: row.metricValues?.[1]?.value ?? '0',
+        }))
+      : []
+
+    return NextResponse.json(
+      {
+        kpi,
+        ecommerce,
+        previousPeriod,
+        trend,
+        channels,
+        topPages,
+        topProducts,
+        countries,
+        days,
+      },
+      { status: 200 },
+    )
   } catch (err: any) {
     console.error('[GA4 Analytics API]', err)
     return NextResponse.json({ error: err.message }, { status: 500 })

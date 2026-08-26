@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { OrdersModal } from './OrdersModal';
 import { useCart } from '@/providers/CartProvider';
+import PurchaseTracker from '@/components/analytics/PurchaseTracker';
 
 export function OrderSuccessManager() {
   const [isOpen, setIsOpen] = useState(false);
@@ -64,12 +65,15 @@ export function OrderSuccessManager() {
   }, [searchParams, clearCart]);
 
   return (
-    <OrdersModal 
-      isOpen={isOpen} 
-      onClose={() => setIsOpen(false)} 
-      isSuccess={isSuccess}
-      isCancelled={isCancelled}
-      guestSessionId={guestSessionId}
-    />
+    <>
+      <PurchaseTracker />
+      <OrdersModal 
+        isOpen={isOpen} 
+        onClose={() => setIsOpen(false)} 
+        isSuccess={isSuccess}
+        isCancelled={isCancelled}
+        guestSessionId={guestSessionId}
+      />
+    </>
   );
 }

@@ -1,5 +1,5 @@
 "use client"
-import { Suspense, useCallback, useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import Script from 'next/script'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useCookieConsent } from '@/components/analytics/CookieConsentProvider'
@@ -21,7 +21,7 @@ function initializeGA(url: string) {
   }
 }
 
-function GoogleAnalyticsInner() {
+export default function GoogleAnalytics() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { consent } = useCookieConsent()
@@ -58,13 +58,5 @@ function GoogleAnalyticsInner() {
           gtag('config', '${GA_ID}', { send_page_view: false });`}
       </Script>
     </>
-  )
-}
-
-export default function GoogleAnalytics() {
-  return (
-    <Suspense fallback={null}>
-      <GoogleAnalyticsInner />
-    </Suspense>
   )
 }

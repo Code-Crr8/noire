@@ -3,6 +3,7 @@
 import { useCart } from "@/providers/CartProvider"
 import { useAuth } from "@/providers/AuthProvider"
 import { useEffect, useMemo, useState, useCallback, useRef } from "react"
+import { gtagEvent } from "@/components/analytics/gtag"
 
 interface ShippingMethod {
   id: string
@@ -258,6 +259,31 @@ export function CheckoutSummary() {
 
       const stripeData = await stripeRes.json()
       if (stripeData.url) {
+        // Save pending purchase payload for GA4 before clearing cart & redirecting
+        try {
+          const pendingPurchase = {
+            transaction_id: `order_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+            value: shippingCalculated ? totalWithShipping : cartTotal,
+            currency: 'EUR',
+            items: items.map((item) => ({
+              item_id: String(item.id),
+              item_name: item.name,
+              price: item.price,
+              quantity: item.quantity,
+            })),
+          }
+          if (typeof window !== 'undefined') {
+            sessionStorage.setItem('pending_ga4_purchase', JSON.stringify(pendingPurchase))
+          }
+          gtagEvent('begin_checkout', {
+            currency: 'EUR',
+            value: shippingCalculated ? totalWithShipping : cartTotal,
+            items: pendingPurchase.items,
+          })
+        } catch (e) {
+          console.warn('Failed to store pending GA4 purchase', e)
+        }
+
         clearCart()
         window.location.href = stripeData.url
       } else {

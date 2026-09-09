@@ -111,7 +111,7 @@ export function CheckoutSummary() {
   const shippingTotal = selectedShippingMethod?.price ?? 0
   const totalWithShipping = cartTotal + shippingTotal
 
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
+  const baseUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
 
   // Get the active delivery address (billing or separate shipping)
   const activeDeliveryAddress = useMemo(() => {

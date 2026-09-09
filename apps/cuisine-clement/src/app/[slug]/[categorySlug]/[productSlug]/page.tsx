@@ -43,7 +43,7 @@ function DynamicStyles({ theme }: { theme: Theme }) {
 
 // --- DATA FETCHING ---
 async function getProductData(productSlug: string) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const apiUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
   const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
 
   const res = await fetch(`${apiUrl}/api/store/products/${productSlug}`, {
@@ -91,7 +91,7 @@ export default async function DeepProductPage({
   if (!data || !data.product) notFound();
 
   const { product, site, navigation, theme } = data;
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const apiUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
   const mainImageUrl = product.images?.[0]?.url ? `${apiUrl}${product.images[0].url}` : null;
 
   // --- SMART BREADCRUMBS ---

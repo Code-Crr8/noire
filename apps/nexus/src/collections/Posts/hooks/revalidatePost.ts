@@ -4,7 +4,7 @@ import type { Post } from '../../../payload-types'
 
 const revalidate = async (path: string, tag: string) => {
   try {
-    const res = await fetch(`${process.env.PAYLOAD_PUBLIC_SERVER_URL}/api/revalidate?path=${path}&tag=${tag}`)
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/revalidate?path=${path}&tag=${tag}`)
     if (!res.ok) {
       console.error(`Error revalidating path ${path} and tag ${tag}: ${res.statusText}`)
     }

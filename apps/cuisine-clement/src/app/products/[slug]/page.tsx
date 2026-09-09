@@ -63,7 +63,7 @@ function DynamicStyles({ theme }: { theme: any }) {
 
 // --- Data Fetching ---
 async function getProductData(slug: string) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const apiUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
   const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
 
   const res = await fetch(`${apiUrl}/api/store/products/${slug}`, {
@@ -100,7 +100,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (!data || !data.product) notFound();
 
   const { product, site, navigation, theme } = data;
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const apiUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
   const mainImageUrl = product.images?.[0]?.url ? `${apiUrl}${product.images[0].url}` : null;
 
   // Breadcrumb Logic

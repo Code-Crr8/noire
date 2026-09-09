@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 // Get backend config from environment variables
-const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+const backendUrl = process.env.NEXT_PUBLIC_SERVER_URL;
 const backendHostname = backendUrl ? new URL(backendUrl).hostname : null;
 
 // Get S3 config from environment variables
@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
       {
         source: '/api/:path*',
         // Points to your SINGLE backend
-        destination: `${process.env.NEXT_PUBLIC_API_URL}/api/:path*`, 
+        destination: `${process.env.NEXT_PUBLIC_SERVER_URL}/api/:path*`, 
       },
     ];
   },

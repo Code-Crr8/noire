@@ -26,7 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
   
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const API_URL = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
   const API_KEY = process.env.NEXT_PUBLIC_API_KEY || '';
 
   // 1. Check if user is already logged in (on page load)

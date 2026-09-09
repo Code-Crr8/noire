@@ -60,7 +60,7 @@ export function ProductFilterBlock({
     // Fetch brands and categories from your API
     const fetchFilterOptions = async () => {
       try {
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+        const baseUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
         
         // Fetch brands
         const brandsRes = await fetch(`${baseUrl}/api/brands`);

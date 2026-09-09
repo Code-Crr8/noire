@@ -100,7 +100,7 @@ function DynamicStyles({ theme }: { theme: Theme }) {
 const getPageData = cache(async (slug: string) => {
   const headersList = await headers();
   const acceptHeader = headersList.get('accept');
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+  const apiUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
   const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
   console.log('Using API URL:', apiUrl);
 

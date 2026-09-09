@@ -47,7 +47,7 @@ export function ProductGrid({
       setError(null);
       
       try {
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+        const baseUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
         const apiUrl = new URL('/api/store/products', baseUrl);
         
         const params = new URLSearchParams();

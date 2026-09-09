@@ -81,7 +81,7 @@ export function OrdersModal({
     }
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+      const baseUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
       let data;
 
       // 1. GUEST FLOW

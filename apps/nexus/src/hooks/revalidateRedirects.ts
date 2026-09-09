@@ -5,7 +5,7 @@ export const revalidateRedirects: CollectionAfterChangeHook = ({ doc, req: { pay
 
   const revalidate = async () => {
     try {
-      const res = await fetch(`${process.env.PAYLOAD_PUBLIC_SERVER_URL}/api/revalidate?tag=redirects`)
+      const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/revalidate?tag=redirects`)
       if (res.ok) {
         payload.logger.info(`Revalidated redirects`)
       } else {

@@ -33,7 +33,7 @@ export const sendOrderConfirmation: CollectionAfterChangeHook = async ({
         </tr>
       `}).join('');
 
-      const appUrl = process.env.NEXT_PUBLIC_SERVER_URL || process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3000';
+      const appUrl = process.env.NEXT_PUBLIC_SERVER_URL || process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
       const shippingMethodName = doc.shippingMethod?.name || doc.shippingMethod?.serviceLevel || doc.shippingMethod?.methodId || 'Verzending';
       const shippingPrice = doc.shippingMethod?.price ? `€${Number(doc.shippingMethod.price).toFixed(2)}` : '€0.00';
       const address = doc.shippingAddress ? [

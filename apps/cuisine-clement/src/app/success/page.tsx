@@ -65,7 +65,7 @@ function DynamicStyles({ theme }: { theme: Theme }) {
 // --- DATA FETCHING ---
 async function getThemeData(): Promise<Theme> {
   await headers()
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
+  const apiUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
   const apiKey = process.env.NEXT_PUBLIC_API_KEY || ''
 
   try {

@@ -6,7 +6,7 @@ export const revalidateFooter: CollectionAfterChangeHook = ({ doc, req: { payloa
 
     const revalidate = async () => {
       try {
-        const res = await fetch(`${process.env.PAYLOAD_PUBLIC_SERVER_URL}/api/revalidate?tag=global_footer`)
+        const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/revalidate?tag=global_footer`)
         if (res.ok) {
           payload.logger.info(`Revalidated footer`)
         } else {

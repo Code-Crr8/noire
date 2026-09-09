@@ -78,7 +78,7 @@ export default buildConfig({
     },
   }),
   collections: [Pages, Posts, Media, Categories, Tags, Companies, Users, Header, Footer, Products, Orders, Cart, Discounts, Brands,ShippingMethods, Payments],
-  cors: [getServerSideURL(), 'http://localhost:3001', 'https://ecommerce-template-cms-frontend.vercel.app', process.env.PAYLOAD_PUBLIC_SERVER_URL].filter(Boolean) as string[],
+  cors: [getServerSideURL(), 'http://localhost:3001', 'https://ecommerce-template-cms-frontend.vercel.app', process.env.NEXT_PUBLIC_SERVER_URL].filter(Boolean) as string[],
   globals: [Analytics, FilterSettings],
   localization: {
     locales: [

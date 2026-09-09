@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from '@/providers/CartProvider';
@@ -48,7 +49,9 @@ export default function RootLayout({
       >
         <CookieConsentProvider>
           <AuthProvider>
-            <GoogleAnalytics />
+            <Suspense fallback={null}>
+              <GoogleAnalytics />
+            </Suspense>
             <CartProvider>
               {/* Global Cart Drawer (Slide-out) */}
               <CartDrawer />

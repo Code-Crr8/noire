@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 // Get backend config from environment variables
 const backendUrl = process.env.NEXT_PUBLIC_SERVER_URL;
 const backendHostname = backendUrl ? new URL(backendUrl).hostname : null;
+const apiUrl = process.env.NEXT_PUBLIC_SERVER_URL;
 
 // Get S3 config from environment variables
 const s3BucketName = process.env.NEXT_PUBLIC_S3_BUCKET_NAME;
@@ -13,14 +14,18 @@ const s3Hostname = s3BucketName && s3Region
 
 const nextConfig: NextConfig = {
    async rewrites() {
-    return [
-      {
-        source: '/api/:path*',
-        // Points to your SINGLE backend
-        destination: `${process.env.NEXT_PUBLIC_SERVER_URL}/api/:path*`, 
-      },
-    ];
-  },
+     if (!apiUrl) {
+       return [];
+     }
+
+     return [
+       {
+         source: '/api/:path*',
+         // Points to your SINGLE backend
+         destination: `${apiUrl}/api/:path*`,
+       },
+     ];
+   },
   /* config options here */
   images: {
     unoptimized: process.env.NODE_ENV !== 'production',

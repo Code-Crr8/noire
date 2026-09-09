@@ -450,12 +450,56 @@ export const Companies: CollectionConfig = {
                     description: 'Public Stripe key used by this company storefront.',
                   },
                 },
+                  ],
+            },
+             {
+              type: 'collapsible',
+              label: 'Shipment provider',
+              fields: [
+
+                {
+                  name: 'sendcloudPublicKey',
+                  type: 'text',
+                  access: adminOnly,
+                  label: 'Sendcloud Public Key',
+                },
+                {
+                  name: 'sendcloudSecretKey',
+                  type: 'text',
+                  access: adminOnly,
+                  label: 'Sendcloud Secret Key',
+                },
+              
               ],
+            },
+
+             {
+              type: 'collapsible',
+              label: 'Email provider',
+              fields: [
+                
+                 {
+                  name: 'resendDefaultEmail',
+                  type: 'email',
+                  label: 'Resend Default Email',
+                },
+                {
+                  name: 'resendDefaultName',
+                  type: 'text',
+                  label: 'Resend Default Name',
+                },
+                  {
+                  name: 'resendApiKey',
+                  type: 'text',
+                  access: adminOnly,
+                  label: 'Resend API Key',
+                },
+   ],
             },
 
             {
               type: 'collapsible',
-              label: 'API Key',
+              label: 'Frontend API Key',
               fields: [
                 {
                   name: 'apiKey',

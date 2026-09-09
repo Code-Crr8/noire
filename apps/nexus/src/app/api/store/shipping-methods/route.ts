@@ -30,9 +30,7 @@ function normalizeCountryCode(country: string): string {
   return country.toUpperCase()
 }
 
-function getSendcloudHeaders(): Record<string, string> | null {
-  const pub = process.env.SENDCLOUD_PUBLIC_KEY
-  const sec = process.env.SENDCLOUD_SECRET_KEY
+function getSendcloudHeaders(pub?: string | null, sec?: string | null): Record<string, string> | null {
 
   console.log('[Sendcloud] Checking credentials...')
   console.log('[Sendcloud] SENDCLOUD_PUBLIC_KEY:', pub ? `${pub.substring(0, 8)}...` : 'NOT SET')
@@ -47,10 +45,10 @@ function getSendcloudHeaders(): Record<string, string> | null {
   }
 }
 
-async function getSendcloudRates(addressTo: any) {
+async function getSendcloudRates(addressTo: any, company: { sendcloudPublicKey?: string | null; sendcloudSecretKey?: string | null }) {
   console.log('--- [1/4] Starting getSendcloudRates ---')
 
-  const headers = getSendcloudHeaders()
+  const headers = getSendcloudHeaders(company.sendcloudPublicKey, company.sendcloudSecretKey)
   if (!headers) {
     console.error('--- [ERROR] Missing Sendcloud API Keys! Check .env.local ---')
     return null
@@ -214,11 +212,26 @@ export async function OPTIONS() {
 }
 
 // GET: Fetch default shipping methods (BE → BE)
-export async function GET() {
+async function getCompany(payload: Awaited<ReturnType<typeof getPayload>>, request: NextRequest) {
+  const origin = request.headers.get('origin')
+  const domain = origin ? new URL(origin).host : null
+  if (!domain) return null
+  const result = await payload.find({
+    collection: 'companies',
+    where: { domain: { equals: domain } },
+    limit: 1,
+    overrideAccess: true,
+  })
+  return result.docs[0] ?? null
+}
+
+export async function GET(request: NextRequest) {
   const payload = await getPayload({ config: configPromise })
 
   try {
-    const rates = await getSendcloudRates({ country: defaultAddress.country })
+    const company = await getCompany(payload, request)
+    if (!company) return NextResponse.json({ error: 'Company not found for request origin.' }, { status: 404, headers: corsHeaders })
+    const rates = await getSendcloudRates({ country: defaultAddress.country }, company)
 
     if (rates && rates.length > 0) {
       return NextResponse.json({ methods: rates }, { status: 200, headers: corsHeaders })
@@ -266,14 +279,17 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const rates = await getSendcloudRates(addressTo)
+    const payload = await getPayload({ config: configPromise })
+    const company = await getCompany(payload, req)
+    if (!company) return NextResponse.json({ error: 'Company not found for request origin.' }, { status: 404, headers: corsHeaders })
+    const rates = await getSendcloudRates(addressTo, company)
 
     if (rates && rates.length > 0) {
       return NextResponse.json({ methods: rates }, { status: 200, headers: corsHeaders })
     }
 
     // Fallback to GET (database methods)
-    return GET()
+    return GET(req)
   } catch (error) {
     console.error('Shipping rate calculation failed:', error)
     return NextResponse.json(

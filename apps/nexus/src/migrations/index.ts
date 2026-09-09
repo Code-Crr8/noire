@@ -5,6 +5,8 @@ import * as migration_20260909123000_add_company_ga4_property_id from './2026090
 import * as migration_20260909130000_add_company_ga4_credentials from './20260909130000_add_company_ga4_credentials';
 import * as migration_20260909141000_add_company_stripe_credentials from './20260909141000_add_company_stripe_credentials';
 import * as migration_20260909142000_add_company_stripe_publishable_key from './20260909142000_add_company_stripe_publishable_key';
+import * as migration_20260909145000_add_company_sendcloud_credentials from './20260909145000_add_company_sendcloud_credentials';
+import * as migration_20260909150000_add_company_resend_credentials from './20260909150000_add_company_resend_credentials';
 
 export const migrations = [
   {
@@ -41,5 +43,15 @@ export const migrations = [
     up: migration_20260909142000_add_company_stripe_publishable_key.up,
     down: migration_20260909142000_add_company_stripe_publishable_key.down,
     name: '20260909142000_add_company_stripe_publishable_key',
+  },
+  {
+    up: migration_20260909145000_add_company_sendcloud_credentials.up,
+    down: migration_20260909145000_add_company_sendcloud_credentials.down,
+    name: '20260909145000_add_company_sendcloud_credentials',
+  },
+  {
+    up: migration_20260909150000_add_company_resend_credentials.up,
+    down: migration_20260909150000_add_company_resend_credentials.down,
+    name: '20260909150000_add_company_resend_credentials',
   },
 ];

@@ -287,6 +287,27 @@ export const Companies: CollectionConfig = {
         description: 'The Google Analytics 4 property ID for this company.',
       },
     },
+    {
+      name: 'ga4ServiceAccountEmail',
+      type: 'email',
+      label: 'GA4 Service Account Email',
+    },
+    {
+      name: 'ga4ServiceAccountPrivateKey',
+      type: 'textarea',
+      label: 'GA4 Service Account Private Key',
+      admin: {
+        description: 'Private key used only by the server to access this company\'s GA4 property.',
+      },
+    },
+    {
+      name: 'nextPublicGaId',
+      type: 'text',
+      label: 'GA4 Measurement ID',
+      admin: {
+        description: 'The GA4 measurement ID used by the company storefront (for example G-XXXXXXXXXX).',
+      },
+    },
     // --- END: ORIGINAL FIELDS ---
 
     // --- START: NEW MATERIAL 3 THEME FIELDS (RESTRUCTURED) ---

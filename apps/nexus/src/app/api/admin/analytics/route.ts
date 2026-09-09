@@ -37,13 +37,9 @@ function getCompanyIds(company: unknown): number[] {
   })
 }
 
-async function getGoogleAccessToken(): Promise<string> {
-  loadEnvVars()
-  let email = process.env.GA4_SERVICE_ACCOUNT_EMAIL
-  const rawKey = process.env.GA4_SERVICE_ACCOUNT_PRIVATE_KEY
-
+async function getGoogleAccessToken(email: string | null | undefined, rawKey: string | null | undefined): Promise<string> {
   if (!rawKey) {
-    throw new Error('GA4_SERVICE_ACCOUNT_PRIVATE_KEY is not set')
+    throw new Error('GA4 service account private key is not configured for this company')
   }
 
   let privateKey = rawKey.trim()
@@ -84,7 +80,7 @@ async function getGoogleAccessToken(): Promise<string> {
   }
 
   if (!email) {
-    throw new Error('GA4_SERVICE_ACCOUNT_EMAIL is not set')
+    throw new Error('GA4 service account email is not configured for this company')
   }
 
   // Replace raw \n character sequence with actual newline characters
@@ -211,6 +207,8 @@ export async function GET(req: NextRequest) {
   }
 
   let propertyId: string | undefined
+  let serviceAccountEmail: string | null | undefined
+  let serviceAccountPrivateKey: string | null | undefined
   try {
     const company = await payloadInstance.findByID({
       collection: 'companies',
@@ -218,6 +216,8 @@ export async function GET(req: NextRequest) {
       depth: 0,
     })
     propertyId = company.ga4PropertyId ?? undefined
+    serviceAccountEmail = company.ga4ServiceAccountEmail
+    serviceAccountPrivateKey = company.ga4ServiceAccountPrivateKey
   } catch (error) {
     console.error('Failed to load company GA4 configuration', error)
     return NextResponse.json({ error: 'Failed to load company analytics configuration' }, { status: 500 })
@@ -231,7 +231,7 @@ export async function GET(req: NextRequest) {
   const dateRange = { startDate: `${days}daysAgo`, endDate: 'today' }
 
   try {
-    const accessToken = await getGoogleAccessToken()
+    const accessToken = await getGoogleAccessToken(serviceAccountEmail, serviceAccountPrivateKey)
 
     const kpiMetrics = [
       { name: 'sessions' },

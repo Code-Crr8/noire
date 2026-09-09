@@ -13,7 +13,7 @@ cp .env.example .env.local
 
 2. Fill in your local secrets for:
 	- `DATABASE_URI`
-	- `NEXT_PUBLIC_API_KEY`
+	- `API_KEY`
 	- `RESEND_API_KEY`
 	- `STRIPE_SECRET_KEY`
 	- `SHIPPO_API_TOKEN`

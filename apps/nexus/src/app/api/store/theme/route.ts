@@ -4,7 +4,7 @@ import configPromise from '@payload-config';
 import crypto from 'crypto';
 
 export async function GET(req: NextRequest) {
-  const apiKey = req.headers.get('NEXT_PUBLIC_API_KEY');
+  const apiKey = req.headers.get('API_KEY');
 
   const payload = await getPayload({ config: configPromise });
 

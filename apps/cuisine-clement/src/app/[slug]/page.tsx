@@ -101,13 +101,13 @@ const getPageData = cache(async (slug: string) => {
   const headersList = await headers();
   const acceptHeader = headersList.get('accept');
   const apiUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
-  const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
+  const apiKey = process.env.API_KEY || '';
   console.log('Using API URL:', apiUrl);
 
   const pageRes = await fetch(`${apiUrl}/api/store/pagedata/${slug}`, {
     headers: {
       'Accept': acceptHeader || 'application/json',
-      'NEXT_PUBLIC_API_KEY': apiKey,
+      'API_KEY': apiKey,
     },
     next: { revalidate: 60 } 
   });
@@ -127,7 +127,7 @@ const getPageData = cache(async (slug: string) => {
       const themeRes = await fetch(themeUrl, {
         headers: {
           'Accept': 'application/json',
-          'NEXT_PUBLIC_API_KEY': apiKey,
+          'API_KEY': apiKey,
         },
         next: { revalidate: 3600 }
       });

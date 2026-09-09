@@ -179,7 +179,7 @@ function isMobileDevice(userAgent: string | null): boolean {
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const apiKey = req.headers.get('NEXT_PUBLIC_API_KEY')
+  const apiKey = req.headers.get('API_KEY')
   const userAgent = req.headers.get('user-agent')
   const isMobile = isMobileDevice(userAgent)
   const acceptHeader = req.headers.get('accept');

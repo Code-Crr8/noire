@@ -27,7 +27,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   
   const API_URL = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
-  const API_KEY = process.env.NEXT_PUBLIC_API_KEY || '';
+  const API_KEY = process.env.API_KEY || '';
 
   // 1. Check if user is already logged in (on page load)
   useEffect(() => {
@@ -83,7 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         headers: { 
           'Content-Type': 'application/json',
           // ⚠️ THIS IS CRITICAL: Send the Shop's API Key
-        //  'NEXT_PUBLIC_API_KEY': API_KEY 
+        //  'API_KEY': API_KEY 
         },
         body: JSON.stringify({ 
           email, 

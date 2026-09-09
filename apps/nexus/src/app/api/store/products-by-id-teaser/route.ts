@@ -10,7 +10,7 @@ export async function OPTIONS(req: NextRequest) {
     headers: {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET,OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, NEXT_PUBLIC_API_KEY',
+      'Access-Control-Allow-Headers': 'Content-Type, API_KEY',
     },
   })
 }
@@ -18,7 +18,7 @@ export async function OPTIONS(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const ids = searchParams.get('ids')
-  const apiKey = req.headers.get('NEXT_PUBLIC_API_KEY')
+  const apiKey = req.headers.get('API_KEY')
 
   if (!ids) {
     return NextResponse.json({ error: 'Missing ids parameter' }, { status: 400, headers: { 'Access-Control-Allow-Origin': '*' } })

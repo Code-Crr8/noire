@@ -64,12 +64,12 @@ function DynamicStyles({ theme }: { theme: any }) {
 // --- Data Fetching ---
 async function getProductData(slug: string) {
   const apiUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
-  const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
+  const apiKey = process.env.API_KEY || '';
 
   const res = await fetch(`${apiUrl}/api/store/products/${slug}`, {
     headers: { 
       'Accept': 'application/json',
-      'NEXT_PUBLIC_API_KEY': apiKey
+      'API_KEY': apiKey
     },
     next: { revalidate: 60, tags: [`product-${slug}`] }
   });
@@ -83,7 +83,7 @@ async function getProductData(slug: string) {
       if (themeUrl.startsWith('/')) themeUrl = `${apiUrl}${themeUrl}`;
       
       const themeRes = await fetch(themeUrl, {
-        headers: { 'Accept': 'application/json', 'NEXT_PUBLIC_API_KEY': apiKey },
+        headers: { 'Accept': 'application/json', 'API_KEY': apiKey },
         next: { revalidate: 3600 } 
       });
       if (themeRes.ok) data.theme = await themeRes.json();

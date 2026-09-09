@@ -66,13 +66,13 @@ function DynamicStyles({ theme }: { theme: Theme }) {
 async function getThemeData(): Promise<Theme> {
   await headers()
   const apiUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
-  const apiKey = process.env.NEXT_PUBLIC_API_KEY || ''
+  const apiKey = process.env.API_KEY || ''
 
   try {
     const res = await fetch(`${apiUrl}/api/store/theme`, {
       headers: {
         'Content-Type': 'application/json',
-        NEXT_PUBLIC_API_KEY: apiKey,
+        API_KEY: apiKey,
       },
       next: { revalidate: 3600 },
     })

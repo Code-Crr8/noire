@@ -74,12 +74,12 @@ export function ProductGrid({
 
         apiUrl.search = params.toString();
         
-        const apiKey = process.env.NEXT_PUBLIC_API_KEY || '';
+        const apiKey = process.env.API_KEY || '';
 
         const res = await fetch(apiUrl.toString(), {
           headers: {
             'Accept': 'application/json',
-            'NEXT_PUBLIC_API_KEY': apiKey,
+            'API_KEY': apiKey,
           }
         });
 

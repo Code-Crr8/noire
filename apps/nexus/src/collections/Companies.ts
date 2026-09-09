@@ -483,6 +483,7 @@ export const Companies: CollectionConfig = {
                   type: 'email',
                   label: 'Resend Default Email',
                 },
+               
                 {
                   name: 'resendDefaultName',
                   type: 'text',
@@ -496,6 +497,45 @@ export const Companies: CollectionConfig = {
                 },
    ],
             },
+             {
+                 type: 'collapsible',
+                 label: 'S3 storage provider',
+                 fields: [
+                   {
+                     name: 's3BucketName',
+                     type: 'text',
+                     access: adminOnly,
+                     label: 'S3 Bucket Name',
+                   },
+                   {
+                     name: 's3Region',
+                     type: 'text',
+                     access: adminOnly,
+                     label: 'S3 Region',
+                   },
+                   {
+                     name: 's3Endpoint',
+                     type: 'text',
+                     access: adminOnly,
+                     label: 'S3 Endpoint',
+                     admin: {
+                       description: 'For Backblaze B2, for example https://s3.eu-central-003.backblazeb2.com',
+                     },
+                   },
+                   {
+                     name: 's3AccessKeyId',
+                     type: 'text',
+                     access: adminOnly,
+                     label: 'S3 Access Key ID',
+                   },
+                   {
+                     name: 's3SecretAccessKey',
+                     type: 'text',
+                     access: adminOnly,
+                     label: 'S3 Secret Access Key',
+                   },
+                 ],
+                },
 
             {
               type: 'collapsible',

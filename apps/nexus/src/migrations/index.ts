@@ -7,6 +7,8 @@ import * as migration_20260909141000_add_company_stripe_credentials from './2026
 import * as migration_20260909142000_add_company_stripe_publishable_key from './20260909142000_add_company_stripe_publishable_key';
 import * as migration_20260909145000_add_company_sendcloud_credentials from './20260909145000_add_company_sendcloud_credentials';
 import * as migration_20260909150000_add_company_resend_credentials from './20260909150000_add_company_resend_credentials';
+import * as migration_20260909160000_add_company_s3_credentials from './20260909160000_add_company_s3_credentials';
+import * as migration_20260909161500_add_company_s3_endpoint from './20260909161500_add_company_s3_endpoint';
 
 export const migrations = [
   {
@@ -53,5 +55,15 @@ export const migrations = [
     up: migration_20260909150000_add_company_resend_credentials.up,
     down: migration_20260909150000_add_company_resend_credentials.down,
     name: '20260909150000_add_company_resend_credentials',
+  },
+  {
+    up: migration_20260909160000_add_company_s3_credentials.up,
+    down: migration_20260909160000_add_company_s3_credentials.down,
+    name: '20260909160000_add_company_s3_credentials',
+  },
+  {
+    up: migration_20260909161500_add_company_s3_endpoint.up,
+    down: migration_20260909161500_add_company_s3_endpoint.down,
+    name: '20260909161500_add_company_s3_endpoint',
   },
 ];

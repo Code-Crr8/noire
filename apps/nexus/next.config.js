@@ -8,7 +8,7 @@ const NEXT_PUBLIC_SERVER_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
   : undefined || process.env.__NEXT_PRIVATE_ORIGIN || 'http://localhost:3000'  
 
 // --- Start of S3 Configuration ---
-const s3BucketHostname = `${process.env.S3_BUCKET_NAME}.s3.${process.env.S3_REGION}.amazonaws.com`
+const s3BucketHostname = `${process.env.NEXT_PUBLIC_S3_BUCKET_NAME}.s3.${process.env.NEXT_PUBLIC_S3_REGION}.amazonaws.com`
 // --- End of S3 Configuration ---
 
 /** @type {import('next').NextConfig} */

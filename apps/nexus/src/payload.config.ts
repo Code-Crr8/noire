@@ -1,6 +1,6 @@
 // storage-adapter-import-placeholder
 import { postgresAdapter } from '@payloadcms/db-postgres'
-import { s3Storage } from '@payloadcms/storage-s3'
+import { companyS3Storage } from './storage/companyS3Storage'
 
 import * as sharp from 'sharp';
 import path from 'path'
@@ -105,22 +105,7 @@ export default buildConfig({
   },
   plugins: [
     ...plugins,
-    // storage-adapter-placeholder
-    s3Storage({
-      collections: {
-        media: true,
-      },
-      bucket: process.env.S3_BUCKET_NAME!,
-      config: {
-        credentials: {
-          accessKeyId: process.env.S3_ACCESS_KEY_ID!,
-          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
-        },
-        region: process.env.S3_REGION!,
-        // IMPORTANT: For Backblaze B2, you need to specify the endpoint
-        endpoint: `https://s3.${process.env.S3_REGION}.backblazeb2.com`,
-      },
-    }),
+    companyS3Storage(),
   ],
   secret: process.env.PAYLOAD_SECRET || 'TEMPORARY_SECRET_FOR_BUILD_PURPOSES_ONLY_32_CHARS',
   typescript: {

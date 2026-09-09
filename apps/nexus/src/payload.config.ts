@@ -4,6 +4,7 @@ import { s3Storage } from '@payloadcms/storage-s3'
 
 import * as sharp from 'sharp';
 import path from 'path'
+import dotenv from 'dotenv'
 import { buildConfig, PayloadRequest } from 'payload'
 
 import { fileURLToPath } from 'url'
@@ -31,6 +32,10 @@ import { initEndpoint, pageSlugEndpoint } from './endpoints/init'
 import { resendAdapter } from '@payloadcms/email-resend'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+if (!process.env.DATABASE_URI) {
+  dotenv.config({ path: path.resolve(dirname, '../../../.env.local') })
+}
 
 import { Analytics } from './globals/Analytics'
 import { FilterSettings } from './globals/FilterSettings'

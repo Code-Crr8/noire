@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { getPayload } from 'payload';
+import configPromise from '@payload-config';
 
 // GET /api/stripe/debug-session?session_id=cs_test_xxx
 // Temporary diagnostic route: fetches a Checkout Session + its PaymentIntent

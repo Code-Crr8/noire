@@ -1,7 +1,7 @@
 "use client"
 import { useCallback, useEffect } from 'react'
 import Script from 'next/script'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useCookieConsent } from '@/components/analytics/CookieConsentProvider'
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || ''
@@ -23,9 +23,10 @@ function initializeGA(url: string) {
 
 export default function GoogleAnalytics() {
   const pathname = usePathname()
+  const searchParams = useSearchParams()
   const { consent } = useCookieConsent()
 
-  const url = pathname + (typeof window !== 'undefined' ? window.location.search : '')
+  const url = pathname + (searchParams ? `?${searchParams.toString()}` : '')
 
   const handleScriptLoad = useCallback(() => {
     if (!GA_ID || consent !== 'granted') return

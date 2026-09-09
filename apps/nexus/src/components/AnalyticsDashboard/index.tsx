@@ -494,7 +494,6 @@ export const AnalyticsDashboard: React.FC = () => {
               <li>
                 Set these environment variables in your <code>.env.local</code>:
                 <pre style={{ background: C.ink, color: '#F0E9E2', padding: '0.75rem', borderRadius: '4px', overflowX: 'auto', marginTop: '0.5rem', fontSize: '0.78rem' }}>
-                  GA4_PROPERTY_ID=123456789{'\n'}
                   GA4_SERVICE_ACCOUNT_EMAIL=your-sa@project.iam.gserviceaccount.com{'\n'}
                   GA4_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n..."
                 </pre>

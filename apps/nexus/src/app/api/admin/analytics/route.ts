@@ -20,11 +20,21 @@ function timingSafeCompare(provided: string, expected: string): boolean {
 }
 
 function loadEnvVars() {
-  if (!process.env.GA4_PROPERTY_ID) {
-    // Try loading from root .env.local
-    dotenv.config({ path: path.resolve(process.cwd(), '../../.env.local') })
-    dotenv.config({ path: path.resolve(process.cwd(), '.env.local') })
-  }
+  // Try loading service-account credentials from local development env files.
+  dotenv.config({ path: path.resolve(process.cwd(), '../../.env.local') })
+  dotenv.config({ path: path.resolve(process.cwd(), '.env.local') })
+}
+
+function getCompanyIds(company: unknown): number[] {
+  const relationships = Array.isArray(company) ? company : [company]
+
+  return relationships.flatMap((value) => {
+    if (typeof value === 'number') return [value]
+    if (value && typeof value === 'object' && 'id' in value && typeof value.id === 'number') {
+      return [value.id]
+    }
+    return []
+  })
 }
 
 async function getGoogleAccessToken(): Promise<string> {
@@ -155,6 +165,8 @@ export async function GET(req: NextRequest) {
 
   const authHeader = req.headers.get('authorization')
   let isAuthorized = false
+  let authenticatedUser: { company?: unknown } | null = null
+  let payloadInstance: Awaited<ReturnType<typeof getPayload>> | null = null
   const expectedToken = process.env.ANALYTICS_API_KEY
 
   if (authHeader) {
@@ -173,10 +185,11 @@ export async function GET(req: NextRequest) {
   } else {
     // Fallback to active Payload user session for the dashboard browser client
     try {
-      const payload = await getPayload({ config })
+      payloadInstance = await getPayload({ config })
       const requestHeaders = await headers()
-      const { user } = await payload.auth({ headers: requestHeaders })
+      const { user } = await payloadInstance.auth({ headers: requestHeaders })
       if (user) {
+        authenticatedUser = user
         isAuthorized = true
       }
     } catch (e) {
@@ -188,9 +201,30 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const propertyId = process.env.GA4_PROPERTY_ID
+  if (!authenticatedUser || !payloadInstance) {
+    return NextResponse.json({ error: 'A company session is required for analytics' }, { status: 400 })
+  }
+
+  const companyIds = getCompanyIds(authenticatedUser.company)
+  if (companyIds.length !== 1) {
+    return NextResponse.json({ error: 'The authenticated user must belong to exactly one company' }, { status: 400 })
+  }
+
+  let propertyId: string | undefined
+  try {
+    const company = await payloadInstance.findByID({
+      collection: 'companies',
+      id: companyIds[0],
+      depth: 0,
+    })
+    propertyId = company.ga4PropertyId ?? undefined
+  } catch (error) {
+    console.error('Failed to load company GA4 configuration', error)
+    return NextResponse.json({ error: 'Failed to load company analytics configuration' }, { status: 500 })
+  }
+
   if (!propertyId) {
-    return NextResponse.json({ error: 'GA4_PROPERTY_ID is not set' }, { status: 500 })
+    return NextResponse.json({ error: 'GA4 Property ID is not configured for this company' }, { status: 500 })
   }
 
   const days = Number(req.nextUrl.searchParams.get('days') ?? '30')

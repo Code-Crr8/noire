@@ -278,6 +278,15 @@ export const Companies: CollectionConfig = {
         description: "The company's domain for multi-tenancy (e.g., 'acme.com' or 'localhost:3000' for development). Do not include http://.",
       },
     },
+    {
+      name: 'ga4PropertyId',
+      type: 'text',
+      index: true,
+      label: 'GA4 Property ID',
+      admin: {
+        description: 'The Google Analytics 4 property ID for this company.',
+      },
+    },
     // --- END: ORIGINAL FIELDS ---
 
     // --- START: NEW MATERIAL 3 THEME FIELDS (RESTRUCTURED) ---

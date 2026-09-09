@@ -19,10 +19,6 @@ const getPlainTextFromRichText = (richText: any): string => {
   return plainText.trim();
 };
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string || 'sk_test_dummy_key',{
-  apiVersion: '2025-11-17.clover', 
-});
-
 export async function POST(req: NextRequest) {
   try {
     const { items, customerEmail, shippingMethod, shippingAddress } = await req.json();
@@ -36,6 +32,7 @@ export async function POST(req: NextRequest) {
 
     const payload = await getPayload({ config: configPromise });
     const stripeLineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
+    let companyId: number | null = null;
     
     // --- 1. SERVER URL (For Images) ---
     // This stays constant. It is the URL of THIS backend (where images live).
@@ -64,6 +61,17 @@ export async function POST(req: NextRequest) {
             headers: { 'Access-Control-Allow-Origin': req.headers.get('origin') || '*' }
         });
       }
+
+      const productCompanyId = typeof productDoc.company === 'object'
+        ? productDoc.company?.id
+        : productDoc.company;
+      if (typeof productCompanyId !== 'number') {
+        return NextResponse.json({ error: `Product ${productId} has no company.` }, { status: 400 });
+      }
+      if (companyId !== null && companyId !== productCompanyId) {
+        return NextResponse.json({ error: 'All checkout products must belong to the same company.' }, { status: 400 });
+      }
+      companyId = productCompanyId;
 
       let unitAmount: number | undefined;
       let productName: string = productDoc.name;
@@ -182,6 +190,12 @@ export async function POST(req: NextRequest) {
         }
       : null;
 
+    const company = await payload.findByID({ collection: 'companies', id: companyId as number });
+    if (!company.stripeSecretKey) {
+      return NextResponse.json({ error: 'Stripe secret key is not configured for this company.' }, { status: 500 });
+    }
+    const stripe = new Stripe(company.stripeSecretKey, { apiVersion: '2025-11-17.clover' });
+
     console.log('Stripe checkout payload:', {
       shippingMethodData,
       shippingAddressData,
@@ -204,12 +218,14 @@ export async function POST(req: NextRequest) {
         cart_content: JSON.stringify(items),
         shipping_method: JSON.stringify(shippingMethodData),
         shipping_address: JSON.stringify(shippingAddressData),
+        company_id: String(company.id),
       },
       payment_intent_data: {
         metadata: {
           cart_content: JSON.stringify(items),
           shipping_method: JSON.stringify(shippingMethodData),
           shipping_address: JSON.stringify(shippingAddressData),
+          company_id: String(company.id),
         },
       },
     });

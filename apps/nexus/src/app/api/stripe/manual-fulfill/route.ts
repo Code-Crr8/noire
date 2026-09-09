@@ -3,8 +3,6 @@ import Stripe from 'stripe';
 import { getPayload } from 'payload';
 import configPromise from '@payload-config';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
-
 // POST /api/stripe/manual-fulfill  { "session_id": "cs_test_xxx" }
 //
 // DEV-ONLY convenience route. Mirrors the /api/stripe/webhook order-creation
@@ -17,10 +15,20 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   const sessionId = body.session_id;
+  const companyId = Number(body.company_id);
 
   if (!sessionId) {
     return NextResponse.json({ error: 'Missing session_id in body' }, { status: 400 });
   }
+  if (!Number.isInteger(companyId) || companyId <= 0) {
+    return NextResponse.json({ error: 'Missing company_id in body' }, { status: 400 });
+  }
+
+  const company = await payload.findByID({ collection: 'companies', id: companyId });
+  if (!company.stripeSecretKey) {
+    return NextResponse.json({ error: 'Stripe secret key is not configured for this company.' }, { status: 500 });
+  }
+  const stripe = new Stripe(company.stripeSecretKey);
 
   console.log('====================================================');
   console.log(`🛠️ [manual-fulfill] Fulfilling session ${sessionId}`);

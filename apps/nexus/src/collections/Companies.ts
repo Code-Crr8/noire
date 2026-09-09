@@ -1,4 +1,4 @@
-import type { CollectionConfig, Field } from 'payload'
+import type { CollectionConfig, Field, FieldAccess } from 'payload'
 
 /**
  * Normalizes the `company` field from the user object into an array of valid numeric IDs.
@@ -22,6 +22,18 @@ function normalizeCompanyIds(input: unknown): number[] {
     .filter((id): id is number => Number.isFinite(id)) // Keep only finite numbers
 }
 
+/**
+ * Only admins may read or write the "Sensitive / Credentials" tab fields
+ * (Stripe IDs, GA4 private key, inventory provider credentials, API key),
+ * regardless of what the collection-level `read` access allows.
+ * A companyModerator can still see/edit everything else on their own company.
+ */
+const isAdmin: FieldAccess = ({ req }) => req.user?.role === 'admin'
+
+const adminOnly = {
+  read: isAdmin,
+  update: isAdmin,
+}
 
 /**
  * A reusable validator for hex color codes.
@@ -90,7 +102,6 @@ const createSchemeFields = (): Field[] => {
   return colorRoles.map(role => createColorField(role, toLabel(role)));
 };
 
-
 export const Companies: CollectionConfig = {
   slug: 'companies',
   labels: {
@@ -113,289 +124,358 @@ export const Companies: CollectionConfig = {
       return false
     },
   },
+
   admin: {
     useAsTitle: 'name',
-    description: 'Represents the SaaS tenants - the companies using the platform. It holds their branding and core SaaS subscription info.',
+    description: 'Configuration page on Company level. Each company has its own theme, GA4 property, and inventory provider.',
     hidden: ({ user }) => user?.role === 'user',
     group: 'System Administration',
   },
 
-  // --- THIS IS THE CRITICAL SECTION ---
-  // Ensure this `fields` array contains ALL of your fields.
   fields: [
-    // --- START: ORIGINAL FIELDS (KEEP THESE) ---
     {
-      name: 'name',
-      type: 'text',
-      required: true,
-      unique: true,
-      label: 'Company Name',
-    },
-    {
-      name: 'logo',
-      type: 'relationship',
-      relationTo: 'media',
-      hasMany: false,
-      label: 'Company Logo',
-    },
-    {
-      name: 'stripeCustomerId',
-      type: 'text',
-      unique: true,
-      index: true,
-      label: 'Stripe Customer ID',
-      admin: {
-        description: 'The ID of the customer in Stripe.',
-      },
-    },
-    {
-      name: 'stripeSubscriptionId',
-      type: 'text',
-      unique: true,
-      index: true,
-      label: 'Stripe Subscription ID',
-      admin: {
-        description: 'The ID of the subscription in Stripe.',
-      },
-    },
-    {
-      name: 'subscriptionStatus',
-      type: 'select',
-      options: ['trialing', 'active', 'past_due', 'cancelled'],
-      label: 'Subscription Status',
-    },
-    // --- START: INVENTORY PROVIDER FIELDS ---
-    {
-      type: 'collapsible',
-      label: 'Inventory Provider',
-      fields: [
+      type: 'tabs',
+      tabs: [
+        // ============================================================
+        // TAB 1 — General: everything non-sensitive
+        // ============================================================
         {
-          name: 'inventoryProvider',
-          label: 'Inventory Provider',
-          type: 'select',
-          required: true,
-          defaultValue: 'manual',
-          options: [
-            { label: 'Manual (Payload stock field)', value: 'manual' },
-            { label: 'Loyverse', value: 'loyverse' },
-            { label: 'Square', value: 'square' },
-            { label: 'Lightspeed Retail', value: 'lightspeed' },
-            { label: 'uniCenta oPOS (MySQL)', value: 'unicenta' },
-          ],
-          admin: {
-            description: 'Which system this company\'s stock levels are sourced from. Determines which InventoryProvider adapter Nexus loads for this tenant.',
-          },
-        },
-
-        // --- Loyverse credentials ---
-        {
-          name: 'loyverseConfig',
-          type: 'group',
-          admin: {
-            condition: (_, siblingData) => siblingData?.inventoryProvider === 'loyverse',
-            description: 'Loyverse API credentials for this company.',
-          },
+          label: 'General',
           fields: [
-            { name: 'apiToken', type: 'text', label: 'Loyverse API Access Token' },
-            { name: 'storeId', type: 'text', label: 'Loyverse Store ID' },
-          ],
-        },
-
-        // --- Square credentials ---
-        {
-          name: 'squareConfig',
-          type: 'group',
-          admin: {
-            condition: (_, siblingData) => siblingData?.inventoryProvider === 'square',
-            description: 'Square API credentials for this company.',
-          },
-          fields: [
-            { name: 'accessToken', type: 'text', label: 'Square Access Token' },
-            { name: 'locationId', type: 'text', label: 'Square Location ID' },
             {
-              name: 'environment',
-              type: 'select',
-              label: 'Environment',
-              defaultValue: 'sandbox',
-              options: [
-                { label: 'Sandbox', value: 'sandbox' },
-                { label: 'Production', value: 'production' },
+              type: 'collapsible',
+              label: 'Company main defaults',
+              fields: [
+                {
+                  name: 'name',
+                  type: 'text',
+                  required: true,
+                  unique: true,
+                  label: 'Company Name',
+                },
+                {
+                  name: 'logo',
+                  type: 'relationship',
+                  relationTo: 'media',
+                  hasMany: false,
+                  label: 'Company Logo',
+                },
+                {
+                  name: 'domain',
+                  type: 'text',
+                  unique: true,
+                  index: true,
+                  validate: (value: string | undefined | null): true | string => {
+                    if (!value) return true;
+                    const domainRegex = /^(localhost(:\d+)?|([a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]?\.)+[a-zA-Z]{2,})$/;
+                    if (!domainRegex.test(value)) {
+                      return "Invalid format. Please enter a valid domain (e.g., 'example.com') or localhost with an optional port (e.g., 'localhost:3000').";
+                    }
+                    return true;
+                  },
+                  label: 'Domain',
+                  admin: {
+                    description: "The company's front-end domain. (e.g., 'acme.com' or 'localhost:3000' for development). Do not include http://.",
+                  },
+                },
+              ],
+            },
+
+          
+
+           
+
+            {
+              type: 'collapsible',
+              label: 'Branding & Theme',
+              fields: [
+                {
+                  name: 'theme',
+                  label: 'Material 3 Theme',
+                  type: 'group',
+                  admin: {
+                    description: 'Define the Material 3 color theme. You can use an online generator (like the Material Theme Builder) to create these values from a seed color.',
+                  },
+                  fields: [
+                    {
+                      name: 'themeImporter',
+                      type: 'ui',
+                      admin: {
+                        components: {
+                          Field: '@/admin/components/ThemeImporter',
+                        },
+                      },
+                    },
+                    {
+                      type: 'row',
+                      fields: [
+                        createColorField('seed', 'Seed Color'),
+                        {
+                          name: 'font',
+                          type: 'text',
+                          label: 'Custom Font Family',
+                          admin: {
+                            description: "e.g., 'Inter', sans-serif",
+                            width: '50%',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      type: 'tabs',
+                      tabs: [
+                        {
+                          label: 'Light Scheme',
+                          fields: [
+                            {
+                              name: 'lightScheme',
+                              type: 'group',
+                              label: ' ',
+                              fields: createSchemeFields(),
+                            },
+                          ],
+                        },
+                        {
+                          label: 'Dark Scheme',
+                          fields: [
+                            {
+                              name: 'darkScheme',
+                              type: 'group',
+                              label: ' ',
+                              fields: createSchemeFields(),
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
               ],
             },
           ],
         },
 
-        // --- Lightspeed credentials ---
+        // ============================================================
+        // TAB 2 — Sensitive / Credentials: IDs, keys, secrets
+        // Field-level access restricts these to admins only, even
+        // though a companyModerator can read/edit the General tab.
+        // ============================================================
         {
-          name: 'lightspeedConfig',
-          type: 'group',
-          admin: {
-            condition: (_, siblingData) => siblingData?.inventoryProvider === 'lightspeed',
-            description: 'Lightspeed Retail (X-Series) OAuth credentials for this company.',
-          },
-          fields: [
-            { name: 'accountId', type: 'text', label: 'Lightspeed Account ID' },
-            { name: 'clientId', type: 'text', label: 'Client ID' },
-            { name: 'clientSecret', type: 'text', label: 'Client Secret' },
-            { name: 'refreshToken', type: 'text', label: 'Refresh Token' },
-          ],
-        },
-
-        // --- uniCenta credentials (direct DB, not HTTP) ---
-        {
-          name: 'unicentaConfig',
-          type: 'group',
-          admin: {
-            condition: (_, siblingData) => siblingData?.inventoryProvider === 'unicenta',
-            description: 'Direct MySQL connection to this company\'s uniCenta oPOS database. No public API exists for uniCenta — this connects straight to their schema.',
-          },
-          fields: [
-            { name: 'host', type: 'text', label: 'MySQL Host' },
-            { name: 'port', type: 'number', label: 'MySQL Port', defaultValue: 3306 },
-            { name: 'schema', type: 'text', label: 'Database / Schema Name' },
-            { name: 'user', type: 'text', label: 'MySQL User' },
-            { name: 'password', type: 'text', label: 'MySQL Password' },
-          ],
-        },
-      ],
-    },
-    // --- END: INVENTORY PROVIDER FIELDS ---
-    {
-      name: 'domain',
-      type: 'text',
-      unique: true,
-      index: true,
-      validate: (value: string | undefined | null): true | string => {
-        if (!value) return true;
-        const domainRegex = /^(localhost(:\d+)?|([a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]?\.)+[a-zA-Z]{2,})$/;
-        if (!domainRegex.test(value)) {
-          return "Invalid format. Please enter a valid domain (e.g., 'example.com') or localhost with an optional port (e.g., 'localhost:3000').";
-        }
-        return true;
-      },
-      label: 'Domain',
-      admin: {
-        description: "The company's domain for multi-tenancy (e.g., 'acme.com' or 'localhost:3000' for development). Do not include http://.",
-      },
-    },
-    {
-      name: 'ga4PropertyId',
-      type: 'text',
-      index: true,
-      label: 'GA4 Property ID',
-      admin: {
-        description: 'The Google Analytics 4 property ID for this company.',
-      },
-    },
-    {
-      name: 'ga4ServiceAccountEmail',
-      type: 'email',
-      label: 'GA4 Service Account Email',
-    },
-    {
-      name: 'ga4ServiceAccountPrivateKey',
-      type: 'textarea',
-      label: 'GA4 Service Account Private Key',
-      admin: {
-        description: 'Private key used only by the server to access this company\'s GA4 property.',
-      },
-    },
-    {
-      name: 'nextPublicGaId',
-      type: 'text',
-      label: 'GA4 Measurement ID',
-      admin: {
-        description: 'The GA4 measurement ID used by the company storefront (for example G-XXXXXXXXXX).',
-      },
-    },
-    // --- END: ORIGINAL FIELDS ---
-
-    // --- START: NEW MATERIAL 3 THEME FIELDS (RESTRUCTURED) ---
-    {
-      type: 'collapsible',
-      label: 'Branding & Theme',
-      fields: [
-        {
-          name: 'theme',
-          label: 'Material 3 Theme',
-          type: 'group',
-          admin: {
-            description: 'Define the Material 3 color theme. You can use an online generator (like the Material Theme Builder) to create these values from a seed color.',
-          },
+          label: 'Sensitive / Credentials',
           fields: [
             {
-              name: 'themeImporter',
-              type: 'ui',
-              admin: {
-                components: {
-                  Field: '@/admin/components/ThemeImporter',
-                },
-              },
-            },
-            {
-              type: 'row',
+              type: 'collapsible',
+              label: 'Inventory Provider',
               fields: [
-                createColorField('seed', 'Seed Color'),
                 {
-                  name: 'font',
-                  type: 'text',
-                  label: 'Custom Font Family',
+                  name: 'inventoryProvider',
+                  label: 'Inventory Provider',
+                  type: 'select',
+                  required: true,
+                  defaultValue: 'manual',
+                  access: adminOnly,
+                  options: [
+                    { label: 'Manual (Payload stock field)', value: 'manual' },
+                    { label: 'Loyverse', value: 'loyverse' },
+                    { label: 'Square', value: 'square' },
+                    { label: 'Lightspeed Retail', value: 'lightspeed' },
+                    { label: 'uniCenta oPOS (MySQL)', value: 'unicenta' },
+                  ],
                   admin: {
-                    description: "e.g., 'Inter', sans-serif",
-                    width: '50%',
-                  }
+                    description: 'Which system this company\'s stock levels are sourced from. Determines which InventoryProvider adapter Nexus loads for this tenant.',
+                  },
                 },
-              ]
-            },
-            // Tabs for Light and Dark Schemes
-            {
-              type: 'tabs',
-              tabs: [
+
+                // --- Loyverse credentials ---
                 {
-                  label: 'Light Scheme',
+                  name: 'loyverseConfig',
+                  type: 'group',
+                  access: adminOnly,
+                  admin: {
+                    condition: (_, siblingData) => siblingData?.inventoryProvider === 'loyverse',
+                    description: 'Loyverse API credentials for this company.',
+                  },
                   fields: [
+                    { name: 'apiToken', type: 'text', label: 'Loyverse API Access Token' },
+                    { name: 'storeId', type: 'text', label: 'Loyverse Store ID' },
+                  ],
+                },
+
+                // --- Square credentials ---
+                {
+                  name: 'squareConfig',
+                  type: 'group',
+                  access: adminOnly,
+                  admin: {
+                    condition: (_, siblingData) => siblingData?.inventoryProvider === 'square',
+                    description: 'Square API credentials for this company.',
+                  },
+                  fields: [
+                    { name: 'accessToken', type: 'text', label: 'Square Access Token' },
+                    { name: 'locationId', type: 'text', label: 'Square Location ID' },
                     {
-                      name: 'lightScheme',
-                      type: 'group',
-                      label: ' ', // Hide the group label as the tab provides context
-                      fields: createSchemeFields(),
+                      name: 'environment',
+                      type: 'select',
+                      label: 'Environment',
+                      defaultValue: 'sandbox',
+                      options: [
+                        { label: 'Sandbox', value: 'sandbox' },
+                        { label: 'Production', value: 'production' },
+                      ],
                     },
-                  ]
+                  ],
+                },
+
+                // --- Lightspeed credentials ---
+                {
+                  name: 'lightspeedConfig',
+                  type: 'group',
+                  access: adminOnly,
+                  admin: {
+                    condition: (_, siblingData) => siblingData?.inventoryProvider === 'lightspeed',
+                    description: 'Lightspeed Retail (X-Series) OAuth credentials for this company.',
+                  },
+                  fields: [
+                    { name: 'accountId', type: 'text', label: 'Lightspeed Account ID' },
+                    { name: 'clientId', type: 'text', label: 'Client ID' },
+                    { name: 'clientSecret', type: 'text', label: 'Client Secret' },
+                    { name: 'refreshToken', type: 'text', label: 'Refresh Token' },
+                  ],
+                },
+
+                // --- uniCenta credentials (direct DB, not HTTP) ---
+                {
+                  name: 'unicentaConfig',
+                  type: 'group',
+                  access: adminOnly,
+                  admin: {
+                    condition: (_, siblingData) => siblingData?.inventoryProvider === 'unicenta',
+                    description: 'Direct MySQL connection to this company\'s uniCenta oPOS database. No public API exists for uniCenta — this connects straight to their schema.',
+                  },
+                  fields: [
+                    { name: 'host', type: 'text', label: 'MySQL Host' },
+                    { name: 'port', type: 'number', label: 'MySQL Port', defaultValue: 3306 },
+                    { name: 'schema', type: 'text', label: 'Database / Schema Name' },
+                    { name: 'user', type: 'text', label: 'MySQL User' },
+                    { name: 'password', type: 'text', label: 'MySQL Password' },
+                  ],
+                },
+              ],
+            },
+
+            {
+              type: 'collapsible',
+              label: 'Google Analytics',
+              fields: [
+                 {
+                  name: 'ga4PropertyId',
+                  type: 'text',
+                  index: true,
+                  label: 'GA4 Property ID',
+                  admin: {
+                    description: 'The Google Analytics 4 property ID for this company.',
+                  },
                 },
                 {
-                  label: 'Dark Scheme',
-                  fields: [
-                    {
-                      name: 'darkScheme',
-                      type: 'group',
-                      label: ' ', // Hide the group label
-                      fields: createSchemeFields(),
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
+                  name: 'ga4ServiceAccountEmail',
+                  type: 'email',
+                  label: 'GA4 Service Account Email',
+                },
+                {
+                  name: 'nextPublicGaId',
+                  type: 'text',
+                  label: 'GA4 Measurement ID',
+                  admin: {
+                    description: 'The GA4 measurement ID used by the company storefront (for example G-XXXXXXXXXX).',
+                  },
+                },
+                {
+                  name: 'ga4ServiceAccountPrivateKey',
+                  type: 'textarea',
+                  label: 'GA4 Service Account Private Key',
+                  access: adminOnly,
+                  admin: {
+                    description: 'Private key used only by the server to access this company\'s GA4 property.',
+                  },
+                },
+              ],
+            },
+              {
+              type: 'collapsible',
+              label: 'Stripe payment provider',
+              fields: [
+                {
+                  name: 'subscriptionStatus',
+                  type: 'select',
+                  options: ['trialing', 'active', 'past_due', 'cancelled'],
+                  label: 'Subscription Status',
+                },
+                {
+                  name: 'stripeCustomerId',
+                  type: 'text',
+                  unique: true,
+                  index: true,
+                  label: 'Stripe Customer ID',
+                  admin: {
+                    description: 'The ID of the customer in Stripe.',
+                  },
+                },
+                {
+                  name: 'stripeSubscriptionId',
+                  type: 'text',
+                  unique: true,
+                  index: true,
+                  label: 'Stripe Subscription ID',
+                  admin: {
+                    description: 'The ID of the subscription in Stripe.',
+                  },
+                },
+                {
+                  name: 'stripeWebhookSecret',
+                  type: 'text',
+                  access: adminOnly,
+                  label: 'Stripe Webhook Secret',
+                },
+                {
+                  name: 'stripeSecretKey',
+                  type: 'text',
+                  access: adminOnly,
+                  label: 'Stripe Secret Key',
+                },
+                {
+                  name: 'stripePublishableKey',
+                  type: 'text',
+                  label: 'Stripe Publishable Key',
+                  admin: {
+                    description: 'Public Stripe key used by this company storefront.',
+                  },
+                },
+              ],
+            },
+
+            {
+              type: 'collapsible',
+              label: 'API Key',
+              fields: [
+                {
+                  name: 'apiKey',
+                  type: 'text',
+                  unique: true,
+                  access: {
+                    read: isAdmin,
+                  },
+                  admin: {
+                    hidden: true,
+                    components: {
+                      Field: '@/admin/components/GenerateApiKeyButton#default',
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
       ],
     },
-    // --- END: NEW THEME FIELDS ---
-
-    // --- START: FINAL ORIGINAL FIELD (KEEP THIS) ---
-    {
-      name: 'apiKey',
-      type: 'text',
-      unique: true,
-      access: {
-        read: ({ req }) => req.user?.role === 'admin',
-      },
-      admin: {
-        hidden: true,
-        components: {
-          Field: '@/admin/components/GenerateApiKeyButton#default',
-        },
-      },
-    },
-    // --- END: FINAL ORIGINAL FIELD ---
   ],
 };

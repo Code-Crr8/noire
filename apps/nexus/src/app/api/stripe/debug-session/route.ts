@@ -1,18 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
-
 // GET /api/stripe/debug-session?session_id=cs_test_xxx
 // Temporary diagnostic route: fetches a Checkout Session + its PaymentIntent
 // directly from Stripe and logs everything, so we can see the real data
 // without needing webhook delivery to work locally.
 export async function GET(req: NextRequest) {
   const sessionId = req.nextUrl.searchParams.get('session_id');
+  const companyId = Number(req.nextUrl.searchParams.get('company_id'));
 
   if (!sessionId) {
     return NextResponse.json({ error: 'Missing session_id query param' }, { status: 400 });
   }
+  if (!Number.isInteger(companyId) || companyId <= 0) {
+    return NextResponse.json({ error: 'Missing company_id query param' }, { status: 400 });
+  }
+
+  const payload = await getPayload({ config: configPromise });
+  const company = await payload.findByID({ collection: 'companies', id: companyId });
+  if (!company.stripeSecretKey) {
+    return NextResponse.json({ error: 'Stripe secret key is not configured for this company.' }, { status: 500 });
+  }
+  const stripe = new Stripe(company.stripeSecretKey);
 
   console.log('====================================================');
   console.log(`🐛 [debug-session] Fetching session ${sessionId}`);

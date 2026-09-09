@@ -3,10 +3,7 @@ import Stripe from 'stripe';
 import { getPayload } from 'payload';
 import configPromise from '@payload-config';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
-
-const getCheckoutSessionFromEvent = async (event: Stripe.Event): Promise<Stripe.Checkout.Session | null> => {
+const getCheckoutSessionFromEvent = async (stripe: Stripe, event: Stripe.Event): Promise<Stripe.Checkout.Session | null> => {
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     return event.data.object as Stripe.Checkout.Session;
   }
@@ -41,13 +38,24 @@ return await stripe.checkout.sessions.retrieve(sessionId);
 export async function POST(req: NextRequest) {
   const payload = await getPayload({ config: configPromise });
   let event: Stripe.Event;
+  let stripe: Stripe;
 
   try {
     const buf = await req.text();
     const sig = req.headers.get('stripe-signature') as string;
-    
+    const rawEvent = JSON.parse(buf) as { data?: { object?: { metadata?: { company_id?: string } } } };
+    const companyId = Number(rawEvent.data?.object?.metadata?.company_id);
+    if (!Number.isInteger(companyId) || companyId <= 0) {
+      return NextResponse.json({ error: 'Webhook event is missing a valid company_id.' }, { status: 400 });
+    }
+    const company = await payload.findByID({ collection: 'companies', id: companyId });
+    if (!company.stripeSecretKey || !company.stripeWebhookSecret) {
+      return NextResponse.json({ error: 'Stripe credentials are not configured for this company.' }, { status: 500 });
+    }
+    stripe = new Stripe(company.stripeSecretKey);
+
     // Validate that the request actually came from Stripe
-    event = stripe.webhooks.constructEvent(buf, sig, webhookSecret);
+    event = stripe.webhooks.constructEvent(buf, sig, company.stripeWebhookSecret);
   } catch (err: any) {
     console.error(`❌ Webhook Signature Error: ${err.message}`);
     return NextResponse.json({ error: `Webhook Error: ${err.message}` }, { status: 400 });
@@ -55,7 +63,7 @@ export async function POST(req: NextRequest) {
 
   console.log('Stripe webhook event received:', event.type);
 
-  let session = await getCheckoutSessionFromEvent(event);
+  let session = await getCheckoutSessionFromEvent(stripe, event);
   if (!session) {
     console.log(`⚠️ Unsupported Stripe event or no Checkout Session found for event ${event.type}`);
     return NextResponse.json({ received: true }, { status: 200 });

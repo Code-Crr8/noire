@@ -3,6 +3,8 @@ import * as migration_20250905_112225_added_pages_collection from './20250905_11
 import * as migration_20250905_134216_update_corner_style_enum from './20250905_134216_update_corner_style_enum';
 import * as migration_20260909123000_add_company_ga4_property_id from './20260909123000_add_company_ga4_property_id';
 import * as migration_20260909130000_add_company_ga4_credentials from './20260909130000_add_company_ga4_credentials';
+import * as migration_20260909141000_add_company_stripe_credentials from './20260909141000_add_company_stripe_credentials';
+import * as migration_20260909142000_add_company_stripe_publishable_key from './20260909142000_add_company_stripe_publishable_key';
 
 export const migrations = [
   {
@@ -29,5 +31,15 @@ export const migrations = [
     up: migration_20260909130000_add_company_ga4_credentials.up,
     down: migration_20260909130000_add_company_ga4_credentials.down,
     name: '20260909130000_add_company_ga4_credentials',
+  },
+  {
+    up: migration_20260909141000_add_company_stripe_credentials.up,
+    down: migration_20260909141000_add_company_stripe_credentials.down,
+    name: '20260909141000_add_company_stripe_credentials',
+  },
+  {
+    up: migration_20260909142000_add_company_stripe_publishable_key.up,
+    down: migration_20260909142000_add_company_stripe_publishable_key.down,
+    name: '20260909142000_add_company_stripe_publishable_key',
   },
 ];

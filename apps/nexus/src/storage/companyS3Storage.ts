@@ -14,6 +14,23 @@ type CompanyStorage = {
   s3SecretAccessKey?: string | null
 }
 
+const mediaImageSizes = [
+  'thumbnail',
+  'thumbnail_avif',
+  'square',
+  'square_avif',
+  'small',
+  'small_avif',
+  'medium',
+  'medium_avif',
+  'large',
+  'large_avif',
+  'xlarge',
+  'xlarge_avif',
+  'og',
+  'og_avif',
+]
+
 function getCompanyId(value: unknown): number | null {
   const company = Array.isArray(value) ? value[0] : value
   if (typeof company === 'number') return company
@@ -29,9 +46,10 @@ async function getStorage(req: PayloadRequest, value: unknown): Promise<CompanyS
   if (!companyId) {
     const host = req.headers.get('x-forwarded-host') || req.headers.get('host')
     if (host) {
+      const normalizedHost = host.split(',')[0].trim()
       const companies = await req.payload.find({
         collection: 'companies',
-        where: { domain: { equals: host } },
+        where: { domain: { equals: normalizedHost } },
         limit: 1,
         depth: 0,
         overrideAccess: true,
@@ -114,10 +132,7 @@ const adapter: Adapter = ({ collection, prefix }) => {
     handleUpload,
     handleDelete,
     generateURL: ({ data, filename, prefix: dataPrefix }) => {
-      const bucket = data?.s3BucketName
-      const region = data?.s3Region
-      if (!bucket || !region) return ''
-      return `https://${bucket}.s3.${region}.backblazeb2.com/${fileKey(dataPrefix || prefix, filename)}`
+      return `/api/media/file/${encodeURIComponent(filename)}`
     },
     staticHandler: async (req: PayloadRequest, { doc, params }) => {
       let company = (doc as { company?: unknown } | undefined)?.company
@@ -137,7 +152,14 @@ const adapter: Adapter = ({ collection, prefix }) => {
       if (!company) {
         const media = await req.payload.find({
           collection: 'media',
-          where: { filename: { equals: params.filename } },
+          where: {
+            or: [
+              { filename: { equals: params.filename } },
+              ...mediaImageSizes.map((size) => ({
+                [`sizes.${size}.filename`]: { equals: params.filename },
+              })),
+            ],
+          },
           limit: 1,
           depth: 0,
           overrideAccess: true,

@@ -2,8 +2,9 @@
 
 This file documents the Google Analytics setup used by the Cuisine Clément Next.js app.
 
-## Environment
-- Set your GA Measurement ID in `NEXT_PUBLIC_GA_ID` (e.g. `G-XXXXXXXXXX`) in your app environment (`.env.local`).
+## Configuration
+- Set the company's GA4 Measurement ID (e.g. `G-XXXXXXXXXX`) in the `GA4 Measurement ID` field in the Payload `Companies` collection.
+- The storefront loads the company-specific ID through `/api/store/theme`; `NEXT_PUBLIC_GA_ID` is no longer used.
 
 ## What is installed
 - `src/components/analytics/CookieConsentProvider.tsx` — shows a cookie consent banner, blocks GA until analytics consent is granted, and exposes an optional footer privacy settings link.

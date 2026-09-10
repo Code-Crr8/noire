@@ -1,8 +1,7 @@
-import type { CollectionConfig, Access } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionConfig, Access, Where } from 'payload'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 
-import { authenticated } from '../../access/authenticated'
 import { Archive } from '../../blocks/ArchiveBlock/config'
 import { CallToAction } from '../../blocks/CallToAction/config'
 import { Content } from '../../blocks/Content/config'
@@ -50,10 +49,7 @@ const companyAndPublished: Access = async ({ req }) => {
         company: {
           in: userCompanyIds,
         },
-        _status: {
-          equals: 'published',
-        },
-      }
+      } as Where
     }
     
     return false
@@ -96,13 +92,46 @@ const companyAndPublished: Access = async ({ req }) => {
   }
 }
 
+const companyScopedAccess: Access = ({ req }) => {
+  if (req.user?.role === 'admin') {
+    return true
+  }
+
+  const userCompanyIds = Array.isArray(req.user?.company)
+    ? req.user.company.map(company => (typeof company === 'object' ? company.id : company))
+    : []
+
+  if (userCompanyIds.length === 0) {
+    return false
+  }
+
+  return {
+    company: {
+      in: userCompanyIds,
+    },
+  }
+}
+
+const assignPageCompany: CollectionBeforeChangeHook = async ({ data, req, operation }) => {
+  if (operation === 'create' && req.user && req.user.role !== 'admin' && !data.company) {
+    const company = Array.isArray(req.user.company) ? req.user.company[0] : req.user.company
+    const companyId = typeof company === 'object' && company !== null ? company.id : company
+
+    if (companyId) {
+      data.company = companyId
+    }
+  }
+
+  return data
+}
+
 export const Pages: CollectionConfig<'pages'> = {
   slug: 'pages',
   access: {
-    create: authenticated,
-    delete: authenticated,
+    create: companyScopedAccess,
+    delete: companyScopedAccess,
     read: companyAndPublished,
-    update: authenticated,
+    update: companyScopedAccess,
   },
   defaultPopulate: {
     title: true,
@@ -226,7 +255,7 @@ export const Pages: CollectionConfig<'pages'> = {
   ],
   hooks: {
     afterChange: [revalidatePage],
-    beforeChange: [populatePublishedAt],
+    beforeChange: [assignPageCompany, populatePublishedAt],
     afterDelete: [revalidateDelete],
   },
   versions: {

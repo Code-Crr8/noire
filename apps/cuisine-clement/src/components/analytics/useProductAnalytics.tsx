@@ -1,10 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from 'react'
 
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID || ''
-
 function sendEvent(name: string, params: Record<string, any>) {
-  if (!GA_ID) return
   if (typeof window === 'undefined') return
   const gtag = (window as any).gtag
   if (typeof gtag !== 'function') return

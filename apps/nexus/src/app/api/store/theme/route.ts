@@ -48,6 +48,9 @@ export async function GET(req: NextRequest) {
       typography: {
         fontFamily: company.theme?.font || "Inter, sans-serif",
       },
+
+      // Measurement IDs are public and scoped to the company selected by API_KEY.
+      measurementId: company.nextPublicGaId || null,
     };
 
     const body = JSON.stringify(theme);

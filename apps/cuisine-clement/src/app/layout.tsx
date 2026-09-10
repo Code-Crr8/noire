@@ -31,11 +31,29 @@ export const metadata: Metadata = {
   description: "Passie voor het pure",
 };
 
-export default function RootLayout({
+async function getAnalyticsMeasurementId(): Promise<string> {
+  const apiUrl = (process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000').replace(/\/$/, '')
+  try {
+    const response = await fetch(`${apiUrl}/api/store/theme`, {
+      headers: { API_KEY: process.env.API_KEY || '' },
+      cache: 'no-store',
+    })
+    if (!response.ok) return ''
+    const data = await response.json() as { measurementId?: unknown }
+    return typeof data.measurementId === 'string' ? data.measurementId : ''
+  } catch (error) {
+    console.error('Analytics configuration fetch failed:', error)
+    return ''
+  }
+}
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const analyticsMeasurementId = await getAnalyticsMeasurementId()
+
   return (
     <html lang="nl" suppressHydrationWarning>
       <body
@@ -50,7 +68,7 @@ export default function RootLayout({
         <CookieConsentProvider>
           <AuthProvider>
             <Suspense fallback={null}>
-              <GoogleAnalytics />
+              <GoogleAnalytics measurementId={analyticsMeasurementId} />
             </Suspense>
             <CartProvider>
               {/* Global Cart Drawer (Slide-out) */}

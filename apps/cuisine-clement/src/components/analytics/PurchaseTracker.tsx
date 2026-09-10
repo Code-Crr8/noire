@@ -1,10 +1,7 @@
 "use client"
 import { useEffect } from 'react'
 
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID || ''
-
 function sendPurchaseEvent(payload: any) {
-  if (!GA_ID) return
   if (typeof window === 'undefined') return
   const gtag = (window as any).gtag
   if (typeof gtag !== 'function') return
@@ -18,8 +15,6 @@ function sendPurchaseEvent(payload: any) {
 
 export default function PurchaseTracker() {
   useEffect(() => {
-    if (!GA_ID) return
-
     const trySend = () => {
       const params = new URLSearchParams(window.location.search)
       const transaction_id = params.get('order_id') || params.get('transaction_id') || params.get('tid')

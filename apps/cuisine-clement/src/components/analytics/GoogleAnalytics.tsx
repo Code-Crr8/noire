@@ -4,9 +4,7 @@ import Script from 'next/script'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useCookieConsent } from '@/components/analytics/CookieConsentProvider'
 
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID || ''
-
-function initializeGA(url: string) {
+function initializeGA(measurementId: string, url: string) {
   if (typeof window === 'undefined' || !(window as any).gtag) return
   const gtag = (window as any).gtag
   try {
@@ -14,14 +12,14 @@ function initializeGA(url: string) {
       analytics_storage: 'granted',
       ad_storage: 'granted',
     })
-    gtag('config', GA_ID, { send_page_view: false, page_path: url })
+    gtag('config', measurementId, { send_page_view: false, page_path: url })
     gtag('event', 'page_view', { page_path: url })
   } catch (error) {
     console.warn('[GA] initialization failed', error)
   }
 }
 
-export default function GoogleAnalytics() {
+export default function GoogleAnalytics({ measurementId }: { measurementId: string }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { consent } = useCookieConsent()
@@ -29,33 +27,33 @@ export default function GoogleAnalytics() {
   const url = pathname + (searchParams ? `?${searchParams.toString()}` : '')
 
   const handleScriptLoad = useCallback(() => {
-    if (!GA_ID || consent !== 'granted') return
-    initializeGA(url)
-  }, [consent, url])
+    if (!measurementId || consent !== 'granted') return
+    initializeGA(measurementId, url)
+  }, [consent, measurementId, url])
 
   useEffect(() => {
-    if (!GA_ID) return
+    if (!measurementId) return
     if (consent !== 'granted') return
 
     if (typeof window !== 'undefined' && (window as any).gtag) {
-      initializeGA(url)
+      initializeGA(measurementId, url)
     }
-  }, [consent, url])
+  }, [consent, measurementId, url])
 
-  if (!GA_ID || consent !== 'granted') return null
+  if (!measurementId || consent !== 'granted') return null
 
   return (
     <>
       <Script
         strategy="afterInteractive"
-        src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+        src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
         onLoad={handleScriptLoad}
       />
       <Script id="ga-init" strategy="afterInteractive">
         {`window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);} 
           gtag('js', new Date());
-          gtag('config', '${GA_ID}', { send_page_view: false });`}
+          gtag('config', '${measurementId}', { send_page_view: false });`}
       </Script>
     </>
   )

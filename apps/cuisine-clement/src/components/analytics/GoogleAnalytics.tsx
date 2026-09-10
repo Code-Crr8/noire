@@ -12,7 +12,11 @@ function initializeGA(measurementId: string, url: string) {
       analytics_storage: 'granted',
       ad_storage: 'granted',
     })
-    gtag('config', measurementId, { send_page_view: false, page_path: url })
+    gtag('config', measurementId, {
+      send_page_view: false,
+      page_path: url,
+      transport_url: 'https://www.google-analytics.com',
+    })
     gtag('event', 'page_view', { page_path: url })
   } catch (error) {
     console.warn('[GA] initialization failed', error)
@@ -53,7 +57,10 @@ export default function GoogleAnalytics({ measurementId }: { measurementId: stri
         {`window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);} 
           gtag('js', new Date());
-          gtag('config', '${measurementId}', { send_page_view: false });`}
+          gtag('config', '${measurementId}', {
+            send_page_view: false,
+            transport_url: 'https://www.google-analytics.com'
+          });`}
       </Script>
     </>
   )

@@ -485,19 +485,15 @@ export const AnalyticsDashboard: React.FC = () => {
           </p>
           <details style={{ fontSize: '0.82rem' }}>
             <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: '0.5rem', color: C.ink }}>
-              How to configure GA4 Data API credentials
+              How to configure this company's GA4 Data API credentials
             </summary>
             <ol style={{ paddingLeft: '1.25rem', margin: 0, lineHeight: 1.65, color: C.inkMuted }}>
               <li>Go to <strong style={{ color: C.ink }}>Google Cloud Console</strong> and create a Service Account.</li>
               <li>Enable the <strong style={{ color: C.ink }}>Google Analytics Data API</strong> for your project.</li>
               <li>Add the Service Account email to your GA4 property permissions as a <strong style={{ color: C.ink }}>Viewer</strong>.</li>
-              <li>
-                Set these environment variables in your <code>.env.local</code>:
-                <pre style={{ background: C.ink, color: '#F0E9E2', padding: '0.75rem', borderRadius: '4px', overflowX: 'auto', marginTop: '0.5rem', fontSize: '0.78rem' }}>
-                  GA4_SERVICE_ACCOUNT_EMAIL=your-sa@project.iam.gserviceaccount.com{'\n'}
-                  GA4_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n..."
-                </pre>
-              </li>
+              <li>In Payload Admin, open <strong style={{ color: C.ink }}>Companies</strong>, select this company, and open <strong style={{ color: C.ink }}>Google Analytics</strong>.</li>
+              <li>Enter the <strong style={{ color: C.ink }}>GA4 Property ID</strong>, <strong style={{ color: C.ink }}>GA4 Service Account Email</strong>, and <strong style={{ color: C.ink }}>GA4 Service Account Private Key</strong> there, then save.</li>
+              <li>The dashboard automatically uses the credentials belonging to the logged-in user's company. No GA4 credentials are read from <code>.env.local</code>.</li>
             </ol>
           </details>
         </div>

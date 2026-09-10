@@ -214,6 +214,9 @@ export async function GET(req: NextRequest) {
       collection: 'companies',
       id: companyIds[0],
       depth: 0,
+      // The request is already authenticated above; this internal lookup must
+      // bypass the Companies collection read rule, which otherwise sees no req.user.
+      overrideAccess: true,
     })
     propertyId = company.ga4PropertyId ?? undefined
     serviceAccountEmail = company.ga4ServiceAccountEmail

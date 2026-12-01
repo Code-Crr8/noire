@@ -1,0 +1,87 @@
+# tinymoe plan
+
+Goal: learn how a mixture-of-experts language model works by building one from
+separately trained experts on one RTX 3080 (10 GB), with a grammar corrector as the
+test case. Later question: can one expert be updated without damaging the others?
+
+Status: planning agreed; benchmark, data generator and time-box skeleton are built
+(see README). No model has been trained.
+
+## Decisions
+
+- Phase 1 model: 24M parameters (d=384, 12 layers, SwiGLU h=1024, RoPE, RMSNorm,
+  tied embeddings), trained in bf16, stored as 16-bit, about 48 MB.
+- Tokenizer: byte-level BPE, 8,192 tokens, trained on a multi-domain mix. Plain-text
+  delimiters ("### Incorrect:" / "### Corrected:"), no new special tokens.
+- Phase 2 model: ternary, about 215M parameters including ternary embeddings
+  (d=1024, 16 layers), about 46-47 MB at equal footprint. Ternary g128 (fp16 scale
+  per 128 weights), dense trit packing. bf16 warm start, switch to ternary halfway.
+  Fallback: 141M ternary weights with fp16 embeddings.
+- Every training run is under 1 hour and never aborted: throughput benchmark first,
+  steps from measured tokens/s for a ~50 minute budget (margin 0.92), stop on a
+  wall-clock deadline, checkpoint every ~5 minutes, auto-resume, LR schedule tied to
+  progress = max(step/planned_steps, elapsed/budget). Phase 2 is chunked: many
+  sessions of under 1 hour each, with the schedule fixed up front.
+- Comparison between phases: accuracy against stored bytes, tokens seen and GPU
+  hours. Speed is not compared.
+- Kill rule: compare at equal tokens against an equal-token fp16 control. Drop the
+  ternary model if it is worse on exact match or over-correction with
+  non-overlapping intervals and the gap is not narrowing; at the end, drop it if it
+  is worse than the final phase-1 model. Overlapping intervals are inconclusive.
+- Test data: your real mistakes, never used in training or in generating errors.
+  Dev picks checkpoints; the test set is locked and scored with `--final`.
+
+## Metrics
+
+1. Exact match on sentences with an error (headline 1).
+2. Over-correction rate on already-correct sentences (headline 2).
+3. Loop / no-stop rate, generated tokens per answer, refinement rounds 1-3.
+4. Perplexity per domain and synthetic validation, as the tie-break.
+
+Decoding: greedy, no repetition penalty. A loop counts as a wrong answer.
+
+## Roadmap (each stage must beat its control to stay)
+
+| # | Stage | Gate | GPU time |
+|---|---|---|---|
+| 0 | Benchmark and data | eval sets locked, error samples reviewed | none |
+| 1 | fp16 24M: base, then grammar expert | reference results | ~2.5 h |
+| 2 | Ternary 215M | beats or ties stage 1 | 5-12 h |
+| 3 | Looping (prelude, looped core run 1-3 times, coda) | beats non-looped controls at equal parameters and equal FLOPs | +3-5 h |
+| 4 | N-gram memory (Engram-style hashed tables, zero-init gates) | beats the same bytes spent on more layers | +2-3 h |
+| 5 | Sleep-lite (fast adapter -> slow low-rank adapter; on-policy distillation + edit-similarity reward; reset) | forgets less than SFT with replay | +3-4 h |
+| 6 | MoE (BTX merge, router-only training, one new expert per session) and full sleep | forgetting suite passes | ~4 h, +3 h, then ~1.7 h per expert |
+
+Order note: looping and n-gram memory change the architecture, so they come before
+branching experts. Sleep is post-training. The full sleep framework needs MoE
+(pre-allocated low-rank experts, random expert routing), so only a dense "lite"
+version runs at stage 5.
+
+## Milestones
+
+M0 environment ready; M1 benchmark locked; M2 time-box proven (dry run with a
+deliberate kill and resume); M3 fp16 base; M4 fp16 grammar expert (reference score);
+M5 ternary gate 0 (no divergence at the switch); M6 ternary verdict; M7 looping
+verdict; M8 n-gram verdict; M9 sleep-lite verdict; M10 first MoE; M11 add and update
+experts (selective update vs update everything).
+
+## Risks and first checks
+
+- Check first: GPU, driver, torch and bf16 support; then the throughput benchmark;
+  then your eval split, before any training.
+- Synthetic-to-real gap is the biggest risk. Broaden the error generator from
+  published error taxonomies, never from your test sentences.
+- Ternary at small scale degrades more than at large scale. The kill rule covers it.
+- Evaluate quantized models with quantized weights, not the latent weights.
+- Weak models loop; the loop rate is logged at every checkpoint as a health signal.
+- Sources I could only read as summaries: the Google "sleep" paper (the blog text
+  was pasted, the paper itself was not read), BitNet recipe details (garbled
+  rendering), Engram (abstract-level). Read the primary sources before stages 2, 4, 5.
+- Measured numbers replace every estimate here (tokens/s, GPU hours, sizes).
+
+## Open inputs (needed before any GPU work)
+
+Machine details (OS, CPU, RAM, free disk, Python and CUDA versions, whether the 3080
+drives the monitor); your real mistakes with corrections (300+ test, 100-200 dev,
+about 300 already-correct sentences) and your native language; whether code is run by
+you or on an attached machine; which data licenses you accept.

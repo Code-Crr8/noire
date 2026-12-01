@@ -1,6 +1,6 @@
 # Private evaluation data (your real mistakes) must never be committed.
-data/
-runs/
+/data/
+/runs/
 *.pt
 *.bin
 *.safetensors

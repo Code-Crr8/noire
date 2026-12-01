@@ -10,6 +10,7 @@ The agreed plan is in `docs/PLAN.md`.
 | Step | State |
 |---|---|
 | Benchmark (metrics, splits, test lock, paired comparison) | done, `docs/BENCHMARK.md` |
+| Memory benchmark (needle in a haystack: depth, several needles, chains) | done, `docs/BENCHMARK.md` section 9 |
 | Grammar error generator and dataset builder | done on a demo corpus; needs a real clean-sentence corpus and your review of samples |
 | Time-box, checkpoint, resume and data-order skeleton | done and tested with a fake clock; model hooks not written |
 | Web UI (review samples, compare results, watch a run, roadmap) | done, `ui/index.html` |
@@ -24,7 +25,7 @@ Everything so far is standard-library Python and runs without a GPU.
 cd tinymoe
 export PYTHONPATH=src
 python -m unittest discover -s tests
-python -m tinymoe.bench --help        # score predictions, split, lock, compare
+python -m tinymoe.bench --help        # score predictions, split, lock, compare, memory tests
 python -m tinymoe.data build --clean tests/fixtures/clean_demo.txt --out-dir /tmp/demo
 python -m tinymoe.data inspect --data /tmp/demo/train.jsonl --n 30
 ```
@@ -37,6 +38,7 @@ Open `ui/index.html` in any browser. No server and no install: it is one file.
 |---|---|
 | Review | Step through generated mistakes with the diff highlighted; mark each pair good, ambiguous or bad with `g`, `a`, `b`; see which error types need rewriting; export your verdicts. |
 | Results | Load `bench score --out-json` files; compare runs with 95% intervals and the same paired verdict rule as the command line. |
+| Memory | Load `bench memory-score --out-json` files: recall by length and depth, several needles, the chain grid, and an inspector that shows where each hidden fact sits. |
 | Training | Load the log from `run_training(..., log=JsonlLog(path))`: loss, learning rate, time-box, checkpoints. |
 | Roadmap | Stages, gates, milestones, and the four inputs that wait on you. |
 
@@ -48,7 +50,7 @@ its embedded data in step with the Python tools.
 ## Layout
 
 ```
-src/tinymoe/bench/   scorer: text stats data metrics compare report cli
+src/tinymoe/bench/   scorer: text stats data metrics compare report cli, memory.py (needle in a haystack)
 src/tinymoe/data/    errors.py (error generator), grammar.py (dataset builder), cli
 src/tinymoe/train/   timebox.py ckpt.py shuffle.py loop.py (resumable training driver)
 ui/                  index.html (the web UI, one self-contained file)

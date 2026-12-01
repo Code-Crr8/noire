@@ -120,3 +120,57 @@ are not caught.
   gold per sentence and keep the corrections minimal.
 - Token counts are only as good as the generator that reports them.
 - This module has no model code and no error generator yet. Those come next.
+
+## 9. Memory benchmark (needle in a haystack)
+
+Hide a fact at X% of the way into a text, then ask for it. Everything is generated
+from seeds with the standard library; nothing private is involved.
+
+```bash
+python -m tinymoe.bench memory-gen --out items.jsonl --lengths 100 200 300 \
+    --depths 0 25 50 75 100 --n 5 --multi-depths "10,50,90" --chain-depths 0 50 100
+python -m tinymoe.bench memory-baseline --items items.jsonl --kind oracle --out oracle.jsonl
+python -m tinymoe.bench memory-score --items items.jsonl --pred oracle.jsonl \
+    --run-id oracle --out-json results/mem-oracle.json
+python -m tinymoe.bench memory-compare --a results/mem-a.json --b results/mem-b.json
+```
+
+Item kinds:
+
+| Kind | Task |
+|---|---|
+| single | One fact at depth d%: "The code for the blue door is 4821." |
+| multi | Several facts at fixed depths (default 10%, 50%, 90%) in one text; each is asked about separately. A set counts as "all found" only if every question is right. |
+| chain | A key fact at A% names a person ("The key to the red box belongs to Mira."); a second fact at B% gives that person's favourite fruit; a decoy fact for someone else sits elsewhere. The question needs both facts. Every A, B pair is generated. |
+| control | No fact in the text. Any correct answer is a guess, so this measures the guess rate. |
+
+Formats: `completion` (default) ends the text with a stem such as "Mira's favorite
+fruit is" and the model continues, so a plain language model needs no instruction
+tuning. `qa` uses "### Context / ### Question / ### Answer". The answer is the
+first word of the output, lower-cased, compared exactly.
+
+Predictions are one JSON object per line: `{"id": "...", "output": "..."}`. The
+model-side generation script is separate and not written yet.
+
+Reported: recall overall and per kind (95% Wilson intervals), recall by length and
+depth, edges (depth 10% or less, 90% or more) against middle (30-70%), the
+**effective length** (the longest length where single-needle recall stays at 90%
+or more, with every shorter length also passing), the multi-needle all-found rate,
+and the control guess rate. `memory-compare` is a paired bootstrap over the same
+items and refuses runs scored on different items (it checks a fingerprint of each
+prompt, not only the id).
+
+Diagnostics: `oracle` answers from the text (ceiling), `empty` answers nothing
+(floor), `last-needle` and `first-needle` answer with the value of the last or
+first hidden fact whatever the question asks. The last two expose position bias.
+They read the item's metadata, so they are not models.
+
+Limits:
+- Lengths are in words. A trained tokenizer gives more tokens, so keep length plus
+  question under the model's context (512 tokens is roughly 350 words).
+- Chance levels differ by fact type (1 in 16 for fruit and city, about 1 in 9,000
+  for the code), so read scores next to the control rate.
+- The templates and vocabulary are small and synthetic. Recall here does not
+  show general long-context ability.
+- If a model is later trained on this task, generate its training items with a
+  different `--seed` and never from the evaluation item file.

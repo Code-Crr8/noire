@@ -7,6 +7,8 @@ score     score predictions; the test split needs a lock and --final
 compare   pre-registered A-vs-B verdict from two score files
 overlap   leakage check of an eval file against training text
 baseline  write identity or oracle predictions (floor / ceiling)
+memory-gen / memory-baseline / memory-score / memory-compare
+          needle-in-a-haystack memory benchmark (see docs/BENCHMARK.md)
 """
 
 from __future__ import annotations
@@ -151,6 +153,60 @@ def cmd_baseline(a) -> int:
     return 0
 
 
+def cmd_memory_gen(a) -> int:
+    from . import memory as M
+
+    filler = None
+    if a.filler:
+        with open(a.filler, encoding="utf-8", errors="replace") as f:
+            filler = [l.strip() for l in f if l.strip()]
+    multi = [tuple(int(x) for x in t.split(",")) for t in a.multi_depths]
+    items = M.generate(lengths=a.lengths, depths=a.depths, n=a.n, kinds=a.kinds, multi_depths=multi,
+                       chain_depths=a.chain_depths, fmt=a.format, seed=a.seed, filler_lines=filler)
+    D.write_jsonl(a.out, items)
+    from collections import Counter
+    print(f"wrote {len(items)} items to {a.out}: {dict(Counter(i['kind'] for i in items))}")
+    return 0
+
+
+def cmd_memory_baseline(a) -> int:
+    from . import memory as M
+
+    items = D.load_jsonl(a.items)
+    D.write_jsonl(a.out, M.baseline_preds(items, a.kind))
+    print(f"wrote {len(items)} {a.kind} predictions to {a.out}")
+    return 0
+
+
+def cmd_memory_score(a) -> int:
+    from . import memory as M
+    from .report import memory_markdown
+
+    items = D.load_jsonl(a.items)
+    s = M.score_memory(items, _load_preds(a.pred), allow_missing=a.allow_missing, threshold=a.threshold)
+    run_id = a.run_id or datetime.now(timezone.utc).strftime("mem-%Y%m%d-%H%M%S")
+    s["meta"] = {"run_id": run_id, "items_sha256": D.sha256_file(a.items),
+                 "created": datetime.now(timezone.utc).isoformat()}
+    print(memory_markdown(s, title=run_id))
+    if a.out_json:
+        Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n")
+    return 0
+
+
+def cmd_memory_compare(a) -> int:
+    from . import memory as M
+
+    sa, sb = json.loads(Path(a.a).read_text()), json.loads(Path(a.b).read_text())
+    if sa["meta"]["items_sha256"] != sb["meta"]["items_sha256"]:
+        print("The two runs were scored on different item files.")
+        return 1
+    r = M.compare_memory(sa, sb, n_boot=a.n_boot, seed=a.seed)
+    print(f"verdict (A vs B): {r['verdict']}")
+    print(f"recall A-B = {r['diff']*100:+.1f} pts, 95% CI [{r['ci'][0]*100:+.1f}, {r['ci'][1]*100:+.1f}] over {r['n']} items")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tinymoe.bench", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -180,6 +236,39 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("baseline")
     p.add_argument("--data", required=True); p.add_argument("--kind", choices=["identity", "oracle"], required=True)
     p.add_argument("--out", required=True); p.set_defaults(fn=cmd_baseline)
+
+    p = sub.add_parser("memory-gen", help="generate needle-in-a-haystack items (depths in percent)")
+    p.add_argument("--out", required=True)
+    p.add_argument("--lengths", nargs="+", type=int, default=[100, 200, 300], help="haystack length in words")
+    p.add_argument("--depths", nargs="+", type=int, default=list(range(0, 101, 10)))
+    p.add_argument("--n", type=int, default=5, help="items per cell")
+    p.add_argument("--kinds", nargs="+", default=["single", "multi", "chain", "control"],
+                   choices=["single", "multi", "chain", "control"])
+    p.add_argument("--multi-depths", nargs="+", default=["10,50,90"], help='e.g. "10,50,90" "20,40,60,80"')
+    p.add_argument("--chain-depths", nargs="+", type=int, default=[0, 25, 50, 75, 100])
+    p.add_argument("--format", choices=["completion", "qa"], default="completion")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--filler", help="text file, one sentence per line; default is a built-in generator")
+    p.set_defaults(fn=cmd_memory_gen)
+    p = sub.add_parser("memory-baseline", help="diagnostic predictions (oracle, empty, first/last needle)")
+    p.add_argument("--items", required=True)
+    p.add_argument("--kind", choices=["oracle", "empty", "last-needle", "first-needle"], required=True)
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_memory_baseline)
+    p = sub.add_parser("memory-score", help="score predictions on memory items")
+    p.add_argument("--items", required=True)
+    p.add_argument("--pred", required=True)
+    p.add_argument("--run-id")
+    p.add_argument("--out-json")
+    p.add_argument("--threshold", type=float, default=0.9)
+    p.add_argument("--allow-missing", action="store_true")
+    p.set_defaults(fn=cmd_memory_score)
+    p = sub.add_parser("memory-compare", help="paired verdict between two memory score files")
+    p.add_argument("--a", required=True)
+    p.add_argument("--b", required=True)
+    p.add_argument("--n-boot", type=int, default=2000)
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(fn=cmd_memory_compare)
 
     args = ap.parse_args(argv)
     try:

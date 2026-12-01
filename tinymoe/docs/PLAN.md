@@ -38,6 +38,11 @@ Status: planning agreed; benchmark, data generator and time-box skeleton are bui
 3. Loop / no-stop rate, generated tokens per answer, refinement rounds 1-3.
 4. Perplexity per domain and synthetic validation, as the tie-break.
 
+5. Memory (needle in a haystack, `docs/BENCHMARK.md` section 9): recall by text length and
+   needle depth, several needles, and a two-step chain; effective length. Used to ask
+   whether looping (stage 3), n-gram memory (stage 4) and sleep (stage 5) change what
+   the model can recall, and how the 24M and ternary models compare.
+
 Decoding: greedy, no repetition penalty. A loop counts as a wrong answer.
 
 ## Roadmap (each stage must beat its control to stay)

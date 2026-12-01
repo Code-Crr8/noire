@@ -21,6 +21,19 @@ class UiContractTests(unittest.TestCase):
         self.assertNotRegex(text, r"__[A-Z]+__")
         self.assertIn("<title>Tinymoe Lab</title>", text[:8192])
 
+    def test_page_script_has_valid_javascript_syntax(self):
+        import shutil, subprocess, tempfile
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node is not installed")
+        m = re.search(r"<script>\n(.*)</script>", UI.read_text(encoding="utf-8"), re.S)
+        self.assertIsNotNone(m)
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "page.js"
+            f.write_text(m.group(1), encoding="utf-8")
+            r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_demo_review_matches_generator_output_shape(self):
         items = embedded("DEMO_REVIEW")
         self.assertGreaterEqual(len(items), 20)
@@ -50,6 +63,28 @@ class UiContractTests(unittest.TestCase):
         self.assertEqual(ident["over_correction"]["rate"], 0.0)
         self.assertEqual(oracle["exact_match_errors"]["rate"], 1.0)
         self.assertEqual(change["over_correction"]["rate"], 1.0)
+
+    def test_demo_memory_runs_are_real_scorer_output(self):
+        runs = embedded("DEMO_MEM")
+        self.assertEqual(len(runs), 3)
+        need = {"overall", "by_kind", "rows", "meta", "n", "middle_gap", "effective_length",
+                "all_found", "control_guess_rate", "by_depth", "grid_single", "grid_multi", "grid_chain"}
+        row_need = {"id", "fp", "kind", "length", "depth", "depth2", "correct", "pred", "answer",
+                    "question", "needles"}
+        for r in runs:
+            self.assertTrue(need <= set(r), need - set(r))
+            self.assertTrue(row_need <= set(r["rows"][0]), row_need - set(r["rows"][0]))
+        self.assertEqual(len({r["meta"]["items_sha256"] for r in runs}), 1)
+        by = {r["meta"]["run_id"]: r for r in runs}
+        self.assertEqual(by["oracle (ceiling)"]["overall"]["rate"], 1.0)
+        self.assertEqual(by["empty (floor)"]["overall"]["rate"], 0.0)
+        diag = by["last-needle (diagnostic)"]
+        self.assertEqual(diag["by_kind"]["single"]["rate"], 1.0)
+        self.assertLess(diag["by_kind"]["multi"]["rate"], 0.5)
+        # same items across runs: fingerprints agree id by id
+        fps = [{r["id"]: r["fp"] for r in run["rows"]} for run in runs]
+        self.assertEqual(fps[0], fps[1])
+        self.assertEqual(fps[0], fps[2])
 
     def test_training_log_fields_the_ui_reads(self):
         rows = embedded("DEMO_LOG")

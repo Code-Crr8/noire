@@ -81,3 +81,39 @@ def append_matrix(path: str | Path, summary: dict) -> None:
                 [now, meta.get("run_id"), meta.get("split"), name,
                  f"{d['rate']:.4f}", f"{d['ci'][0]:.4f}", f"{d['ci'][1]:.4f}", d["n"]]
             )
+
+
+def memory_markdown(s: dict, title: str = "Memory benchmark") -> str:
+    meta = s.get("meta", {})
+    lines = [f"## {title}", ""]
+    if meta:
+        lines += [f"run `{meta.get('run_id')}` (items sha256 {str(meta.get('items_sha256'))[:12]})", ""]
+    lines += ["| metric | value |", "|---|---|", f"| overall recall (needles present) | {_fmt(s['overall'])} |"]
+    for k, v in s["by_kind"].items():
+        lines.append(f"| {k} | {_fmt(v)} |")
+    if s.get("all_found"):
+        lines.append(f"| multi: all needles of a set found | {_fmt(s['all_found'])} |")
+    eff = s.get("effective_length")
+    if eff:
+        v = eff["value"]
+        lines.append(f"| effective length (>= {eff['threshold']*100:.0f}% on single needles) | "
+                     f"{'none' if v is None else str(v) + ' words'} |")
+    mg = s.get("middle_gap")
+    if mg:
+        lines.append(f"| edges (<=10%, >=90%) vs middle (30-70%) | {mg['edges']['rate']*100:.0f}% vs "
+                     f"{mg['middle']['rate']*100:.0f}% (gap {mg['gap']*100:+.0f} pts) |")
+    if s.get("control_guess_rate"):
+        lines.append(f"| control: answered with no needle present | {_fmt(s['control_guess_rate'])} |")
+    for kind in ("single", "multi"):
+        g = s.get(f"grid_{kind}")
+        if g:
+            lines += ["", f"{kind}: recall by length (rows, words) and depth (columns, %)", "",
+                      "| length | " + " | ".join(str(d) for d in g["depths"]) + " |",
+                      "|---|" + "---|" * len(g["depths"])]
+            for L in g["lengths"]:
+                cells = []
+                for d in g["depths"]:
+                    c = g["cells"].get(f"{L}|{d}")
+                    cells.append("-" if not c or c["rate"] is None else f"{c['rate']*100:.0f}")
+                lines.append(f"| {L} | " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"

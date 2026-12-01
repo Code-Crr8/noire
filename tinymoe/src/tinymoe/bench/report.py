@@ -1,0 +1,83 @@
+"""Human-readable output and the running results matrix."""
+
+from __future__ import annotations
+
+import csv
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+def _fmt(rate: dict | None) -> str:
+    if not rate or rate.get("rate") is None:
+        return "n/a"
+    lo, hi = rate["ci"]
+    return f"{rate['rate']*100:.1f}% [{lo*100:.1f}, {hi*100:.1f}] (n={rate['n']})"
+
+
+def to_markdown(summary: dict, title: str = "Benchmark result") -> str:
+    lines = [f"## {title}", ""]
+    meta = summary.get("meta", {})
+    if meta:
+        lines.append(
+            f"run `{meta.get('run_id')}` on `{meta.get('split')}` "
+            f"(sha256 {str(meta.get('data_sha256'))[:12]})"
+        )
+        lines.append("")
+    lines += [
+        "| metric | value |",
+        "|---|---|",
+        f"| exact match (inputs with errors) | {_fmt(summary['exact_match_errors'])} |",
+        f"| exact match (all inputs) | {_fmt(summary['exact_match_all'])} |",
+        f"| over-correction (already-correct inputs) | {_fmt(summary['over_correction'])} |",
+        f"| loop / no-stop rate | {_fmt(summary['loop_rate'])} |",
+        f"| generated tokens per answer | mean {summary['tokens']['mean']:.1f}, "
+        f"p95 {summary['tokens']['p95']:.0f} ({summary['tokens']['source']}) |"
+        if summary["n"]
+        else "| generated tokens per answer | n/a |",
+        f"| mean char edit distance to gold | {summary['char_distance_mean']:.2f} |"
+        if summary["n"]
+        else "| mean char edit distance to gold | n/a |",
+    ]
+    if summary["by_category"]:
+        lines += ["", "| category | exact match | n |", "|---|---|---|"]
+        for c, d in sorted(summary["by_category"].items()):
+            lines.append(f"| {c} | {d['rate']*100:.1f}% | {d['n']} |")
+    if "rounds" in summary:
+        lines += [
+            "",
+            "| rounds | exact match (errors) | over-correction | tokens (cumulative) |",
+            "|---|---|---|---|",
+        ]
+        for r, d in summary["rounds"].items():
+            tm = d["tokens_mean"]
+            lines.append(
+                f"| {r} | {_fmt(d['exact_match_errors'])} | {_fmt(d['over_correction'])} | "
+                f"{'n/a' if tm is None else f'{tm:.1f}'} |"
+            )
+        ref = summary["refinement"]
+        lines.append(
+            f"\ncycle rate {_fmt(ref['cycle_rate'])}, "
+            f"non-converged {_fmt(ref['non_converged_rate'])}"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def append_matrix(path: str | Path, summary: dict) -> None:
+    """Append one row per headline metric to the results matrix CSV."""
+    meta = summary.get("meta", {})
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    new = not p.exists()
+    with open(p, "a", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["time_utc", "run_id", "split", "metric", "value", "ci_lo", "ci_hi", "n"])
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        for name in ("exact_match_errors", "exact_match_all", "over_correction", "loop_rate"):
+            d = summary[name]
+            if d["rate"] is None:
+                continue
+            w.writerow(
+                [now, meta.get("run_id"), meta.get("split"), name,
+                 f"{d['rate']:.4f}", f"{d['ci'][0]:.4f}", f"{d['ci'][1]:.4f}", d["n"]]
+            )

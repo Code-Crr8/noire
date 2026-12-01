@@ -62,6 +62,9 @@ def run_training(
 
     budget = Budget(plan.budget_s, plan.ckpt_every_s, clock, elapsed_s=state["elapsed_s"])
     budget.start()
+    if log:
+        log({"event": "start", "plan": plan.to_dict(), "step": state["step"],
+             "resumed": state["resumed"], "elapsed_s": budget.elapsed()})
     stream = ShuffledStream(n_samples, seed)
 
     def save() -> None:
@@ -70,6 +73,8 @@ def run_training(
         state["elapsed_s"] = budget.elapsed()
         store.commit(tmp, state["step"], state)
         budget.mark_checkpoint()
+        if log:
+            log({"event": "checkpoint", "step": state["step"], "elapsed_s": state["elapsed_s"]})
 
     while state["step"] < plan.steps and not budget.expired():
         if hard_stop_at is not None and clock() >= hard_stop_at:
@@ -91,4 +96,7 @@ def run_training(
             save()
     state["finished"] = state["step"] >= plan.steps
     save()
+    if log:
+        log({"event": "end", "finished": state["finished"], "step": state["step"],
+             "tokens_seen": state["tokens_seen"], "elapsed_s": state["elapsed_s"]})
     return state

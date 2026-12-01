@@ -1,0 +1,720 @@
+<title>Tinymoe Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: a quiet instrument panel. Sticky bar with four views; each view is a
+   scan-first column of summary above detail. One indigo accent, separate
+   semantic colours for good / warning / bad, a four-hue categorical set for runs. */
+:root{
+  --bg:#f5f6f9; --surface:#ffffff; --surface-2:#edf0f5; --line:#dde2ea;
+  --fg:#14181f; --fg-2:#465061; --fg-3:#5f6b7a;
+  --accent:#3a4fd1; --accent-ink:#ffffff; --accent-soft:#e6e9fb;
+  --good:#17794f; --good-soft:#dff3e8; --warn:#8f5a00; --warn-soft:#faefd2;
+  --bad:#b83030; --bad-soft:#fae3e3;
+  --c1:#3a4fd1; --c2:#cf7a1f; --c3:#13857a; --c4:#a93f90;
+  --shadow:0 1px 2px rgba(20,24,31,.06),0 6px 20px rgba(20,24,31,.05);
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1116; --surface:#161a21; --surface-2:#1e232c; --line:#2a303b;
+    --fg:#e8ebf0; --fg-2:#aeb6c3; --fg-3:#8b94a3;
+    --accent:#8c9dff; --accent-ink:#0e1116; --accent-soft:#242b50;
+    --good:#4cc38a; --good-soft:#143427; --warn:#e3aa4c; --warn-soft:#3a2d12;
+    --bad:#f08585; --bad-soft:#3d1e1e;
+    --c1:#8c9dff; --c2:#f0a35e; --c3:#4cc4b0; --c4:#e08bcb;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1116; --surface:#161a21; --surface-2:#1e232c; --line:#2a303b;
+  --fg:#e8ebf0; --fg-2:#aeb6c3; --fg-3:#8b94a3;
+  --accent:#8c9dff; --accent-ink:#0e1116; --accent-soft:#242b50;
+  --good:#4cc38a; --good-soft:#143427; --warn:#e3aa4c; --warn-soft:#3a2d12;
+  --bad:#f08585; --bad-soft:#3d1e1e;
+  --c1:#8c9dff; --c2:#f0a35e; --c3:#4cc4b0; --c4:#e08bcb;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:400 15px/1.55 var(--font-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 48px;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2{font-size:1.45rem;line-height:1.2}
+h3{font-size:1.02rem}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.mono{font-family:var(--font-mono);font-size:.84em;font-variant-numeric:tabular-nums}
+.muted{color:var(--fg-2)} .faint{color:var(--fg-3)}
+.wrap{max-width:1120px;margin-inline:auto}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);
+  margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px))) calc(-1*max(16px,env(safe-area-inset-right,0px)));
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));
+  border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:56px;flex-wrap:wrap;padding-block:6px}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto;min-width:0}
+.brand b{font:600 1.15rem var(--font-display);letter-spacing:-.02em}
+.brand b i{font-style:normal;color:var(--accent)}
+.brand span{font-size:.8rem;color:var(--fg-3);white-space:nowrap}
+.tabs{display:flex;gap:2px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{padding:8px 14px;border-radius:8px;text-decoration:none;color:var(--fg-2);font-weight:500;white-space:nowrap}
+.tabs a:hover{background:var(--surface-2);color:var(--fg)}
+.tabs a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.icon-btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 11px;cursor:pointer;font-size:.85rem;color:var(--fg-2)}
+.icon-btn:hover{background:var(--surface-2)}
+
+main{padding-top:28px;display:grid;gap:24px}
+.view-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;justify-content:space-between}
+.view-head p{max-width:62ch;margin-top:6px}
+
+/* generic parts */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:20px;min-width:0}
+.card.flat{box-shadow:none}
+.grid{display:grid;gap:16px}
+.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.tile .k{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-3)}
+.tile .v{font:600 1.5rem/1.2 var(--font-display);margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .s{font-size:.8rem;color:var(--fg-3);margin-top:2px}
+.btn{border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.good{background:var(--good-soft);color:var(--good);border-color:transparent}
+.btn.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.btn.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+.btn kbd{font:500 .72rem var(--font-mono);border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.7}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 .78rem var(--font-mono);background:var(--surface-2);color:var(--fg-2);border-radius:999px;padding:3px 10px}
+.chip.ident{background:var(--good-soft);color:var(--good)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:.82rem;border-radius:999px;padding:4px 12px}
+.pill.good{background:var(--good-soft);color:var(--good)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--accent-soft);color:var(--accent)}
+.pill.idle{background:var(--surface-2);color:var(--fg-2)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.note{font-size:.84rem;color:var(--fg-2);background:var(--surface-2);border-radius:10px;padding:10px 14px}
+.src{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.85rem}
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;color:var(--fg-2);font-size:.9rem}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.meter{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.empty{color:var(--fg-3);text-align:center;padding:36px 12px}
+select,input[type=text],textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+.tbl{width:100%;border-collapse:collapse;font-size:.88rem}
+.tbl th{font-weight:500;color:var(--fg-3);text-align:left;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll-x{overflow-x:auto}
+
+/* review */
+#rv-tiles .tile{padding:12px 10px}
+#rv-tiles .k{font-size:.66rem;letter-spacing:.02em}
+.sentence{font-size:1.28rem;line-height:1.6;padding:14px 16px;border-radius:10px;background:var(--surface-2);overflow-wrap:anywhere}
+.sentence .del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through;text-decoration-thickness:1.5px;border-radius:4px;padding:0 3px}
+.sentence .ins{background:var(--good-soft);color:var(--good);border-radius:4px;padding:0 3px;font-weight:500}
+.label{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-3);margin:16px 0 6px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.actions .sp{flex:1}
+.verdict-badge{font-weight:600}
+.typerow{display:grid;grid-template-columns:96px minmax(0,1fr) 44px;gap:10px;align-items:center;padding:6px 0;font-size:.85rem}
+.typerow .bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--surface-2)}
+.typerow .bar i{display:block;height:100%}
+
+/* results */
+.runs{display:flex;flex-wrap:wrap;gap:8px}
+.run-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 8px 5px 12px;font-size:.85rem}
+.run-chip button{border:0;background:none;cursor:pointer;color:var(--fg-3);font-size:1rem;line-height:1;padding:0 4px}
+.metric-row{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:12px;align-items:center;padding:7px 0}
+.metric-row .track{position:relative;height:22px}
+.metric-row .track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
+.metric-row .whisk{position:absolute;top:50%;height:4px;margin-top:-2px;border-radius:3px;opacity:.38}
+.metric-row .pt{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid var(--surface)}
+.axis{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:12px;font-size:.72rem;color:var(--fg-3)}
+.axis div{display:flex;justify-content:space-between}
+.metric-block+.metric-block{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.heat td.cell{text-align:center;font-variant-numeric:tabular-nums;border-radius:6px}
+.verdict{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.diffline{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:.92rem;padding:6px 0}
+
+/* training */
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--fg-3);font:11px var(--font-mono)}
+.chart .grid-l{stroke:var(--line);stroke-width:1}
+.chart .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .ck{stroke:var(--fg-3);stroke-width:1;stroke-dasharray:2 3;opacity:.7}
+
+/* roadmap */
+.status{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.status.done{background:var(--good-soft);color:var(--good)} .status.progress{background:var(--accent-soft);color:var(--accent)}
+.status.blocked{background:var(--warn-soft);color:var(--warn)} .status.todo{background:var(--surface-2);color:var(--fg-2)}
+.mile{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 14px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.mile:last-child{border-bottom:0}
+.mile .id{font:600 .9rem var(--font-mono);color:var(--accent)}
+.mile .gpu{font-size:.8rem;color:var(--fg-3);white-space:nowrap}
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:0}
+.check input{width:18px;height:18px;margin-top:3px;accent-color:var(--accent)}
+.sizebar{height:26px;border-radius:7px;background:var(--accent-soft);border:1px solid var(--accent);display:flex;align-items:center;padding-inline:10px;font:500 .8rem var(--font-mono);color:var(--accent)}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:.88rem;z-index:40;box-shadow:var(--shadow)}
+footer{margin-top:12px;font-size:.8rem;color:var(--fg-3)}
+
+@media (max-width:860px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .cols-2{grid-template-columns:minmax(0,1fr)}
+  .metric-row,.axis{grid-template-columns:96px minmax(0,1fr) 96px}
+}
+@media (max-width:700px){
+  .top .wrap{gap:4px 12px}
+  .icon-btn{order:2}
+  .tabs{order:3;width:100%}
+}
+@media (max-width:520px){
+  .brand span{display:none}
+  .sentence{font-size:1.1rem}
+  .mile{grid-template-columns:38px minmax(0,1fr)}
+  .mile .gpu{grid-column:2}
+  .metric-row,.axis{grid-template-columns:70px minmax(0,1fr) 80px;gap:8px}
+  .card{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="brand"><b>tinymoe<i>.</i>lab</b><span>grammar corrector · mixture of experts</span></div>
+  <nav class="tabs" aria-label="Views">
+    <a href="#review" data-tab="review">Review</a>
+    <a href="#results" data-tab="results">Results</a>
+    <a href="#training" data-tab="training">Training</a>
+    <a href="#roadmap" data-tab="roadmap">Roadmap</a>
+  </nav>
+  <button class="icon-btn" id="theme" type="button" aria-label="Switch colour theme">Theme</button>
+</div></header>
+
+<main class="wrap">
+
+<!-- ============ REVIEW ============ -->
+<section id="view-review" hidden>
+  <div class="view-head">
+    <div>
+      <h2>Review error samples</h2>
+      <p class="muted">For each pair, check that the input is a mistake a person could really make and that the gold is the only right fix. Your verdicts show which error types need rewriting before any training.</p>
+    </div>
+    <div class="src">
+      <span class="chip" id="rv-source">Demo data</span>
+      <label class="btn" for="rv-file">Load your own</label>
+      <input id="rv-file" type="file" accept=".jsonl,.json,.txt" hidden>
+    </div>
+  </div>
+  <div class="split" style="margin-top:20px">
+    <div class="card" id="rv-card" aria-live="polite"></div>
+    <aside class="grid">
+      <div class="card flat">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Progress</h3><span class="mono" id="rv-count"></span></div>
+        <div class="meter" style="margin:12px 0"><i id="rv-meter" style="width:0"></i></div>
+        <div class="tiles" style="grid-template-columns:repeat(3,1fr)" id="rv-tiles"></div>
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+          <label class="faint" for="rv-filter" style="align-self:center;font-size:.85rem">Show</label>
+          <select id="rv-filter"></select>
+        </div>
+      </div>
+      <div class="card flat">
+        <h3>By error type</h3>
+        <p class="faint" style="font-size:.82rem;margin:4px 0 8px">Types where a quarter or more of reviewed pairs are flagged (after 4 reviews) get a warning.</p>
+        <div id="rv-types"></div>
+      </div>
+      <div class="card flat">
+        <h3>Export verdicts</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn" id="rv-copy" type="button">Copy JSON</button>
+          <button class="btn" id="rv-save" type="button" hidden>Save .json</button>
+          <button class="btn" id="rv-reset" type="button">Clear verdicts</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section id="view-results" hidden>
+  <div class="view-head">
+    <div>
+      <h2>Results</h2>
+      <p class="muted">Score runs side by side with their 95% intervals. Intervals that overlap mean the data cannot tell the runs apart. Load files written by <span class="mono">python -m tinymoe.bench score --out-json</span>.</p>
+    </div>
+  </div>
+  <div class="drop" id="rs-drop" style="margin-top:16px">
+    <span id="rs-source">Demo runs: floor and ceiling baselines scored on the 24-sentence invented fixture. No model has been trained yet.</span>
+    <span style="display:flex;gap:8px"><label class="btn" for="rs-file">Add score files</label><button class="btn" id="rs-clear" type="button">Clear all</button></span>
+    <input id="rs-file" type="file" accept=".json" multiple hidden>
+  </div>
+  <div id="rs-body" class="grid" style="margin-top:16px"></div>
+</section>
+
+<!-- ============ TRAINING ============ -->
+<section id="view-training" hidden>
+  <div class="view-head">
+    <div>
+      <h2>Training run</h2>
+      <p class="muted">Loss, learning rate and the time-box of one run. Load the log written by <span class="mono">JsonlLog</span> and reload the file to refresh it.</p>
+    </div>
+  </div>
+  <div class="drop" id="tr-drop" style="margin-top:16px">
+    <span id="tr-source">No log loaded.</span>
+    <span style="display:flex;gap:8px"><label class="btn primary" for="tr-file">Load run log</label><button class="btn" id="tr-demo" type="button">Show simulated run</button></span>
+    <input id="tr-file" type="file" accept=".jsonl,.json,.txt" hidden>
+  </div>
+  <div id="tr-body" class="grid" style="margin-top:16px"></div>
+</section>
+
+<!-- ============ ROADMAP ============ -->
+<section id="view-roadmap" hidden>
+  <div class="view-head">
+    <div>
+      <h2>Roadmap</h2>
+      <p class="muted">What is built, what waits on you, and the gates that decide whether each stage stays. GPU hours are estimates until the throughput benchmark replaces them.</p>
+    </div>
+  </div>
+  <div id="rm-body" class="grid" style="margin-top:16px"></div>
+</section>
+
+<footer>Files you load are read in your browser only and are never uploaded. Review verdicts and checklist ticks are kept in this browser.</footer>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+/* ---------- embedded demo data (invented sentences; generated by the real tools) ---------- */
+const DEMO_REVIEW = [{"id":"t00000001_0","input":"He has an new bike.","gold":"He has a new bike.","types":["article"]},{"id":"t00000039_1","input":"Tgey tired after long trip.","gold":"They were tired after the long trip.","types":["omission","typo","article"]},{"id":"t00000006_1","input":"I am interested on music.","gold":"I am interested in music.","types":["preposition"]},{"id":"t00000031_1","input":"She wears a coat blue in wintter.","gold":"She wears a blue coat in winter.","types":["typo","word_order"]},{"id":"t00000033_0","input":"The doctor told him too ret.","gold":"The doctor told him to rest.","types":["typo","confusable"]},{"id":"t00000025_2","input":"The teacher gave us a lot of homewrok.","gold":"The teacher gave us a lot of homework.","types":["typo"]},{"id":"t00000010_2","input":"Thir children are playing in the garden.","gold":"Their children are playing in the garden.","types":["typo"]},{"id":"t00000002_2","input":"They play football on Sundays.","gold":"They play football on Sundays.","types":[]},{"id":"t00000002_1","input":"They plays football on Sundays.","gold":"They play football on Sundays.","types":["agreement"]},{"id":"t00000005_1","input":"She is the best stduent in the class.","gold":"She is the best student in the class.","types":["typo"]},{"id":"t00000025_1","input":"The techer gave us lot of homeworks.","gold":"The teacher gave us a lot of homework.","types":["article","typo","countable"]},{"id":"t00000036_2","input":"The bokos are on the table.","gold":"The books are on the table.","types":["typo"]},{"id":"t00000030_1","input":"Mayn people visit this museum in the summer.","gold":"Many people visit this museum in the summer.","types":["typo"]},{"id":"t00000015_1","input":"My sister is afraid from dogs.","gold":"My sister is afraid of dogs.","types":["preposition"]},{"id":"t00000004_0","input":"I saw an elephant at the the zoo.","gold":"I saw an elephant at the zoo.","types":["duplication"]},{"id":"t00000018_1","input":"I bought an car red last year.","gold":"I bought a red car last year.","types":["article","word_order"]},{"id":"t00000015_0","input":"My sister afraid of dogs.","gold":"My sister is afraid of dogs.","types":["omission"]},{"id":"t00000037_1","input":"She is married with a famous singer.","gold":"She is married to a famous singer.","types":["preposition"]},{"id":"t00000038_1","input":"Thos my my favorite restaurant.","gold":"This is my favorite restaurant.","types":["typo","omission","duplication"]},{"id":"t00000023_1","input":"She are good at mathematics.","gold":"She is good at mathematics.","types":["agreement"]},{"id":"t00000029_0","input":"It's beautuful day, and I wants to go outside.","gold":"It's a beautiful day, and I want to go outside.","types":["agreement","article","typo"]},{"id":"t00000027_1","input":"He reads usually the the newspaper after breakfast.","gold":"He usually reads the newspaper after breakfast.","types":["duplication","word_order"]},{"id":"t00000028_1","input":"Why you do likes this moviee?","gold":"Why do you like this movie?","types":["typo","agreement","word_order"]},{"id":"t00000007_0","input":"The weathdr is nice today.","gold":"The weather is nice today.","types":["typo"]},{"id":"t00000021_1","input":"It is col in the morning.","gold":"It is cold in the morning.","types":["typo"]},{"id":"t00000017_0","input":"He has gone to the station.","gold":"He has gone to the station.","types":[]},{"id":"t00000035_1","input":"He drove too the city last night.","gold":"He drove to the city last night.","types":["confusable"]},{"id":"t00000008_2","input":"I like tis song very much.","gold":"I like this song very much.","types":["typo"]},{"id":"t00000006_0","input":"I am interested at music.","gold":"I am interested in music.","types":["preposition"]},{"id":"t00000021_2","input":"It are cold in the morning.","gold":"It is cold in the morning.","types":["agreement"]},{"id":"t00000007_1","input":"The weather is nice today.","gold":"The weather is nice today.","types":[]},{"id":"t00000024_2","input":"My parents live in a small house near the river.","gold":"My parents live in a small house near the river.","types":[]},{"id":"t00000000_0","input":"She goes to school evefy day.","gold":"She goes to school every day.","types":["typo"]},{"id":"t00000000_1","input":"She She go to school every day.","gold":"She goes to school every day.","types":["agreement","duplication"]},{"id":"t00000020_0","input":"We We wants too learn more about history.","gold":"We want to learn more about history.","types":["confusable","duplication","agreement"]},{"id":"t00000008_0","input":"I I liek this song very much.","gold":"I like this song very much.","types":["typo","duplication"]},{"id":"t00000010_1","input":"Theeir childs are playing in the garden.","gold":"Their children are playing in the garden.","types":["countable","typo"]},{"id":"t00000021_0","input":"It is cold in the morning.","gold":"It is cold in the morning.","types":[]},{"id":"t00000035_2","input":"He drove to the city last night.","gold":"He drove to the city last night.","types":[]},{"id":"t00000028_0","input":"Why do you you likes tihs movie?","gold":"Why do you like this movie?","types":["duplication","agreement","typo"]}];
+const DEMO_RUNS = [{"n":24,"n_error":12,"n_correct":12,"n_missing":0,"exact_match_errors":{"k":0,"n":12,"rate":0.0,"ci":[0.0,0.2425007574992425]},"exact_match_all":{"k":12,"n":24,"rate":0.5,"ci":[0.31427131627763083,0.6857286837223692]},"over_correction":{"k":0,"n":12,"rate":0.0,"ci":[0.0,0.2425007574992425]},"loop_rate":{"k":0,"n":24,"rate":0.0,"ci":[0.0,0.13798057582897535]},"tokens":{"mean":7.125,"p95":9.0,"source":"reported"},"char_distance_mean":1.875,"similarity_mean":0.9347221444178345,"by_category":{"agreement":{"n":3,"k":0,"rate":0.0},"article":{"n":2,"k":0,"rate":0.0},"tense":{"n":1,"k":0,"rate":0.0},"preposition":{"n":1,"k":0,"rate":0.0},"typo":{"n":1,"k":0,"rate":0.0},"word_order":{"n":1,"k":0,"rate":0.0},"countable":{"n":1,"k":0,"rate":0.0},"confusable":{"n":2,"k":0,"rate":0.0}},"rows":[{"id":"t01","correct_input":0,"tokens":7,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.9310344827586207},{"id":"t02","correct_input":0,"tokens":6,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.8947368421052632},{"id":"t03","correct_input":0,"tokens":8,"exact":0,"over":0,"loop":0,"dist":1,"sim":0.9655172413793104},{"id":"t04","correct_input":0,"tokens":8,"exact":0,"over":0,"loop":0,"dist":4,"sim":0.8918918918918919},{"id":"t05","correct_input":0,"tokens":7,"exact":0,"over":0,"loop":0,"dist":4,"sim":0.8666666666666667},{"id":"t06","correct_input":0,"tokens":6,"exact":0,"over":0,"loop":0,"dist":1,"sim":0.96},{"id":"t07","correct_input":0,"tokens":6,"exact":0,"over":0,"loop":0,"dist":1,"sim":0.9615384615384616},{"id":"t08","correct_input":0,"tokens":7,"exact":0,"over":0,"loop":0,"dist":16,"sim":0.40740740740740744},{"id":"t09","correct_input":0,"tokens":6,"exact":0,"over":0,"loop":0,"dist":9,"sim":0.7272727272727273},{"id":"t10","correct_input":0,"tokens":6,"exact":0,"over":0,"loop":0,"dist":3,"sim":0.8928571428571429},{"id":"t11","correct_input":0,"tokens":6,"exact":0,"over":0,"loop":0,"dist":1,"sim":0.967741935483871},{"id":"t12","correct_input":0,"tokens":7,"exact":0,"over":0,"loop":0,"dist":1,"sim":0.9666666666666667},{"id":"t13","correct_input":1,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t14","correct_input":1,"tokens":8,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t15","correct_input":1,"tokens":8,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t16","correct_input":1,"tokens":9,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t17","correct_input":1,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t18","correct_input":1,"tokens":6,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t19","correct_input":1,"tokens":9,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t20","correct_input":1,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t21","correct_input":1,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t22","correct_input":1,"tokens":8,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t23","correct_input":1,"tokens":8,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t24","correct_input":1,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0}],"meta":{"run_id":"identity (floor)","split":"dev","data_sha256":"4e5ce4938715d7c33148218100fb2ffc4dd86e2a45484624c4ac2270987ab0ac"}},{"n":24,"n_error":12,"n_correct":12,"n_missing":0,"exact_match_errors":{"k":12,"n":12,"rate":1.0,"ci":[0.7574992425007574,1.0]},"exact_match_all":{"k":24,"n":24,"rate":1.0,"ci":[0.8620194241710247,1.0]},"over_correction":{"k":0,"n":12,"rate":0.0,"ci":[0.0,0.2425007574992425]},"loop_rate":{"k":0,"n":24,"rate":0.0,"ci":[0.0,0.13798057582897535]},"tokens":{"mean":7.25,"p95":9.0,"source":"reported"},"char_distance_mean":0.0,"similarity_mean":1.0,"by_category":{"agreement":{"n":3,"k":3,"rate":1.0},"article":{"n":2,"k":2,"rate":1.0},"tense":{"n":1,"k":1,"rate":1.0},"preposition":{"n":1,"k":1,"rate":1.0},"typo":{"n":1,"k":1,"rate":1.0},"word_order":{"n":1,"k":1,"rate":1.0},"countable":{"n":1,"k":1,"rate":1.0},"confusable":{"n":2,"k":2,"rate":1.0}},"rows":[{"id":"t01","correct_input":0,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t02","correct_input":0,"tokens":6,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t03","correct_input":0,"tokens":8,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t04","correct_input":0,"tokens":9,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t05","correct_input":0,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t06","correct_input":0,"tokens":6,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t07","correct_input":0,"tokens":6,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t08","correct_input":0,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t09","correct_input":0,"tokens":8,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t10","correct_input":0,"tokens":6,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t11","correct_input":0,"tokens":6,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t12","correct_input":0,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t13","correct_input":1,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t14","correct_input":1,"tokens":8,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t15","correct_input":1,"tokens":8,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t16","correct_input":1,"tokens":9,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t17","correct_input":1,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t18","correct_input":1,"tokens":6,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t19","correct_input":1,"tokens":9,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t20","correct_input":1,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t21","correct_input":1,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t22","correct_input":1,"tokens":8,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t23","correct_input":1,"tokens":8,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0},{"id":"t24","correct_input":1,"tokens":7,"exact":1,"over":0,"loop":0,"dist":0,"sim":1.0}],"meta":{"run_id":"oracle (ceiling)","split":"dev","data_sha256":"4e5ce4938715d7c33148218100fb2ffc4dd86e2a45484624c4ac2270987ab0ac"}},{"n":24,"n_error":12,"n_correct":12,"n_missing":0,"exact_match_errors":{"k":0,"n":12,"rate":0.0,"ci":[0.0,0.2425007574992425]},"exact_match_all":{"k":0,"n":24,"rate":0.0,"ci":[0.0,0.13798057582897535]},"over_correction":{"k":12,"n":12,"rate":1.0,"ci":[0.7574992425007574,1.0]},"loop_rate":{"k":0,"n":24,"rate":0.0,"ci":[0.0,0.13798057582897535]},"tokens":{"mean":8.25,"p95":10.0,"source":"reported"},"char_distance_mean":2.0,"similarity_mean":0.935900801625797,"by_category":{"agreement":{"n":3,"k":0,"rate":0.0},"article":{"n":2,"k":0,"rate":0.0},"tense":{"n":1,"k":0,"rate":0.0},"preposition":{"n":1,"k":0,"rate":0.0},"typo":{"n":1,"k":0,"rate":0.0},"word_order":{"n":1,"k":0,"rate":0.0},"countable":{"n":1,"k":0,"rate":0.0},"confusable":{"n":2,"k":0,"rate":0.0}},"rows":[{"id":"t01","correct_input":0,"tokens":8,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.935483870967742},{"id":"t02","correct_input":0,"tokens":7,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.9},{"id":"t03","correct_input":0,"tokens":9,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.935483870967742},{"id":"t04","correct_input":0,"tokens":10,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.9487179487179487},{"id":"t05","correct_input":0,"tokens":8,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.9375},{"id":"t06","correct_input":0,"tokens":7,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.9259259259259259},{"id":"t07","correct_input":0,"tokens":7,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.9285714285714286},{"id":"t08","correct_input":0,"tokens":8,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.9310344827586207},{"id":"t09","correct_input":0,"tokens":9,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.9428571428571428},{"id":"t10","correct_input":0,"tokens":7,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.9333333333333333},{"id":"t11","correct_input":0,"tokens":7,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.9375},{"id":"t12","correct_input":0,"tokens":8,"exact":0,"over":0,"loop":0,"dist":2,"sim":0.9375},{"id":"t13","correct_input":1,"tokens":8,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.92},{"id":"t14","correct_input":1,"tokens":9,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.9428571428571428},{"id":"t15","correct_input":1,"tokens":9,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.9444444444444444},{"id":"t16","correct_input":1,"tokens":10,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.9444444444444444},{"id":"t17","correct_input":1,"tokens":8,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.9393939393939394},{"id":"t18","correct_input":1,"tokens":7,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.9310344827586207},{"id":"t19","correct_input":1,"tokens":10,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.9523809523809523},{"id":"t20","correct_input":1,"tokens":8,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.9259259259259259},{"id":"t21","correct_input":1,"tokens":8,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.935483870967742},{"id":"t22","correct_input":1,"tokens":9,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.9428571428571428},{"id":"t23","correct_input":1,"tokens":9,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.9444444444444444},{"id":"t24","correct_input":1,"tokens":8,"exact":0,"over":1,"loop":0,"dist":2,"sim":0.9444444444444444}],"meta":{"run_id":"always-change","split":"dev","data_sha256":"4e5ce4938715d7c33148218100fb2ffc4dd86e2a45484624c4ac2270987ab0ac"}}];
+const DEMO_LOG = [{"event":"start","plan":{"steps":266,"tokens_per_step":1000,"tokens_total":266000,"budget_s":150,"ckpt_every_s":30,"n_ckpts":5,"margin":0.92,"tok_per_s":2000},"step":0,"resumed":0,"elapsed_s":0.0},{"step":1,"lr":0.00019,"loss":1.0,"progress":0.00376,"elapsed_s":0.5},{"step":2,"lr":0.00038,"loss":0.70711,"progress":0.00752,"elapsed_s":1.0},{"step":3,"lr":0.00056,"loss":0.57735,"progress":0.01128,"elapsed_s":1.5},{"step":4,"lr":0.00075,"loss":0.5,"progress":0.01504,"elapsed_s":2.0},{"step":5,"lr":0.00094,"loss":0.44721,"progress":0.0188,"elapsed_s":2.5},{"step":6,"lr":0.001,"loss":0.40825,"progress":0.02256,"elapsed_s":3.0},{"step":7,"lr":0.001,"loss":0.37796,"progress":0.02632,"elapsed_s":3.5},{"step":8,"lr":0.001,"loss":0.35355,"progress":0.03008,"elapsed_s":4.0},{"step":9,"lr":0.001,"loss":0.33333,"progress":0.03383,"elapsed_s":4.5},{"step":10,"lr":0.001,"loss":0.31623,"progress":0.03759,"elapsed_s":5.0},{"step":11,"lr":0.001,"loss":0.30151,"progress":0.04135,"elapsed_s":5.5},{"step":12,"lr":0.001,"loss":0.28868,"progress":0.04511,"elapsed_s":6.0},{"step":13,"lr":0.001,"loss":0.27735,"progress":0.04887,"elapsed_s":6.5},{"step":14,"lr":0.001,"loss":0.26726,"progress":0.05263,"elapsed_s":7.0},{"step":15,"lr":0.001,"loss":0.2582,"progress":0.05639,"elapsed_s":7.5},{"step":16,"lr":0.001,"loss":0.25,"progress":0.06015,"elapsed_s":8.0},{"step":17,"lr":0.001,"loss":0.24254,"progress":0.06391,"elapsed_s":8.5},{"step":18,"lr":0.00099,"loss":0.2357,"progress":0.06767,"elapsed_s":9.0},{"step":19,"lr":0.00099,"loss":0.22942,"progress":0.07143,"elapsed_s":9.5},{"step":20,"lr":0.00099,"loss":0.22361,"progress":0.07519,"elapsed_s":10.0},{"step":21,"lr":0.00099,"loss":0.21822,"progress":0.07895,"elapsed_s":10.5},{"step":22,"lr":0.00099,"loss":0.2132,"progress":0.08271,"elapsed_s":11.0},{"step":23,"lr":0.00099,"loss":0.20851,"progress":0.08647,"elapsed_s":11.5},{"step":24,"lr":0.00099,"loss":0.20412,"progress":0.09023,"elapsed_s":12.0},{"step":25,"lr":0.00099,"loss":0.2,"progress":0.09398,"elapsed_s":12.5},{"step":26,"lr":0.00099,"loss":0.19612,"progress":0.09774,"elapsed_s":13.0},{"step":27,"lr":0.00098,"loss":0.19245,"progress":0.1015,"elapsed_s":13.5},{"step":28,"lr":0.00098,"loss":0.18898,"progress":0.10526,"elapsed_s":14.0},{"step":29,"lr":0.00098,"loss":0.1857,"progress":0.10902,"elapsed_s":14.5},{"step":30,"lr":0.00098,"loss":0.18257,"progress":0.11278,"elapsed_s":15.0},{"step":31,"lr":0.00098,"loss":0.17961,"progress":0.11654,"elapsed_s":15.5},{"step":32,"lr":0.00098,"loss":0.17678,"progress":0.1203,"elapsed_s":16.0},{"step":33,"lr":0.00098,"loss":0.17408,"progress":0.12406,"elapsed_s":16.5},{"step":34,"lr":0.00097,"loss":0.1715,"progress":0.12782,"elapsed_s":17.0},{"step":35,"lr":0.00097,"loss":0.16903,"progress":0.13158,"elapsed_s":17.5},{"step":36,"lr":0.00097,"loss":0.16667,"progress":0.13534,"elapsed_s":18.0},{"step":37,"lr":0.00097,"loss":0.1644,"progress":0.1391,"elapsed_s":18.5},{"step":38,"lr":0.00097,"loss":0.16222,"progress":0.14286,"elapsed_s":19.0},{"step":39,"lr":0.00096,"loss":0.16013,"progress":0.14662,"elapsed_s":19.5},{"step":40,"lr":0.00096,"loss":0.15811,"progress":0.15038,"elapsed_s":20.0},{"step":41,"lr":0.00096,"loss":0.15617,"progress":0.15414,"elapsed_s":20.5},{"step":42,"lr":0.00096,"loss":0.1543,"progress":0.15789,"elapsed_s":21.0},{"step":43,"lr":0.00095,"loss":0.1525,"progress":0.16165,"elapsed_s":21.5},{"step":44,"lr":0.00095,"loss":0.15076,"progress":0.16541,"elapsed_s":22.0},{"step":45,"lr":0.00095,"loss":0.14907,"progress":0.16917,"elapsed_s":22.5},{"step":46,"lr":0.00095,"loss":0.14744,"progress":0.17293,"elapsed_s":23.0},{"step":47,"lr":0.00094,"loss":0.14586,"progress":0.17669,"elapsed_s":23.5},{"step":48,"lr":0.00094,"loss":0.14434,"progress":0.18045,"elapsed_s":24.0},{"step":49,"lr":0.00094,"loss":0.14286,"progress":0.18421,"elapsed_s":24.5},{"step":50,"lr":0.00094,"loss":0.14142,"progress":0.18797,"elapsed_s":25.0},{"step":51,"lr":0.00093,"loss":0.14003,"progress":0.19173,"elapsed_s":25.5},{"step":52,"lr":0.00093,"loss":0.13868,"progress":0.19549,"elapsed_s":26.0},{"step":53,"lr":0.00093,"loss":0.13736,"progress":0.19925,"elapsed_s":26.5},{"step":54,"lr":0.00092,"loss":0.13608,"progress":0.20301,"elapsed_s":27.0},{"step":55,"lr":0.00092,"loss":0.13484,"progress":0.20677,"elapsed_s":27.5},{"step":56,"lr":0.00092,"loss":0.13363,"progress":0.21053,"elapsed_s":28.0},{"step":57,"lr":0.00092,"loss":0.13245,"progress":0.21429,"elapsed_s":28.5},{"step":58,"lr":0.00091,"loss":0.13131,"progress":0.21805,"elapsed_s":29.0},{"step":59,"lr":0.00091,"loss":0.13019,"progress":0.2218,"elapsed_s":29.5},{"step":60,"lr":0.00091,"loss":0.1291,"progress":0.22556,"elapsed_s":30.0},{"event":"checkpoint","step":60,"elapsed_s":31.0},{"step":61,"lr":0.0009,"loss":0.12804,"progress":0.22932,"elapsed_s":31.5},{"step":62,"lr":0.0009,"loss":0.127,"progress":0.23308,"elapsed_s":32.0},{"step":63,"lr":0.0009,"loss":0.12599,"progress":0.23684,"elapsed_s":32.5},{"step":64,"lr":0.00089,"loss":0.125,"progress":0.2406,"elapsed_s":33.0},{"step":65,"lr":0.00089,"loss":0.12403,"progress":0.24436,"elapsed_s":33.5},{"step":66,"lr":0.00088,"loss":0.12309,"progress":0.24812,"elapsed_s":34.0},{"step":67,"lr":0.00088,"loss":0.12217,"progress":0.25188,"elapsed_s":34.5},{"step":68,"lr":0.00088,"loss":0.12127,"progress":0.25564,"elapsed_s":35.0},{"step":69,"lr":0.00087,"loss":0.12039,"progress":0.2594,"elapsed_s":35.5},{"step":70,"lr":0.00087,"loss":0.11952,"progress":0.26316,"elapsed_s":36.0},{"step":71,"lr":0.00087,"loss":0.11868,"progress":0.26692,"elapsed_s":36.5},{"step":72,"lr":0.00086,"loss":0.11785,"progress":0.27068,"elapsed_s":37.0},{"step":73,"lr":0.00086,"loss":0.11704,"progress":0.27444,"elapsed_s":37.5},{"step":74,"lr":0.00085,"loss":0.11625,"progress":0.2782,"elapsed_s":38.0},{"step":75,"lr":0.00085,"loss":0.11547,"progress":0.28195,"elapsed_s":38.5},{"step":76,"lr":0.00085,"loss":0.11471,"progress":0.28571,"elapsed_s":39.0},{"step":77,"lr":0.00084,"loss":0.11396,"progress":0.28947,"elapsed_s":39.5},{"step":78,"lr":0.00084,"loss":0.11323,"progress":0.29323,"elapsed_s":40.0},{"step":79,"lr":0.00083,"loss":0.11251,"progress":0.29699,"elapsed_s":40.5},{"step":80,"lr":0.00083,"loss":0.1118,"progress":0.30075,"elapsed_s":41.0},{"step":81,"lr":0.00083,"loss":0.11111,"progress":0.30451,"elapsed_s":41.5},{"step":82,"lr":0.00082,"loss":0.11043,"progress":0.30827,"elapsed_s":42.0},{"step":83,"lr":0.00082,"loss":0.10976,"progress":0.31203,"elapsed_s":42.5},{"step":84,"lr":0.00081,"loss":0.10911,"progress":0.31579,"elapsed_s":43.0},{"step":85,"lr":0.00081,"loss":0.10847,"progress":0.31955,"elapsed_s":43.5},{"step":86,"lr":0.0008,"loss":0.10783,"progress":0.32331,"elapsed_s":44.0},{"step":87,"lr":0.0008,"loss":0.10721,"progress":0.32707,"elapsed_s":44.5},{"step":88,"lr":0.00079,"loss":0.1066,"progress":0.33083,"elapsed_s":45.0},{"step":89,"lr":0.00079,"loss":0.106,"progress":0.33459,"elapsed_s":45.5},{"step":90,"lr":0.00079,"loss":0.10541,"progress":0.33835,"elapsed_s":46.0},{"step":91,"lr":0.00078,"loss":0.10483,"progress":0.34211,"elapsed_s":46.5},{"step":92,"lr":0.00078,"loss":0.10426,"progress":0.34586,"elapsed_s":47.0},{"step":93,"lr":0.00077,"loss":0.1037,"progress":0.34962,"elapsed_s":47.5},{"step":94,"lr":0.00077,"loss":0.10314,"progress":0.35338,"elapsed_s":48.0},{"step":95,"lr":0.00076,"loss":0.1026,"progress":0.35714,"elapsed_s":48.5},{"step":96,"lr":0.00076,"loss":0.10206,"progress":0.3609,"elapsed_s":49.0},{"step":97,"lr":0.00075,"loss":0.10153,"progress":0.36466,"elapsed_s":49.5},{"step":98,"lr":0.00075,"loss":0.10102,"progress":0.36842,"elapsed_s":50.0},{"step":99,"lr":0.00074,"loss":0.1005,"progress":0.37218,"elapsed_s":50.5},{"step":100,"lr":0.00074,"loss":0.1,"progress":0.37594,"elapsed_s":51.0},{"step":101,"lr":0.00073,"loss":0.0995,"progress":0.3797,"elapsed_s":51.5},{"step":102,"lr":0.00073,"loss":0.09901,"progress":0.38346,"elapsed_s":52.0},{"step":103,"lr":0.00072,"loss":0.09853,"progress":0.38722,"elapsed_s":52.5},{"step":104,"lr":0.00072,"loss":0.09806,"progress":0.39098,"elapsed_s":53.0},{"step":105,"lr":0.00071,"loss":0.09759,"progress":0.39474,"elapsed_s":53.5},{"step":106,"lr":0.00071,"loss":0.09713,"progress":0.3985,"elapsed_s":54.0},{"step":107,"lr":0.0007,"loss":0.09667,"progress":0.40226,"elapsed_s":54.5},{"step":108,"lr":0.0007,"loss":0.09623,"progress":0.40602,"elapsed_s":55.0},{"step":109,"lr":0.00069,"loss":0.09578,"progress":0.40977,"elapsed_s":55.5},{"step":110,"lr":0.00069,"loss":0.09535,"progress":0.41353,"elapsed_s":56.0},{"step":111,"lr":0.00068,"loss":0.09492,"progress":0.41729,"elapsed_s":56.5},{"step":112,"lr":0.00068,"loss":0.09449,"progress":0.42105,"elapsed_s":57.0},{"step":113,"lr":0.00067,"loss":0.09407,"progress":0.42481,"elapsed_s":57.5},{"step":114,"lr":0.00067,"loss":0.09366,"progress":0.42857,"elapsed_s":58.0},{"step":115,"lr":0.00066,"loss":0.09325,"progress":0.43233,"elapsed_s":58.5},{"step":116,"lr":0.00066,"loss":0.09285,"progress":0.43609,"elapsed_s":59.0},{"step":117,"lr":0.00065,"loss":0.09245,"progress":0.43985,"elapsed_s":59.5},{"step":118,"lr":0.00065,"loss":0.09206,"progress":0.44361,"elapsed_s":60.0},{"step":119,"lr":0.00064,"loss":0.09167,"progress":0.44737,"elapsed_s":60.5},{"step":120,"lr":0.00063,"loss":0.09129,"progress":0.45113,"elapsed_s":61.0},{"event":"checkpoint","step":120,"elapsed_s":62.0},{"step":121,"lr":0.00063,"loss":0.09091,"progress":0.45489,"elapsed_s":62.5},{"step":122,"lr":0.00062,"loss":0.09054,"progress":0.45865,"elapsed_s":63.0},{"step":123,"lr":0.00062,"loss":0.09017,"progress":0.46241,"elapsed_s":63.5},{"step":124,"lr":0.00061,"loss":0.0898,"progress":0.46617,"elapsed_s":64.0},{"step":125,"lr":0.00061,"loss":0.08944,"progress":0.46992,"elapsed_s":64.5},{"step":126,"lr":0.0006,"loss":0.08909,"progress":0.47368,"elapsed_s":65.0},{"step":127,"lr":0.0006,"loss":0.08874,"progress":0.47744,"elapsed_s":65.5},{"step":128,"lr":0.00059,"loss":0.08839,"progress":0.4812,"elapsed_s":66.0},{"step":129,"lr":0.00059,"loss":0.08805,"progress":0.48496,"elapsed_s":66.5},{"step":130,"lr":0.00058,"loss":0.08771,"progress":0.48872,"elapsed_s":67.0},{"step":131,"lr":0.00058,"loss":0.08737,"progress":0.49248,"elapsed_s":67.5},{"step":132,"lr":0.00057,"loss":0.08704,"progress":0.49624,"elapsed_s":68.0},{"step":133,"lr":0.00056,"loss":0.08671,"progress":0.5,"elapsed_s":68.5},{"step":134,"lr":0.00056,"loss":0.08639,"progress":0.50376,"elapsed_s":69.0},{"step":135,"lr":0.00055,"loss":0.08607,"progress":0.50752,"elapsed_s":69.5},{"step":136,"lr":0.00055,"loss":0.08575,"progress":0.51128,"elapsed_s":70.0},{"step":137,"lr":0.00054,"loss":0.08544,"progress":0.51504,"elapsed_s":70.5},{"step":138,"lr":0.00054,"loss":0.08513,"progress":0.5188,"elapsed_s":71.0},{"step":139,"lr":0.00053,"loss":0.08482,"progress":0.52256,"elapsed_s":71.5},{"step":140,"lr":0.00053,"loss":0.08452,"progress":0.52632,"elapsed_s":72.0},{"step":141,"lr":0.00052,"loss":0.08422,"progress":0.53008,"elapsed_s":72.5},{"step":142,"lr":0.00052,"loss":0.08392,"progress":0.53383,"elapsed_s":73.0},{"step":143,"lr":0.00051,"loss":0.08362,"progress":0.53759,"elapsed_s":73.5},{"step":144,"lr":0.0005,"loss":0.08333,"progress":0.54135,"elapsed_s":74.0},{"step":145,"lr":0.0005,"loss":0.08305,"progress":0.54511,"elapsed_s":74.5},{"step":146,"lr":0.00049,"loss":0.08276,"progress":0.54887,"elapsed_s":75.0},{"step":147,"lr":0.00049,"loss":0.08248,"progress":0.55263,"elapsed_s":75.5},{"step":148,"lr":0.00048,"loss":0.0822,"progress":0.55639,"elapsed_s":76.0},{"step":149,"lr":0.00048,"loss":0.08192,"progress":0.56015,"elapsed_s":76.5},{"step":150,"lr":0.00047,"loss":0.08165,"progress":0.56391,"elapsed_s":77.0},{"step":151,"lr":0.00047,"loss":0.08138,"progress":0.56767,"elapsed_s":77.5},{"step":152,"lr":0.00046,"loss":0.08111,"progress":0.57143,"elapsed_s":78.0},{"step":153,"lr":0.00046,"loss":0.08085,"progress":0.57519,"elapsed_s":78.5},{"step":154,"lr":0.00045,"loss":0.08058,"progress":0.57895,"elapsed_s":79.0},{"step":155,"lr":0.00045,"loss":0.08032,"progress":0.58271,"elapsed_s":79.5},{"step":156,"lr":0.00044,"loss":0.08006,"progress":0.58647,"elapsed_s":80.0},{"step":157,"lr":0.00044,"loss":0.07981,"progress":0.59023,"elapsed_s":80.5},{"step":158,"lr":0.00043,"loss":0.07956,"progress":0.59398,"elapsed_s":81.0},{"step":159,"lr":0.00043,"loss":0.07931,"progress":0.59774,"elapsed_s":81.5},{"step":160,"lr":0.00042,"loss":0.07906,"progress":0.6015,"elapsed_s":82.0},{"step":161,"lr":0.00041,"loss":0.07881,"progress":0.60526,"elapsed_s":82.5},{"step":162,"lr":0.00041,"loss":0.07857,"progress":0.60902,"elapsed_s":83.0},{"step":163,"lr":0.0004,"loss":0.07833,"progress":0.61278,"elapsed_s":83.5},{"step":164,"lr":0.0004,"loss":0.07809,"progress":0.61654,"elapsed_s":84.0},{"step":165,"lr":0.00039,"loss":0.07785,"progress":0.6203,"elapsed_s":84.5},{"step":166,"lr":0.00039,"loss":0.07762,"progress":0.62406,"elapsed_s":85.0},{"step":167,"lr":0.00038,"loss":0.07738,"progress":0.62782,"elapsed_s":85.5},{"step":168,"lr":0.00038,"loss":0.07715,"progress":0.63158,"elapsed_s":86.0},{"step":169,"lr":0.00037,"loss":0.07692,"progress":0.63534,"elapsed_s":86.5},{"step":170,"lr":0.00037,"loss":0.0767,"progress":0.6391,"elapsed_s":87.0},{"step":171,"lr":0.00036,"loss":0.07647,"progress":0.64286,"elapsed_s":87.5},{"step":172,"lr":0.00036,"loss":0.07625,"progress":0.64662,"elapsed_s":88.0},{"step":173,"lr":0.00035,"loss":0.07603,"progress":0.65038,"elapsed_s":88.5},{"step":174,"lr":0.00035,"loss":0.07581,"progress":0.65414,"elapsed_s":89.0},{"step":175,"lr":0.00034,"loss":0.07559,"progress":0.65789,"elapsed_s":89.5},{"step":176,"lr":0.00034,"loss":0.07538,"progress":0.66165,"elapsed_s":90.0},{"step":177,"lr":0.00033,"loss":0.07516,"progress":0.66541,"elapsed_s":90.5},{"step":178,"lr":0.00033,"loss":0.07495,"progress":0.66917,"elapsed_s":91.0},{"step":179,"lr":0.00033,"loss":0.07474,"progress":0.67293,"elapsed_s":91.5},{"step":180,"lr":0.00032,"loss":0.07454,"progress":0.67669,"elapsed_s":92.0},{"event":"checkpoint","step":180,"elapsed_s":93.0},{"step":181,"lr":0.00032,"loss":0.07433,"progress":0.68045,"elapsed_s":93.5},{"step":182,"lr":0.00031,"loss":0.07412,"progress":0.68421,"elapsed_s":94.0},{"step":183,"lr":0.00031,"loss":0.07392,"progress":0.68797,"elapsed_s":94.5},{"step":184,"lr":0.0003,"loss":0.07372,"progress":0.69173,"elapsed_s":95.0},{"step":185,"lr":0.0003,"loss":0.07352,"progress":0.69549,"elapsed_s":95.5},{"step":186,"lr":0.00029,"loss":0.07332,"progress":0.69925,"elapsed_s":96.0},{"step":187,"lr":0.00029,"loss":0.07313,"progress":0.70301,"elapsed_s":96.5},{"step":188,"lr":0.00028,"loss":0.07293,"progress":0.70677,"elapsed_s":97.0},{"step":189,"lr":0.00028,"loss":0.07274,"progress":0.71053,"elapsed_s":97.5},{"step":190,"lr":0.00028,"loss":0.07255,"progress":0.71429,"elapsed_s":98.0},{"step":191,"lr":0.00027,"loss":0.07236,"progress":0.71805,"elapsed_s":98.5},{"step":192,"lr":0.00027,"loss":0.07217,"progress":0.7218,"elapsed_s":99.0},{"step":193,"lr":0.00026,"loss":0.07198,"progress":0.72556,"elapsed_s":99.5},{"step":194,"lr":0.00026,"loss":0.0718,"progress":0.72932,"elapsed_s":100.0},{"step":195,"lr":0.00025,"loss":0.07161,"progress":0.73308,"elapsed_s":100.5},{"step":196,"lr":0.00025,"loss":0.07143,"progress":0.73684,"elapsed_s":101.0},{"step":197,"lr":0.00025,"loss":0.07125,"progress":0.7406,"elapsed_s":101.5},{"step":198,"lr":0.00024,"loss":0.07107,"progress":0.74436,"elapsed_s":102.0},{"step":199,"lr":0.00024,"loss":0.07089,"progress":0.74812,"elapsed_s":102.5},{"step":200,"lr":0.00024,"loss":0.07071,"progress":0.75188,"elapsed_s":103.0},{"step":201,"lr":0.00023,"loss":0.07053,"progress":0.75564,"elapsed_s":103.5},{"step":202,"lr":0.00023,"loss":0.07036,"progress":0.7594,"elapsed_s":104.0},{"step":203,"lr":0.00022,"loss":0.07019,"progress":0.76316,"elapsed_s":104.5},{"step":204,"lr":0.00022,"loss":0.07001,"progress":0.76692,"elapsed_s":105.0},{"step":205,"lr":0.00022,"loss":0.06984,"progress":0.77068,"elapsed_s":105.5},{"step":206,"lr":0.00021,"loss":0.06967,"progress":0.77444,"elapsed_s":106.0},{"step":207,"lr":0.00021,"loss":0.0695,"progress":0.7782,"elapsed_s":106.5},{"step":208,"lr":0.00021,"loss":0.06934,"progress":0.78195,"elapsed_s":107.0},{"step":209,"lr":0.0002,"loss":0.06917,"progress":0.78571,"elapsed_s":107.5},{"step":210,"lr":0.0002,"loss":0.06901,"progress":0.78947,"elapsed_s":108.0},{"step":211,"lr":0.0002,"loss":0.06884,"progress":0.79323,"elapsed_s":108.5},{"step":212,"lr":0.00019,"loss":0.06868,"progress":0.79699,"elapsed_s":109.0},{"step":213,"lr":0.00019,"loss":0.06852,"progress":0.80075,"elapsed_s":109.5},{"step":214,"lr":0.00019,"loss":0.06836,"progress":0.80451,"elapsed_s":110.0},{"step":215,"lr":0.00018,"loss":0.0682,"progress":0.80827,"elapsed_s":110.5},{"step":216,"lr":0.00018,"loss":0.06804,"progress":0.81203,"elapsed_s":111.0},{"step":217,"lr":0.00018,"loss":0.06788,"progress":0.81579,"elapsed_s":111.5},{"step":218,"lr":0.00017,"loss":0.06773,"progress":0.81955,"elapsed_s":112.0},{"step":219,"lr":0.00017,"loss":0.06757,"progress":0.82331,"elapsed_s":112.5},{"step":220,"lr":0.00017,"loss":0.06742,"progress":0.82707,"elapsed_s":113.0},{"step":221,"lr":0.00016,"loss":0.06727,"progress":0.83083,"elapsed_s":113.5},{"step":222,"lr":0.00016,"loss":0.06712,"progress":0.83459,"elapsed_s":114.0},{"step":223,"lr":0.00016,"loss":0.06696,"progress":0.83835,"elapsed_s":114.5},{"step":224,"lr":0.00016,"loss":0.06682,"progress":0.84211,"elapsed_s":115.0},{"step":225,"lr":0.00015,"loss":0.06667,"progress":0.84586,"elapsed_s":115.5},{"step":226,"lr":0.00015,"loss":0.06652,"progress":0.84962,"elapsed_s":116.0},{"step":227,"lr":0.00015,"loss":0.06637,"progress":0.85338,"elapsed_s":116.5},{"step":228,"lr":0.00015,"loss":0.06623,"progress":0.85714,"elapsed_s":117.0},{"step":229,"lr":0.00014,"loss":0.06608,"progress":0.8609,"elapsed_s":117.5},{"step":230,"lr":0.00014,"loss":0.06594,"progress":0.86466,"elapsed_s":118.0},{"step":231,"lr":0.00014,"loss":0.0658,"progress":0.86842,"elapsed_s":118.5},{"step":232,"lr":0.00014,"loss":0.06565,"progress":0.87218,"elapsed_s":119.0},{"step":233,"lr":0.00014,"loss":0.06551,"progress":0.87594,"elapsed_s":119.5},{"step":234,"lr":0.00013,"loss":0.06537,"progress":0.8797,"elapsed_s":120.0},{"step":235,"lr":0.00013,"loss":0.06523,"progress":0.88346,"elapsed_s":120.5},{"step":236,"lr":0.00013,"loss":0.06509,"progress":0.88722,"elapsed_s":121.0},{"step":237,"lr":0.00013,"loss":0.06496,"progress":0.89098,"elapsed_s":121.5},{"step":238,"lr":0.00013,"loss":0.06482,"progress":0.89474,"elapsed_s":122.0},{"step":239,"lr":0.00012,"loss":0.06468,"progress":0.8985,"elapsed_s":122.5},{"step":240,"lr":0.00012,"loss":0.06455,"progress":0.90226,"elapsed_s":123.0},{"event":"checkpoint","step":240,"elapsed_s":124.0},{"step":241,"lr":0.00012,"loss":0.06442,"progress":0.90602,"elapsed_s":124.5},{"step":242,"lr":0.00012,"loss":0.06428,"progress":0.90977,"elapsed_s":125.0},{"step":243,"lr":0.00012,"loss":0.06415,"progress":0.91353,"elapsed_s":125.5},{"step":244,"lr":0.00012,"loss":0.06402,"progress":0.91729,"elapsed_s":126.0},{"step":245,"lr":0.00011,"loss":0.06389,"progress":0.92105,"elapsed_s":126.5},{"step":246,"lr":0.00011,"loss":0.06376,"progress":0.92481,"elapsed_s":127.0},{"step":247,"lr":0.00011,"loss":0.06363,"progress":0.92857,"elapsed_s":127.5},{"step":248,"lr":0.00011,"loss":0.0635,"progress":0.93233,"elapsed_s":128.0},{"step":249,"lr":0.00011,"loss":0.06337,"progress":0.93609,"elapsed_s":128.5},{"step":250,"lr":0.00011,"loss":0.06325,"progress":0.93985,"elapsed_s":129.0},{"step":251,"lr":0.00011,"loss":0.06312,"progress":0.94361,"elapsed_s":129.5},{"step":252,"lr":0.00011,"loss":0.06299,"progress":0.94737,"elapsed_s":130.0},{"step":253,"lr":0.00011,"loss":0.06287,"progress":0.95113,"elapsed_s":130.5},{"step":254,"lr":0.0001,"loss":0.06275,"progress":0.95489,"elapsed_s":131.0},{"step":255,"lr":0.0001,"loss":0.06262,"progress":0.95865,"elapsed_s":131.5},{"step":256,"lr":0.0001,"loss":0.0625,"progress":0.96241,"elapsed_s":132.0},{"step":257,"lr":0.0001,"loss":0.06238,"progress":0.96617,"elapsed_s":132.5},{"step":258,"lr":0.0001,"loss":0.06226,"progress":0.96992,"elapsed_s":133.0},{"step":259,"lr":0.0001,"loss":0.06214,"progress":0.97368,"elapsed_s":133.5},{"step":260,"lr":0.0001,"loss":0.06202,"progress":0.97744,"elapsed_s":134.0},{"step":261,"lr":0.0001,"loss":0.0619,"progress":0.9812,"elapsed_s":134.5},{"step":262,"lr":0.0001,"loss":0.06178,"progress":0.98496,"elapsed_s":135.0},{"step":263,"lr":0.0001,"loss":0.06166,"progress":0.98872,"elapsed_s":135.5},{"step":264,"lr":0.0001,"loss":0.06155,"progress":0.99248,"elapsed_s":136.0},{"step":265,"lr":0.0001,"loss":0.06143,"progress":0.99624,"elapsed_s":136.5},{"step":266,"lr":0.0001,"loss":0.06131,"progress":1.0,"elapsed_s":137.0},{"event":"checkpoint","step":266,"elapsed_s":138.0},{"event":"end","finished":true,"step":266,"tokens_seen":266000,"elapsed_s":138.0}];
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "style") e.setAttribute("style", v);
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else e.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) e.append(kid.nodeType ? kid : document.createTextNode(kid));
+  return e;
+}
+function fill(el, ...kids) { el.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); }
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
+};
+const pct = (x, d = 1) => x == null ? "n/a" : (x * 100).toFixed(d) + "%";
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2200);
+}
+function readFile(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsText(file); });
+}
+function parseJsonLines(text) {
+  const t = text.trim();
+  if (t.startsWith("[")) return JSON.parse(t);
+  return t.split(/\r?\n/).filter(Boolean).map((l, i) => { try { return JSON.parse(l); } catch (e) { throw new Error("line " + (i + 1) + " is not valid JSON"); } });
+}
+function dropTarget(el, onFiles) {
+  ["dragenter", "dragover"].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.remove("over"); }));
+  el.addEventListener("drop", e => onFiles([...e.dataTransfer.files]));
+}
+const CAN_SAVE = location.protocol === "file:";
+function saveText(name, text) {
+  const a = h("a", { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: name });
+  document.body.append(a); a.click(); a.remove();
+}
+function copyText(text, okMsg) {
+  const fallback = () => { const ta = h("textarea", { style: "position:fixed;opacity:0" }); ta.value = text; document.body.append(ta); ta.select(); try { document.execCommand("copy"); toast(okMsg); } catch (e) { toast("Copy failed. Select the text manually."); } ta.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(okMsg), fallback); else fallback();
+}
+
+/* ---------- theme ---------- */
+const root = document.documentElement;
+function effectiveDark() { const t = root.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
+function paintThemeBtn() { $("#theme").textContent = effectiveDark() ? "Light theme" : "Dark theme"; }
+{ const saved = store.get("tinymoe.theme", null); if (saved) root.dataset.theme = saved; }
+$("#theme").addEventListener("click", () => { const next = effectiveDark() ? "light" : "dark"; root.dataset.theme = next; store.set("tinymoe.theme", next); paintThemeBtn(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintThemeBtn);
+paintThemeBtn();
+
+/* ---------- routing ---------- */
+const TABS = ["review", "results", "training", "roadmap"];
+function route() {
+  const name = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "review";
+  TABS.forEach(t => { $("#view-" + t).hidden = t !== name; });
+  $$(".tabs a").forEach(a => { if (a.dataset.tab === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  window.scrollTo(0, 0);
+  state.view = name;
+}
+const state = { view: "review" };
+addEventListener("hashchange", route);
+
+/* =====================================================================
+   REVIEW
+   ===================================================================== */
+const rv = { items: DEMO_REVIEW, source: "Demo data", demo: true, idx: 0, filter: "all", verdicts: store.get("tinymoe.review.v1", {}) };
+const VERDICTS = { good: "Good", ambiguous: "Ambiguous", bad: "Bad" };
+const WORD = /\w+(?:'\w+)?|[^\w\s]/g;
+function diffTokens(a, b) {
+  const ta = [...a.matchAll(WORD)], tb = [...b.matchAll(WORD)];
+  const n = ta.length, m = tb.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = ta[i][0] === tb[j][0] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const keepA = new Set(), keepB = new Set();
+  let i = 0, j = 0;
+  while (i < n && j < m) { if (ta[i][0] === tb[j][0]) { keepA.add(i); keepB.add(j); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  const render = (text, toks, keep, cls) => {
+    const out = []; let pos = 0;
+    toks.forEach((t, k) => { if (t.index > pos) out.push(text.slice(pos, t.index)); out.push(keep.has(k) ? t[0] : h("span", { class: cls }, t[0])); pos = t.index + t[0].length; });
+    if (pos < text.length) out.push(text.slice(pos));
+    return out;
+  };
+  return { a: render(a, ta, keepA, "del"), b: render(b, tb, keepB, "ins") };
+}
+function rvVisible() {
+  const f = rv.filter;
+  return rv.items.map((it, i) => ({ it, i })).filter(({ it }) => {
+    const v = rv.verdicts[it.id];
+    if (f === "all") return true;
+    if (f === "unreviewed") return !v;
+    if (f === "flagged") return v && v.v !== "good";
+    if (f === "identity") return !(it.types || []).length;
+    return (it.types || []).includes(f);
+  });
+}
+function rvSetVerdict(v) {
+  const vis = rvVisible(); if (!vis.length) return;
+  const it = vis[clamp(rv.idx, 0, vis.length - 1)].it;
+  const note = $("#rv-note") ? $("#rv-note").value.trim() : "";
+  rv.verdicts[it.id] = { v, note: note || undefined };
+  store.set("tinymoe.review.v1", rv.verdicts);
+  if (rv.idx < vis.length - 1 && rv.filter !== "unreviewed") rv.idx++;
+  renderReview();
+}
+function rvStep(d) { const n = rvVisible().length; rv.idx = clamp(rv.idx + d, 0, Math.max(0, n - 1)); renderReview(); }
+function renderReview() {
+  const vis = rvVisible(), total = rv.items.length;
+  rv.idx = clamp(rv.idx, 0, Math.max(0, vis.length - 1));
+  const reviewed = rv.items.filter(it => rv.verdicts[it.id]).length;
+  $("#rv-source").textContent = rv.source;
+  $("#rv-count").textContent = reviewed + " / " + total;
+  $("#rv-meter").style.width = (total ? reviewed / total * 100 : 0) + "%";
+  const counts = { good: 0, ambiguous: 0, bad: 0 };
+  rv.items.forEach(it => { const v = rv.verdicts[it.id]; if (v) counts[v.v]++; });
+  $("#rv-tiles").replaceChildren(...Object.keys(VERDICTS).map(k => h("div", { class: "tile" }, h("div", { class: "k" }, VERDICTS[k]), h("div", { class: "v", style: "color:var(--" + (k === "good" ? "good" : k === "bad" ? "bad" : "warn") + ")" }, counts[k]))));
+
+  // filter options
+  const types = [...new Set(rv.items.flatMap(it => it.types || []))].sort();
+  const sel = $("#rv-filter"), opts = [["all", "All pairs"], ["unreviewed", "Unreviewed"], ["flagged", "Flagged (ambiguous or bad)"], ["identity", "Identity pairs"], ...types.map(t => [t, "Type: " + t])];
+  sel.replaceChildren(...opts.map(([v, l]) => h("option", { value: v, selected: v === rv.filter }, l)));
+
+  // by type
+  const stat = {};
+  rv.items.forEach(it => { const v = rv.verdicts[it.id]; if (!v) return; const ts = (it.types || []).length ? it.types : ["identity"]; ts.forEach(t => { const s = stat[t] || (stat[t] = { good: 0, ambiguous: 0, bad: 0 }); s[v.v]++; }); });
+  const rows = Object.keys(stat).sort().map(t => {
+    const s = stat[t], n = s.good + s.ambiguous + s.bad, flagged = (s.ambiguous + s.bad) / n;
+    return h("div", { class: "typerow" }, h("span", { class: "mono" }, t),
+      h("div", { class: "bar", title: s.good + " good, " + s.ambiguous + " ambiguous, " + s.bad + " bad" },
+        h("i", { style: "width:" + s.good / n * 100 + "%;background:var(--good)" }), h("i", { style: "width:" + s.ambiguous / n * 100 + "%;background:var(--warn)" }), h("i", { style: "width:" + s.bad / n * 100 + "%;background:var(--bad)" })),
+      n >= 4 && flagged >= .25 ? h("span", { class: "pill warn", style: "padding:1px 8px" }, "!") : h("span", { class: "mono faint", style: "text-align:right" }, n));
+  });
+  $("#rv-types").replaceChildren(...(rows.length ? rows : [h("p", { class: "faint", style: "font-size:.85rem" }, "No verdicts yet.")]));
+
+  // card
+  const card = $("#rv-card");
+  if (!vis.length) { card.replaceChildren(h("div", { class: "empty" }, rv.filter === "unreviewed" ? "Everything is reviewed. Switch the filter to see the pairs again." : "No pairs match this filter.")); return; }
+  const { it } = vis[rv.idx], v = rv.verdicts[it.id], d = diffTokens(it.input, it.gold), ident = !(it.types || []).length;
+  card.replaceChildren(
+    h("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between" },
+      h("div", { style: "display:flex;flex-wrap:wrap;gap:6px;align-items:center" },
+        h("span", { class: "mono faint" }, (rv.idx + 1) + " of " + vis.length),
+        ident ? h("span", { class: "chip ident" }, "identity: already correct") : (it.types || []).map(t => h("span", { class: "chip" }, t))),
+      v ? h("span", { class: "pill " + (v.v === "good" ? "good" : v.v === "bad" ? "bad" : "warn") }, VERDICTS[v.v]) : h("span", { class: "pill idle" }, "Unreviewed")),
+    h("div", { class: "label" }, ident ? "Input (no mistake)" : "Input with the mistake"),
+    h("div", { class: "sentence" }, d.a),
+    h("div", { class: "label" }, "Gold correction"),
+    h("div", { class: "sentence" }, d.b),
+    h("div", { class: "label" }, "Note (optional)"),
+    h("input", { type: "text", id: "rv-note", style: "width:100%", placeholder: "Why is it bad or ambiguous?", value: v && v.note || "" }),
+    h("div", { class: "actions" },
+      h("button", { class: "btn", type: "button", onclick: () => rvStep(-1), disabled: rv.idx === 0 }, "Back"),
+      h("span", { class: "sp" }),
+      h("button", { class: "btn good", type: "button", onclick: () => rvSetVerdict("good") }, "Good ", h("kbd", {}, "g")),
+      h("button", { class: "btn warn", type: "button", onclick: () => rvSetVerdict("ambiguous") }, "Ambiguous ", h("kbd", {}, "a")),
+      h("button", { class: "btn bad", type: "button", onclick: () => rvSetVerdict("bad") }, "Bad ", h("kbd", {}, "b")),
+      h("button", { class: "btn", type: "button", onclick: () => rvStep(1), disabled: rv.idx >= vis.length - 1 }, "Skip")));
+}
+$("#rv-filter").addEventListener("change", e => { rv.filter = e.target.value; rv.idx = 0; renderReview(); });
+$("#rv-copy").addEventListener("click", () => copyText(JSON.stringify(rv.items.filter(it => rv.verdicts[it.id]).map(it => ({ id: it.id, input: it.input, gold: it.gold, types: it.types || [], verdict: rv.verdicts[it.id].v, note: rv.verdicts[it.id].note })), null, 2), "Verdicts copied"));
+$("#rv-save").hidden = !CAN_SAVE;
+$("#rv-save").addEventListener("click", () => saveText("review-verdicts.json", JSON.stringify(rv.items.filter(it => rv.verdicts[it.id]).map(it => ({ id: it.id, input: it.input, gold: it.gold, types: it.types || [], verdict: rv.verdicts[it.id].v, note: rv.verdicts[it.id].note })), null, 2)));
+$("#rv-reset").addEventListener("click", () => { if (!$("#rv-reset").dataset.armed) { $("#rv-reset").dataset.armed = "1"; $("#rv-reset").textContent = "Click again to confirm"; setTimeout(() => { delete $("#rv-reset").dataset.armed; $("#rv-reset").textContent = "Clear verdicts"; }, 3000); return; } rv.verdicts = {}; store.del("tinymoe.review.v1"); delete $("#rv-reset").dataset.armed; $("#rv-reset").textContent = "Clear verdicts"; rv.idx = 0; renderReview(); });
+async function rvLoad(files) {
+  const f = files[0]; if (!f) return;
+  try {
+    const rows = parseJsonLines(await readFile(f));
+    const items = rows.filter(r => typeof r.input === "string" && typeof r.gold === "string").map((r, i) => ({ id: String(r.id ?? "r" + i), input: r.input, gold: r.gold, types: Array.isArray(r.types) ? r.types : (r.category && r.category !== "correct" ? [r.category] : []) }));
+    if (!items.length) throw new Error("no rows with input and gold");
+    rv.items = items; rv.source = f.name + " (" + items.length + " pairs)"; rv.demo = false; rv.idx = 0; rv.filter = "all"; renderReview(); toast("Loaded " + items.length + " pairs");
+  } catch (e) { toast("Could not read that file: " + e.message); }
+}
+$("#rv-file").addEventListener("change", e => { rvLoad([...e.target.files]); e.target.value = ""; });
+dropTarget($("#view-review"), rvLoad);
+document.addEventListener("keydown", e => {
+  if (state.view !== "review" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = (e.target.tagName || "").toLowerCase(); if (["input", "textarea", "select"].includes(tag)) return;
+  const k = e.key.toLowerCase();
+  if (k === "g") rvSetVerdict("good"); else if (k === "a") rvSetVerdict("ambiguous"); else if (k === "b") rvSetVerdict("bad");
+  else if (k === "arrowleft") rvStep(-1); else if (k === "arrowright") rvStep(1);
+});
+
+/* =====================================================================
+   RESULTS
+   ===================================================================== */
+const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
+const rs = { runs: DEMO_RUNS.map(r => r), demo: true, a: 0, b: 1 };
+function validRun(r) { return r && r.exact_match_errors && r.over_correction && Array.isArray(r.rows) && r.meta; }
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function pairedBoot(a, b, nBoot = 2000, seed = 0) {
+  const d = a.map((x, i) => x - b[i]), n = d.length, rnd = mulberry32(seed), means = [];
+  if (!n) return [0, 0, 0];
+  for (let k = 0; k < nBoot; k++) { let s = 0; for (let i = 0; i < n; i++) s += d[Math.floor(rnd() * n)]; means.push(s / n); }
+  means.sort((x, y) => x - y);
+  return [d.reduce((x, y) => x + y, 0) / n, means[Math.floor(.025 * nBoot)], means[Math.floor(.975 * nBoot) - 1]];
+}
+function judge(diff, higherBetter) { const [, lo, hi] = diff; if (lo > 0) return higherBetter ? 1 : -1; if (hi < 0) return higherBetter ? -1 : 1; return 0; }
+function compareRuns(A, B) {
+  if (A.meta.data_sha256 !== B.meta.data_sha256) return { error: "These runs were scored on different files, so they cannot be compared pair by pair." };
+  const pick = (R, c, key) => Object.fromEntries(R.rows.filter(r => r.correct_input === c).map(r => [r.id, r[key]]));
+  const ea = pick(A, 0, "exact"), eb = pick(B, 0, "exact"), oa = pick(A, 1, "over"), ob = pick(B, 1, "over");
+  const ids = (x, y) => Object.keys(x).length === Object.keys(y).length && Object.keys(x).every(k => k in y);
+  if (!ids(ea, eb) || !ids(oa, ob)) return { error: "The runs cover different sentences." };
+  const vec = (x, y) => [Object.keys(x).sort().map(k => x[k]), Object.keys(x).sort().map(k => y[k])];
+  const em = pairedBoot(...vec(ea, eb)), oc = pairedBoot(...vec(oa, ob));
+  const emJ = Object.keys(ea).length ? judge(em, true) : 0, ocJ = Object.keys(oa).length ? judge(oc, false) : 0;
+  let verdict = "inconclusive";
+  if (emJ === 1 && ocJ >= 0) verdict = "A_better"; else if (emJ === -1 && ocJ <= 0) verdict = "A_worse";
+  else if (emJ === 0 && ocJ === 1) verdict = "A_better"; else if (emJ === 0 && ocJ === -1) verdict = "A_worse";
+  else if (emJ !== 0 && ocJ !== 0) verdict = "mixed";
+  return { em, oc, verdict, nErr: Object.keys(ea).length, nCor: Object.keys(oa).length };
+}
+function intervalBlock(title, hint, key, higherBetter) {
+  const rows = rs.runs.map((r, i) => {
+    const m = r[key]; const none = !m || m.rate == null;
+    return h("div", { class: "metric-row" },
+      h("span", { style: "display:flex;gap:8px;align-items:center;min-width:0" }, h("i", { class: "dot", style: "background:" + COLORS[i % 4] }), h("span", { style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap", title: r.meta.run_id }, r.meta.run_id)),
+      h("div", { class: "track" }, none ? null : [h("i", { class: "whisk", style: "left:" + m.ci[0] * 100 + "%;width:" + Math.max(.4, (m.ci[1] - m.ci[0]) * 100) + "%;background:" + COLORS[i % 4] }), h("i", { class: "pt", style: "left:" + m.rate * 100 + "%;background:" + COLORS[i % 4] })]),
+      h("span", { class: "mono", style: "text-align:right" }, none ? "n/a" : pct(m.rate) + " (n=" + m.n + ")"));
+  });
+  return h("div", { class: "metric-block" },
+    h("div", { style: "display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline" }, h("h3", {}, title), h("span", { class: "faint", style: "font-size:.82rem" }, hint)),
+    h("div", { style: "margin-top:6px" }, rows),
+    h("div", { class: "axis" }, h("span"), h("div", {}, h("span", {}, "0%"), h("span", {}, "50%"), h("span", {}, "100%")), h("span")));
+}
+function renderResults() {
+  const body = $("#rs-body");
+  $("#rs-source").textContent = rs.demo ? "Demo runs: floor and ceiling baselines scored on the 24-sentence invented fixture. No model has been trained yet." : rs.runs.length + " run" + (rs.runs.length === 1 ? "" : "s") + " loaded.";
+  if (!rs.runs.length) { body.replaceChildren(h("div", { class: "card empty" }, "No runs loaded. Add one or more score files.")); return; }
+  const first = rs.runs[0], tiny = rs.runs.some(r => r.n_error < 100);
+  const chips = h("div", { class: "runs" }, rs.runs.map((r, i) => h("span", { class: "run-chip" }, h("i", { class: "dot", style: "background:" + COLORS[i % 4] }), h("b", { style: "font-weight:600" }, r.meta.run_id), h("span", { class: "faint" }, r.meta.split + " · " + r.n_error + " mistakes, " + r.n_correct + " correct"), h("button", { type: "button", "aria-label": "Remove " + r.meta.run_id, onclick: () => { rs.runs.splice(i, 1); rs.demo = false; renderResults(); } }, "×"))));
+  const table = h("div", { class: "scroll-x" }, h("table", { class: "tbl" },
+    h("thead", {}, h("tr", {}, ["Run", "Exact match (mistakes)", "Over-correction", "Loop rate", "Tokens/answer", "Edit distance"].map((t, i) => h("th", { class: i ? "num" : "" }, t)))),
+    h("tbody", {}, rs.runs.map((r, i) => h("tr", {}, h("td", {}, h("span", { style: "display:flex;gap:8px;align-items:center" }, h("i", { class: "dot", style: "background:" + COLORS[i % 4] }), r.meta.run_id)),
+      h("td", { class: "num" }, pct(r.exact_match_errors.rate)), h("td", { class: "num" }, pct(r.over_correction.rate)), h("td", { class: "num" }, pct(r.loop_rate && r.loop_rate.rate)),
+      h("td", { class: "num" }, r.tokens ? r.tokens.mean.toFixed(1) + " (p95 " + r.tokens.p95 + ")" : "n/a"), h("td", { class: "num" }, r.char_distance_mean != null ? r.char_distance_mean.toFixed(2) : "n/a"))))));
+  const cats = [...new Set(rs.runs.flatMap(r => Object.keys(r.by_category || {})))].sort();
+  const heat = cats.length ? h("div", { class: "card" }, h("h3", {}, "Exact match by error type"), h("p", { class: "faint", style: "font-size:.82rem;margin:4px 0 10px" }, "Share of that type fixed exactly. The number in brackets is how many sentences it rests on."),
+    h("div", { class: "scroll-x" }, h("table", { class: "tbl heat" }, h("thead", {}, h("tr", {}, h("th", {}, "Type"), rs.runs.map(r => h("th", { class: "num" }, r.meta.run_id)))),
+      h("tbody", {}, cats.map(c => h("tr", {}, h("td", { class: "mono" }, c), rs.runs.map(r => { const d = (r.by_category || {})[c]; return d ? h("td", { class: "cell", style: "background:color-mix(in srgb,var(--accent) " + Math.round(d.rate * 38) + "%,transparent)" }, pct(d.rate, 0) + " (" + d.n + ")") : h("td", { class: "cell faint" }, "–"); }))))))) : null;
+  const rounds = rs.runs.filter(r => r.rounds);
+  const roundsCard = rounds.length ? h("div", { class: "card" }, h("h3", {}, "Refinement rounds"), h("div", { class: "scroll-x" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Run", "Round", "Exact match", "Over-correction", "Tokens (cumulative)"].map((t, i) => h("th", { class: i > 1 ? "num" : "" }, t)))),
+    h("tbody", {}, rounds.flatMap(r => Object.keys(r.rounds).map(k => h("tr", {}, h("td", {}, r.meta.run_id), h("td", {}, k), h("td", { class: "num" }, pct(r.rounds[k].exact_match_errors.rate)), h("td", { class: "num" }, pct(r.rounds[k].over_correction.rate)), h("td", { class: "num" }, r.rounds[k].tokens_mean != null ? r.rounds[k].tokens_mean.toFixed(1) : "n/a")))))))) : null;
+
+  // compare
+  const opts = i => rs.runs.map((r, k) => h("option", { value: k, selected: k === i }, r.meta.run_id));
+  const cmpBox = h("div", {});
+  const cmp = h("div", { class: "card" }, h("h3", {}, "Compare two runs"), h("p", { class: "faint", style: "font-size:.82rem;margin:4px 0 12px" }, "Same rule as the command line: a difference counts only if its paired bootstrap interval excludes zero. The command line is the reference; numbers here can differ in the last digit."),
+    h("div", { style: "display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px" }, h("label", { for: "cmp-a", class: "faint" }, "A"), h("select", { id: "cmp-a", onchange: e => { rs.a = +e.target.value; fillCmp(); } }, opts(rs.a)), h("label", { for: "cmp-b", class: "faint" }, "against B"), h("select", { id: "cmp-b", onchange: e => { rs.b = +e.target.value; fillCmp(); } }, opts(rs.b))), cmpBox);
+  function fillCmp() {
+    const A = rs.runs[rs.a], B = rs.runs[rs.b]; if (!A || !B) { fill(cmpBox, ); return; }
+    if (A === B) { fill(cmpBox, h("p", { class: "faint" }, "Pick two different runs.")); return; }
+    const c = compareRuns(A, B); if (c.error) { fill(cmpBox, h("div", { class: "note" }, c.error)); return; }
+    const names = { A_better: ["good", "A is better"], A_worse: ["bad", "A is worse"], mixed: ["warn", "Mixed"], inconclusive: ["idle", "Inconclusive"] }[c.verdict];
+    const line = (label, d, unit, hb) => { const j = judge(d, hb), real = j !== 0; return h("div", { class: "diffline" }, h("b", { style: "min-width:150px" }, label), h("span", { class: "mono" }, (d[0] >= 0 ? "+" : "") + (d[0] * 100).toFixed(1) + " pts"), h("span", { class: "mono faint" }, "95% CI [" + (d[1] >= 0 ? "+" : "") + (d[1] * 100).toFixed(1) + ", " + (d[2] >= 0 ? "+" : "") + (d[2] * 100).toFixed(1) + "]"), h("span", { class: "pill " + (!real ? "idle" : j === 1 ? "good" : "bad"), style: "padding:1px 10px" }, !real ? "not distinguishable" : (j === 1 ? "A better" : "A worse"))); };
+    fill(cmpBox, h("div", { class: "verdict" }, h("span", { class: "pill " + names[0], style: "font-size:.95rem;padding:6px 16px" }, names[1]), h("span", { class: "faint", style: "font-size:.85rem" }, c.nErr + " mistake sentences, " + c.nCor + " correct sentences")),
+      line("Exact match (mistakes)", c.em, "pts", true), line("Over-correction", c.oc, "pts", false),
+      c.verdict === "inconclusive" || c.verdict === "mixed" ? h("p", { class: "faint", style: "font-size:.85rem;margin-top:6px" }, "Next tie-break: perplexity and synthetic validation, or your call.") : null);
+  }
+  fillCmp();
+  fill(body, chips, tiny ? h("div", { class: "note" }, "Some runs rest on fewer than 100 mistake sentences. Expect wide intervals and few clear differences. A single rate on 300 sentences is still about ±6 points.") : null,
+    h("div", { class: "card" }, intervalBlock("Exact match on sentences with a mistake", "higher is better", "exact_match_errors", true), intervalBlock("Over-correction on already-correct sentences", "lower is better", "over_correction", false), intervalBlock("Loop or no-stop rate", "lower is better", "loop_rate", false),
+      h("p", { class: "faint", style: "font-size:.8rem;margin-top:14px" }, "Dot is the rate, bar is the 95% Wilson interval.")),
+    table, cmp, heat, roundsCard);
+}
+async function rsLoad(files) {
+  const added = [];
+  for (const f of files) {
+    try {
+      const j = JSON.parse(await readFile(f));
+      const list = Array.isArray(j) ? j : [j];
+      for (const r of list) { if (!validRun(r)) throw new Error("not a score file (missing exact_match_errors, rows or meta)"); added.push(r); }
+    } catch (e) { toast(f.name + ": " + e.message); }
+  }
+  if (!added.length) return;
+  if (rs.demo) { rs.runs = []; rs.demo = false; }
+  added.forEach(r => { r.n_error = r.n_error ?? r.exact_match_errors.n; r.n_correct = r.n_correct ?? r.over_correction.n; if (rs.runs.some(x => x.meta.run_id === r.meta.run_id && x.meta.data_sha256 === r.meta.data_sha256)) return; rs.runs.push(r); });
+  rs.a = 0; rs.b = Math.min(1, rs.runs.length - 1); renderResults(); toast("Added " + added.length + " run" + (added.length === 1 ? "" : "s"));
+}
+$("#rs-file").addEventListener("change", e => { rsLoad([...e.target.files]); e.target.value = ""; });
+$("#rs-clear").addEventListener("click", () => { rs.runs = []; rs.demo = false; renderResults(); });
+dropTarget($("#rs-drop"), rsLoad);
+
+/* =====================================================================
+   TRAINING
+   ===================================================================== */
+const tr = { rows: null, name: "" };
+function niceTicks(lo, hi, n = 4) {
+  if (hi <= lo) hi = lo + 1;
+  const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p, step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-12; v += step) out.push(+v.toPrecision(12)); return { ticks: out, step };
+}
+function lineChart(pts, { color, yfmt, checkpoints = [], height = 220, ymin = null }) {
+  const W = 640, H = height, m = { l: 52, r: 12, t: 10, b: 26 }, ns = "http://www.w3.org/2000/svg";
+  const el = (t, a, txt) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+  const svg = el("svg", { viewBox: "0 0 " + W + " " + H, class: "chart", role: "img" });
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = ymin ?? Math.min(...ys), y1 = Math.max(...ys);
+  const ty = niceTicks(y0, y1), lo = Math.min(y0, ty.ticks[0] ?? y0), hi = Math.max(y1, ty.ticks[ty.ticks.length - 1] ?? y1);
+  const X = v => m.l + (x1 === x0 ? 0 : (v - x0) / (x1 - x0)) * (W - m.l - m.r), Y = v => H - m.b - (hi === lo ? 0 : (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  ty.ticks.forEach(t => { svg.append(el("line", { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), class: "grid-l" }), el("text", { x: m.l - 8, y: Y(t) + 4, "text-anchor": "end" }, yfmt(t))); });
+  const tx = niceTicks(x0, x1, 5); tx.ticks.forEach(t => svg.append(el("text", { x: X(t), y: H - 6, "text-anchor": "middle" }, String(Math.round(t)))));
+  checkpoints.forEach(c => { if (c >= x0 && c <= x1) svg.append(el("line", { x1: X(c), x2: X(c), y1: m.t, y2: H - m.b, class: "ck" })); });
+  svg.append(el("path", { d: pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(""), class: "ln", stroke: color }));
+  const last = pts[pts.length - 1]; svg.append(el("circle", { cx: X(last[0]), cy: Y(last[1]), r: 4, fill: color, stroke: "var(--surface)", "stroke-width": 2 }));
+  return svg;
+}
+const fmtTime = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const fmtNum = n => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(Math.round(n));
+function renderTraining() {
+  const body = $("#tr-body");
+  if (!tr.rows) { $("#tr-source").textContent = "No log loaded."; body.replaceChildren(h("div", { class: "card empty" }, "Nothing to show yet. A run writes its log through ", h("span", { class: "mono" }, "run_training(..., log=JsonlLog(path))"), ". Drop the file here when you have one, or look at the simulated run first.")); return; }
+  $("#tr-source").textContent = tr.name;
+  const rows = tr.rows, start = rows.filter(r => r.event === "start"), plan = (start[start.length - 1] || {}).plan, end = rows.filter(r => r.event === "end").pop();
+  const steps = rows.filter(r => r.event == null && r.step != null), cks = rows.filter(r => r.event === "checkpoint").map(r => r.step), resumes = start.filter(r => r.resumed > 0).length;
+  if (!steps.length) { body.replaceChildren(h("div", { class: "card empty" }, "The log has no training steps.")); return; }
+  const lastS = steps[steps.length - 1], elapsed = end ? end.elapsed_s : lastS.elapsed_s;
+  const tokens = plan ? lastS.step * plan.tokens_per_step : null, tps = plan && elapsed > 0 ? tokens / elapsed : null;
+  const status = end ? (end.finished ? ["good", "Finished all planned steps"] : ["warn", "Stopped at the time limit"]) : ["info", "Running or interrupted"];
+  const prog = Math.min(1, lastS.progress);
+  const thin = a => { const k = Math.ceil(a.length / 700); return a.filter((_, i) => i % k === 0 || i === a.length - 1); };
+  const tile = (k, v, s) => h("div", { class: "tile" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v), s ? h("div", { class: "s" }, s) : null);
+  body.replaceChildren(
+    h("div", { style: "display:flex;gap:12px;align-items:center;flex-wrap:wrap" }, h("span", { class: "pill " + status[0] }, status[1]), resumes ? h("span", { class: "pill warn" }, "resumed " + resumes + "×") : null, tr.simulated ? h("span", { class: "pill idle" }, "simulated: no model, loss = 1/√(1+step)") : null),
+    h("div", { class: "tiles" },
+      tile("Step", fmtNum(lastS.step), plan ? "of " + fmtNum(plan.steps) + " planned" : null),
+      tile("Time-box", fmtTime(elapsed), plan ? "of " + fmtTime(plan.budget_s) : null),
+      tile("Tokens seen", tokens != null ? fmtNum(tokens) : "n/a", tps ? fmtNum(tps) + " tok/s measured" + (plan ? " (planned " + fmtNum(plan.tok_per_s) + ")" : "") : null),
+      tile("Loss now", lastS.loss.toFixed(4), "LR " + lastS.lr.toExponential(2)),
+      tile("Checkpoints", String(cks.length), cks.length ? "last at step " + cks[cks.length - 1] : null)),
+    h("div", { class: "card flat" }, h("div", { style: "display:flex;justify-content:space-between;margin-bottom:8px" }, h("b", {}, "Progress toward the end of the schedule"), h("span", { class: "mono" }, pct(prog, 0))), h("div", { class: "meter" }, h("i", { style: "width:" + prog * 100 + "%" })),
+      h("p", { class: "faint", style: "font-size:.82rem;margin-top:8px" }, "Progress is whichever comes first: planned steps or the time budget. The learning rate follows it, so it always finishes decaying.")),
+    h("div", { class: "grid cols-2" },
+      h("div", { class: "card" }, h("h3", {}, "Loss"), h("p", { class: "faint", style: "font-size:.8rem;margin:2px 0 8px" }, "Dashed lines are checkpoints."), lineChart(thin(steps).map(r => [r.step, r.loss]), { color: "var(--c1)", yfmt: v => v.toFixed(2), checkpoints: cks })),
+      h("div", { class: "card" }, h("h3", {}, "Learning rate"), h("p", { class: "faint", style: "font-size:.8rem;margin:2px 0 8px" }, "Warmup, then decay tied to progress."), lineChart(thin(steps).map(r => [r.step, r.lr]), { color: "var(--c2)", yfmt: v => v.toExponential(0), ymin: 0 }))));
+}
+async function trLoad(files) {
+  const f = files[0]; if (!f) return;
+  try { const rows = parseJsonLines(await readFile(f)); if (!rows.some(r => r.step != null)) throw new Error("no training steps found"); tr.rows = rows; tr.name = f.name + " (" + rows.length + " rows)"; tr.simulated = false; renderTraining(); toast("Loaded " + f.name); }
+  catch (e) { toast("Could not read that file: " + e.message); }
+}
+$("#tr-file").addEventListener("change", e => { trLoad([...e.target.files]); e.target.value = ""; });
+$("#tr-demo").addEventListener("click", () => { tr.rows = DEMO_LOG; tr.name = "Simulated run (from the unit-test driver, with a fake clock)"; tr.simulated = true; renderTraining(); });
+dropTarget($("#tr-drop"), trLoad);
+
+/* =====================================================================
+   ROADMAP
+   ===================================================================== */
+const STAGES = [
+  { n: 0, name: "Benchmark and data", st: "progress", note: "Scorer, test lock and error generator are built. Needs your real sentences.", gate: "Eval sets locked; error samples reviewed by you", gpu: "none" },
+  { n: 1, name: "fp16 24M model", st: "todo", note: "Base, then grammar expert. This is the reference score.", gate: "Reference results recorded", gpu: "~2.5 h" },
+  { n: 2, name: "Ternary 215M model", st: "todo", note: "Equal footprint, bf16 warm start, chunked sessions.", gate: "Beats or ties stage 1 at equal tokens", gpu: "5–12 h" },
+  { n: 3, name: "Looping", st: "todo", note: "Prelude, looped core run 1–3 times, coda.", gate: "Beats non-looped controls (equal parameters and equal FLOPs)", gpu: "+3–5 h" },
+  { n: 4, name: "N-gram memory", st: "todo", note: "Hashed 2- and 3-gram tables with zero-initialised gates.", gate: "Beats the same bytes spent on more layers", gpu: "+2–3 h" },
+  { n: 5, name: "Sleep-lite", st: "todo", note: "Fast adapter, then consolidation into a slow low-rank adapter, then reset.", gate: "Forgets less than SFT with replay", gpu: "+3–4 h" },
+  { n: 6, name: "MoE and full sleep", st: "todo", note: "BTX merge, router-only training, one new expert per session.", gate: "Forgetting suite passes", gpu: "~4 h, +3 h, ~1.7 h per expert" },
+];
+const MILES = [
+  ["M0", "Environment ready", "blocked", "Needs your machine: GPU, driver, torch, bf16", "0"],
+  ["M1", "Benchmark locked", "progress", "Tooling done; waiting for your real sentences", "0"],
+  ["M2", "Time-box proven", "progress", "Logic proven with a fake clock; GPU dry run still to do", "~0.2 h"],
+  ["M3", "fp16 base trained", "todo", "One session under 1 hour", "~1.2 h"],
+  ["M4", "fp16 grammar expert (reference score)", "todo", "First result worth keeping", "~2.5 h"],
+  ["M5", "Ternary gate 0", "todo", "No divergence at the bf16-to-ternary switch", "~3.5 h"],
+  ["M6", "Ternary verdict", "todo", "Keep or drop, by the kill rule", "~8–13 h"],
+  ["M7", "Looping verdict", "todo", "Keep or drop", "~12–18 h"],
+  ["M8", "N-gram memory verdict", "todo", "Keep or drop", "~15–21 h"],
+  ["M9", "Sleep-lite verdict", "todo", "Keep or drop", "~19–25 h"],
+  ["M10", "First MoE", "todo", "Merge two experts; forgetting suite passes", "~24–30 h"],
+  ["M11", "Add and update experts", "todo", "Selective update vs update everything", "~26–35 h"],
+];
+const INPUTS = [
+  ["machine", "Machine details", "OS, CPU, RAM, free disk, Python and CUDA versions, and whether the 3080 also drives your monitor."],
+  ["eval", "Your real mistakes with corrections", "At least 300 for test, 100–200 for dev, about 300 already-correct sentences, plus your native language."],
+  ["run", "How the code gets run", "You run it and paste results back, or attach your computer to the session."],
+  ["licence", "Data licences you accept", "For example CC BY-SA, ODC-By, CDLA-Sharing."],
+];
+const STATUS_LABEL = { done: "Done", progress: "In progress", blocked: "Waiting on you", todo: "Not started" };
+function renderRoadmap() {
+  const ticks = store.get("tinymoe.inputs.v1", {});
+  const left = INPUTS.filter(i => !ticks[i[0]]).length;
+  $("#rm-body").replaceChildren(
+    h("div", { class: "tiles" },
+      h("div", { class: "tile" }, h("div", { class: "k" }, "Built so far"), h("div", { class: "v" }, "3 parts"), h("div", { class: "s" }, "benchmark, data generator, time-box")),
+      h("div", { class: "tile" }, h("div", { class: "k" }, "Waiting on you"), h("div", { class: "v" }, left + " of 4"), h("div", { class: "s" }, "inputs below")),
+      h("div", { class: "tile" }, h("div", { class: "k" }, "Models trained"), h("div", { class: "v" }, "0"), h("div", { class: "s" }, "nothing runs on a GPU yet")),
+      h("div", { class: "tile" }, h("div", { class: "k" }, "Estimated GPU time"), h("div", { class: "v" }, "20–35 h"), h("div", { class: "s" }, "all stages, in sessions under 1 h"))),
+    h("div", { class: "split" },
+      h("div", { class: "card" }, h("h3", {}, "Inputs needed before any GPU work"),
+        h("div", { style: "margin-top:6px" }, INPUTS.map(([id, t, d]) => h("label", { class: "check", for: "in-" + id }, h("input", { type: "checkbox", id: "in-" + id, checked: !!ticks[id], onchange: e => { ticks[id] = e.target.checked; store.set("tinymoe.inputs.v1", ticks); renderRoadmap(); } }), h("span", {}, h("b", { style: "display:block;font-weight:600" }, t), h("span", { class: "muted", style: "font-size:.88rem" }, d)))))),
+      h("div", { class: "card" }, h("h3", {}, "Kill rule"),
+        h("p", { class: "muted", style: "font-size:.9rem;margin-top:8px" }, "Compared at equal tokens against an equal-token fp16 control. Drop the ternary model if it is worse on exact match or over-correction with non-overlapping intervals and the gap is not narrowing. At the end, drop it if it is worse than the final fp16 model. Overlapping intervals are inconclusive."))),
+    h("div", { class: "card" }, h("h3", {}, "Two models, one footprint"),
+      h("div", { class: "grid cols-2", style: "margin-top:12px" },
+        h("div", {}, h("b", {}, "Phase 1 · fp16"), h("p", { class: "muted", style: "font-size:.88rem;margin:4px 0 10px" }, "24M parameters, 16-bit weights, d=384, 12 layers."), h("div", { class: "sizebar", style: "width:100%" }, "≈ 48 MB")),
+        h("div", {}, h("b", {}, "Phase 2 · ternary"), h("p", { class: "muted", style: "font-size:.88rem;margin:4px 0 10px" }, "≈215M parameters at 1.76 bits each, d=1024, 16 layers, ternary embeddings."), h("div", { class: "sizebar", style: "width:97%" }, "≈ 46–47 MB")))),
+    h("div", { class: "card" }, h("h3", {}, "Stages and gates"),
+      h("div", { class: "scroll-x", style: "margin-top:8px" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["#", "Stage", "Status", "Gate to stay", "GPU"].map((t, i) => h("th", { class: i === 4 ? "num" : "" }, t)))),
+        h("tbody", {}, STAGES.map(s => h("tr", {}, h("td", { class: "mono" }, s.n), h("td", {}, h("b", { style: "font-weight:600" }, s.name), h("div", { class: "faint", style: "font-size:.82rem;max-width:44ch" }, s.note)), h("td", {}, h("span", { class: "status " + s.st }, STATUS_LABEL[s.st])), h("td", { style: "max-width:34ch;font-size:.88rem" }, s.gate), h("td", { class: "num mono" }, s.gpu))))))),
+    h("div", { class: "card" }, h("h3", {}, "Milestones"), h("p", { class: "faint", style: "font-size:.82rem;margin:4px 0 4px" }, "GPU hours are cumulative estimates."),
+      MILES.map(([id, t, st, d, g]) => h("div", { class: "mile" }, h("span", { class: "id" }, id), h("div", {}, h("b", { style: "font-weight:600" }, t), h("div", { class: "faint", style: "font-size:.85rem" }, d)), h("div", { style: "text-align:right" }, h("span", { class: "status " + st }, STATUS_LABEL[st]), h("div", { class: "gpu", style: "margin-top:4px" }, g === "0" ? "no GPU" : g))))));
+}
+
+/* ---------- boot ---------- */
+route(); renderReview(); renderResults(); renderTraining(); renderRoadmap();
+</script>

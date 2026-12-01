@@ -250,6 +250,24 @@ class LoopTests(unittest.TestCase):
         self.assertFalse(st["finished"])
         self.assertLess(clock.t, 100 + 0.5 + 3.0 + 1)
 
+    def test_log_has_start_steps_checkpoints_and_end(self):
+        from tinymoe.train.logging import JsonlLog
+        import json
+        clock = Clock()
+        sim = Sim(clock)
+        log = JsonlLog(self.tmp / "logs" / "run.jsonl")
+        self.run_once("logged", sim, clock, log=log)
+        rows = [json.loads(l) for l in (self.tmp / "logs" / "run.jsonl").read_text().splitlines()]
+        events = [r.get("event") for r in rows]
+        self.assertEqual(events[0], "start")
+        self.assertEqual(events[-1], "end")
+        self.assertIn("checkpoint", events)
+        self.assertEqual(rows[0]["plan"]["steps"], self.plan.steps)
+        steps = [r for r in rows if "event" not in r]
+        self.assertEqual(len(steps), self.plan.steps)
+        self.assertTrue(all({"step", "lr", "loss", "progress", "elapsed_s", "t"} <= set(r) for r in steps))
+        self.assertTrue(rows[-1]["finished"])
+
     def test_non_finite_loss_stops_the_run(self):
         clock = Clock()
         sim = Sim(clock)

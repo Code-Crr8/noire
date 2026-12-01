@@ -12,6 +12,7 @@ The agreed plan is in `docs/PLAN.md`.
 | Benchmark (metrics, splits, test lock, paired comparison) | done, `docs/BENCHMARK.md` |
 | Grammar error generator and dataset builder | done on a demo corpus; needs a real clean-sentence corpus and your review of samples |
 | Time-box, checkpoint, resume and data-order skeleton | done and tested with a fake clock; model hooks not written |
+| Web UI (review samples, compare results, watch a run, roadmap) | done, `ui/index.html` |
 | Tokenizer, fp16 24M model, training script | not started (needs PyTorch and the GPU) |
 | Ternary model, looping, n-gram memory, sleep, MoE | not started |
 
@@ -28,12 +29,29 @@ python -m tinymoe.data build --clean tests/fixtures/clean_demo.txt --out-dir /tm
 python -m tinymoe.data inspect --data /tmp/demo/train.jsonl --n 30
 ```
 
+## Web UI
+
+Open `ui/index.html` in any browser. No server and no install: it is one file.
+
+| View | What it does |
+|---|---|
+| Review | Step through generated mistakes with the diff highlighted; mark each pair good, ambiguous or bad with `g`, `a`, `b`; see which error types need rewriting; export your verdicts. |
+| Results | Load `bench score --out-json` files; compare runs with 95% intervals and the same paired verdict rule as the command line. |
+| Training | Load the log from `run_training(..., log=JsonlLog(path))`: loss, learning rate, time-box, checkpoints. |
+| Roadmap | Stages, gates, milestones, and the four inputs that wait on you. |
+
+It opens with demo data (invented sentences; baseline scores and a simulated run
+produced by the real tools). Files you load are read in the browser and never
+uploaded. It has no model or training in it, and `tests/test_ui_contract.py` keeps
+its embedded data in step with the Python tools.
+
 ## Layout
 
 ```
 src/tinymoe/bench/   scorer: text stats data metrics compare report cli
 src/tinymoe/data/    errors.py (error generator), grammar.py (dataset builder), cli
 src/tinymoe/train/   timebox.py ckpt.py shuffle.py loop.py (resumable training driver)
+ui/                  index.html (the web UI, one self-contained file)
 tests/               unit and end-to-end tests; fixtures use invented sentences
 docs/                PLAN.md, BENCHMARK.md, eval_data_template.jsonl
 results/             results matrix CSVs (tracked)

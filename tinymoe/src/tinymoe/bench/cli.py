@@ -15,6 +15,8 @@ toolcall-gen / toolcall-baseline / toolcall-score / toolcall-compare / toolcall-
           tool-calling benchmark (see docs/BENCHMARK.md)
 nextjs-gen / nextjs-baseline / nextjs-render / nextjs-score / nextjs-compare
           Next.js frontend benchmark (see docs/BENCHMARK.md)
+translate-gen / translate-baseline / translate-score / translate-compare
+          translation benchmark, English <-> French/Spanish/Dutch/German (see docs/BENCHMARK.md)
 """
 
 from __future__ import annotations
@@ -388,6 +390,55 @@ def cmd_nextjs_compare(a) -> int:
     return 0
 
 
+def cmd_translate_gen(a) -> int:
+    from collections import Counter
+
+    from . import translate as X
+
+    items = X.generate(langs=a.langs, directions=a.directions, categories=a.categories, n=a.n, seed=a.seed, shots=a.shots)
+    D.write_jsonl(a.out, items)
+    print(f"wrote {len(items)} items to {a.out} {dict(Counter(i['lang'] for i in items))}")
+    return 0
+
+
+def cmd_translate_baseline(a) -> int:
+    from . import translate as X
+
+    items = D.load_jsonl(a.items)
+    D.write_jsonl(a.out, X.baseline_preds(items, a.kind))
+    print(f"wrote {len(items)} {a.kind} predictions to {a.out}")
+    return 0
+
+
+def cmd_translate_score(a) -> int:
+    from . import translate as X
+    from .report import translation_markdown
+
+    items = D.load_jsonl(a.items)
+    s = X.score_translation(items, _load_preds(a.pred), allow_missing=a.allow_missing)
+    run_id = a.run_id or datetime.now(timezone.utc).strftime("translate-%Y%m%d-%H%M%S")
+    s["meta"] = {"run_id": run_id, "items_sha256": D.sha256_file(a.items), "created": datetime.now(timezone.utc).isoformat()}
+    print(translation_markdown(s, title=run_id))
+    if a.out_json:
+        Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n")
+    return 0
+
+
+def cmd_translate_compare(a) -> int:
+    from . import translate as X
+
+    sa, sb = json.loads(Path(a.a).read_text()), json.loads(Path(a.b).read_text())
+    if sa["meta"]["items_sha256"] != sb["meta"]["items_sha256"]:
+        print("The two runs were scored on different item files.")
+        return 1
+    r = X.compare_translation(sa, sb, n_boot=a.n_boot, seed=a.seed)
+    print(f"verdict (A vs B): {r['verdict']}")
+    print(f"exact match A-B = {r['exact_diff']*100:+.1f} pts, 95% CI [{r['exact_ci'][0]*100:+.1f}, {r['exact_ci'][1]*100:+.1f}] over {r['n']} items")
+    print(f"chrF A-B = {r['chrf_diff']:+.1f}, 95% CI [{r['chrf_ci'][0]:+.1f}, {r['chrf_ci'][1]:+.1f}]")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tinymoe.bench", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -547,6 +598,34 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--n-boot", type=int, default=2000)
     p.add_argument("--seed", type=int, default=0)
     p.set_defaults(fn=cmd_nextjs_compare)
+
+    p = sub.add_parser("translate-gen", help="generate English <-> French/Spanish/Dutch/German items from rule tables")
+    p.add_argument("--out", required=True)
+    p.add_argument("--langs", nargs="+", default=["fr", "es", "nl", "de"], choices=["fr", "es", "nl", "de"])
+    p.add_argument("--directions", nargs="+", default=["to", "from"], choices=["to", "from"], help="to = English to X, from = X to English")
+    p.add_argument("--categories", nargs="+", default=["word", "phrase", "sentence", "date"], choices=["word", "phrase", "sentence", "date"])
+    p.add_argument("--n", type=int, default=4, help="items per language, direction and subtype")
+    p.add_argument("--shots", type=int, default=0, help="worked examples placed in each prompt")
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(fn=cmd_translate_gen)
+    p = sub.add_parser("translate-baseline", help="diagnostic outputs (oracle, empty, copy, word-for-word)")
+    p.add_argument("--items", required=True)
+    p.add_argument("--kind", choices=["oracle", "empty", "copy", "word-for-word"], required=True)
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_translate_baseline)
+    p = sub.add_parser("translate-score", help="score translations: exact match, chrF, language fidelity, per phenomenon")
+    p.add_argument("--items", required=True)
+    p.add_argument("--pred", required=True)
+    p.add_argument("--run-id")
+    p.add_argument("--out-json")
+    p.add_argument("--allow-missing", action="store_true")
+    p.set_defaults(fn=cmd_translate_score)
+    p = sub.add_parser("translate-compare", help="paired verdict between two translation score files")
+    p.add_argument("--a", required=True)
+    p.add_argument("--b", required=True)
+    p.add_argument("--n-boot", type=int, default=2000)
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(fn=cmd_translate_compare)
 
     args = ap.parse_args(argv)
     try:

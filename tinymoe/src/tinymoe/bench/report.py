@@ -212,3 +212,23 @@ def nextjs_markdown(s: dict, title: str = "Next.js benchmark") -> str:
     for f, v in s["by_family"].items():
         lines.append(f"| {f} | {_fmt(v)} |")
     return "\n".join(lines) + "\n"
+
+
+def translation_markdown(s: dict, title: str = "Translation benchmark") -> str:
+    meta = s.get("meta", {})
+    lines = [f"## {title}", ""]
+    if meta:
+        lines += [f"run `{meta.get('run_id')}` (items sha256 {str(meta.get('items_sha256'))[:12]})", ""]
+    c = s["chrf"]
+    lines += ["| metric | value |", "|---|---|", f"| exact match | {_fmt(s['exact'])} |",
+              f"| exact match ignoring accents | {_fmt(s['exact_noaccent'])} |",
+              f"| chrF (0-100) | {c['mean']:.1f} [{c['ci'][0]:.1f}, {c['ci'][1]:.1f}] |",
+              f"| word error rate | {s['wer']*100:.0f}% |", f"| output is in the target language | {_fmt(s['in_target_lang'])} |",
+              f"| output just copies the source | {_fmt(s['copied'])} |", f"| hit the token cap or repeats itself | {_fmt(s['loop'])} |",
+              f"| output length / reference length | {s['len_ratio']:.2f} |"]
+    for title_, key in (("by language", "by_lang"), ("by direction (to = English to X, from = X to English)", "by_direction"),
+                        ("by category", "by_category"), ("by grammar phenomenon", "by_phenomenon")):
+        lines += ["", title_, "", "| | exact match | chrF |", "|---|---|---|"]
+        for k, v in s[key].items():
+            lines.append(f"| {k} | {_fmt(v['exact'])} | {v['chrf']:.1f} |")
+    return "\n".join(lines) + "\n"

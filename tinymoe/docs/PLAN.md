@@ -58,6 +58,11 @@ Status: planning agreed; benchmark, data generator and time-box skeleton are bui
    App Router file; pass rate against the number of requirements, and which check
    families fail. Static checks always; a real React render check when Node is installed.
 
+9. Translation (`docs/BENCHMARK.md` section 13): exact match and chrF for English with
+   French, Spanish, Dutch and German in both directions, and which grammar fails
+   (agreement, adjective position and endings, negation, verb-second). A natural
+   candidate for a translation expert in the MoE stage.
+
 Decoding: greedy, no repetition penalty. A loop counts as a wrong answer.
 
 ## Roadmap (each stage must beat its control to stay)

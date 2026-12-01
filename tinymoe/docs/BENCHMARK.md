@@ -383,3 +383,74 @@ Limits:
 - The tasks are small and templated. They say little about building a real app.
 - If a model is trained on these tasks, generate its training items with a different
   `--seed` and never from the evaluation file.
+
+## 13. Translation benchmark
+
+English to and from French, Spanish, Dutch and German, in a small controlled
+grammar. The corpus is generated from explicit vocabulary and grammar tables, so every
+reference translation is exact and nothing external is needed. Seeded, standard
+library only, nothing private.
+
+```bash
+python -m tinymoe.bench translate-gen --out tr.jsonl --n 4 --shots 0     # --shots 3 adds worked examples
+python -m tinymoe.bench translate-baseline --items tr.jsonl --kind word-for-word --out wfw.jsonl
+python -m tinymoe.bench translate-score --items tr.jsonl --pred wfw.jsonl --run-id wfw \
+    --out-json results/tr-wfw.json
+python -m tinymoe.bench translate-compare --a results/tr-a.json --b results/tr-b.json
+```
+
+Prompt: `Translate English to French.\nEnglish: The cat sees a book.\nFrench:` and the
+reverse direction (`Translate French to English. ...`). Predictions are
+`{"id": "...", "output": "..."}`; only the first non-empty line is scored.
+
+| Category | Content |
+|---|---|
+| word | A noun, verb (infinitive), adjective, number 1-20, weekday or month |
+| phrase | Determiner, adjective and noun: gender, number, adjective position and endings |
+| sentence | Present tense: plain SVO, negation, "is/are" plus adjective, and a fronted "Today" or "Now" |
+| date | "5 March 2024" to "5 mars 2024", "5 de marzo de 2024", "5 maart 2024", "5. März 2024" |
+
+The grammar tests what a small model gets wrong first: gender and number agreement,
+adjective position (French and Spanish put most adjectives after the noun; French
+`grand` and `petit` stay before), Dutch and German adjective endings (`een rode auto`
+but `een rood huis`; `der rote Hund` but `den roten Hund`), French negation with
+elision (`n'a pas`), negation placement (`ne ... pas`, `no`, `niet` and `nicht` at the
+end), and verb-second order in Dutch and German (`Vandaag ziet de kat een boek`).
+Vocabulary is deliberately small (12 nouns, 8 adjectives, 8 verbs); nouns start with a
+consonant in French and Spanish, so there is no `l'` elision or Spanish `el agua`
+rule, and objects are things so Spanish needs no personal `a`.
+
+Reported: exact match (case, punctuation and accents count), exact match ignoring
+accents (`é` = `e`, `ß` = `ss`), **chrF** (character n-gram F-score for partial
+credit: n up to 6, whitespace removed, recall weighted twice as much as precision),
+word error rate, **language fidelity** (is the output in the target language),
+the share of outputs that just copy the source, the token-cap or repetition rate, and
+exact match per language, direction, category and **grammar phenomenon** (plural,
+adj_order, adj_agreement, adj_inflection, negation, elision, v2, case, copula,
+date_format, and a vocabulary tag per word type). `translate-compare` is a paired
+bootstrap on exact match, with the chrF difference shown, and it checks a
+fingerprint of each prompt.
+
+Diagnostics: `oracle` (the references), `empty`, `copy` (returns the source), and
+`word-for-word` (a dictionary lookup that keeps the source word order). The last one
+scores about 55% overall but 0% on adjective position, negation and verb-second, so
+it separates "knows the words" from "knows the grammar".
+
+How it was checked: I read a sample of 48 generated translations (12 per language)
+and found them correct, and the test suite pins about 70 hand-written expected
+strings covering every article form, case ending, elision, irregular plural and
+word-order rule used. **No native speaker has reviewed the
+tables.** The generated items carry `input`, `gold` and `types` fields, so the UI's
+Review tab can load them: if you read one of these languages, reviewing 50 items there
+is the best check available.
+
+Limits:
+- Toy grammar: simple present, one clause, 12 nouns. High scores show the model has
+  learned these rules, not that it can translate real text.
+- chrF is implemented from its definition and has not been compared with sacreBLEU
+  output, so do not compare these numbers with published chrF scores.
+- Language detection is a vocabulary heuristic over this benchmark's own words.
+- With so few distinct words a large model can memorise the vocabulary; the test of
+  interest is the grammar, which the phenomenon table isolates.
+- If a model is trained on this task, generate its training items with a different
+  `--seed`; items for the evaluation come from the file you score.

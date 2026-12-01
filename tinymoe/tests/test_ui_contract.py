@@ -146,6 +146,28 @@ class UiContractTests(unittest.TestCase):
         for row in ref["rows"]:
             self.assertTrue(row["output"].startswith("// file: "))
 
+    def test_demo_translation_runs_are_real_scorer_output(self):
+        runs = embedded("DEMO_TRANSLATE")
+        self.assertEqual(len(runs), 4)
+        need = {"exact", "exact_noaccent", "chrf", "wer", "in_target_lang", "copied", "by_lang", "by_direction",
+                "by_category", "by_phenomenon", "grid", "rows", "meta", "n"}
+        row_need = {"id", "fp", "lang", "direction", "category", "subtype", "phenomena", "exact", "exact_noaccent",
+                    "chrf", "source", "reference", "pred"}
+        for r in runs:
+            self.assertTrue(need <= set(r), need - set(r))
+            self.assertTrue(row_need <= set(r["rows"][0]), row_need - set(r["rows"][0]))
+        self.assertEqual(len({r["meta"]["items_sha256"] for r in runs}), 1)
+        by = {r["meta"]["run_id"]: r for r in runs}
+        ref = by["reference translations (ceiling)"]
+        self.assertEqual((ref["exact"]["rate"], ref["in_target_lang"]["rate"]), (1.0, 1.0))
+        self.assertEqual(by["empty (floor)"]["exact"]["rate"], 0.0)
+        self.assertTrue(0.2 < by["word for word, no grammar"]["exact"]["rate"] < 0.9)
+        self.assertGreater(by["copies the source"]["copied"]["rate"], 0.9)
+        # the embedded references are exactly what the generator produces from the same seed
+        from tinymoe.bench.translate import generate
+        want = {i["id"]: i["reference"] for i in generate(n=1, seed=21)}
+        self.assertEqual({row["id"]: row["reference"] for row in ref["rows"]}, want)
+
     def test_training_log_fields_the_ui_reads(self):
         rows = embedded("DEMO_LOG")
         start = [r for r in rows if r.get("event") == "start"]

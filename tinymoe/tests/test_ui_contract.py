@@ -105,6 +105,26 @@ class UiContractTests(unittest.TestCase):
         for item in list(table.values())[::7]:  # the embedded problems still solve to their gold answers
             self.assertEqual(solve(item["problem"], item["question"]), item["cot"].splitlines()[-1].split(": ")[1].lower())
 
+    def test_demo_tool_calling_runs_are_real_scorer_output(self):
+        runs, prompts = embedded("DEMO_TOOLS"), embedded("DEMO_TOOLS_ITEMS")
+        self.assertEqual(len(runs), 3)
+        need = {"overall", "routing", "routing_by_n_tools", "args_given_tool", "answer_step", "abstain_recall",
+                "false_abstain", "hallucinated_tool", "invalid", "episodes_complete", "by_kind", "by_n_tools",
+                "tokens", "rows", "meta", "n"}
+        row_need = {"id", "fp", "episode", "kind", "n_tools", "rename", "step", "step_kind", "target", "pred",
+                    "correct", "tool_ok", "args_ok", "hallucinated", "false_abstain", "valid"}
+        for r in runs:
+            self.assertTrue(need <= set(r), need - set(r))
+            self.assertTrue(row_need <= set(r["rows"][0]), row_need - set(r["rows"][0]))
+            self.assertTrue(all(row["id"] in prompts for row in r["rows"]))  # prompts are looked up by id
+        self.assertEqual(len({r["meta"]["steps_sha256"] for r in runs}), 1)
+        by = {r["meta"]["run_id"]: r for r in runs}
+        self.assertEqual(by["oracle (ceiling)"]["overall"]["rate"], 1.0)
+        self.assertEqual(by["always-NONE (floor)"]["routing"]["rate"], 0.0)
+        kw = by["keyword heuristic"]
+        self.assertTrue(0.0 < kw["overall"]["rate"] < 0.7)
+        self.assertTrue(all(p.endswith("Next:") and "You can use these tools:" in p for p in prompts.values()))
+
     def test_training_log_fields_the_ui_reads(self):
         rows = embedded("DEMO_LOG")
         start = [r for r in rows if r.get("event") == "start"]

@@ -49,6 +49,11 @@ Status: planning agreed; benchmark, data generator and time-box skeleton are bui
    looping stage (3) is meant to move: does a looped core solve more steps at the
    same parameter count, and what does it cost in tokens?
 
+7. Tool calling (`docs/BENCHMARK.md` section 11): routing (right tool first) as the catalog
+   grows, arguments, chained calls, and saying NONE when nothing fits. Routing is the
+   same decision a mixture-of-experts router makes, so it is also a useful early signal
+   for stage 6.
+
 Decoding: greedy, no repetition penalty. A loop counts as a wrong answer.
 
 ## Roadmap (each stage must beat its control to stay)

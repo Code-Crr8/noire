@@ -151,3 +151,44 @@ def reasoning_markdown(s: dict, title: str = "Reasoning benchmark") -> str:
             cells.append("-" if not c or c["rate"] is None else f"{c['rate']*100:.0f}")
         lines.append(f"| {f} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
+
+
+def toolcall_markdown(s: dict, title: str = "Tool-calling benchmark") -> str:
+    meta = s.get("meta", {})
+    lines = [f"## {title}", ""]
+    if meta:
+        lines += [f"run `{meta.get('run_id')}` (steps sha256 {str(meta.get('steps_sha256'))[:12]})", ""]
+    t = s["tokens"]
+    lines += ["| metric | value |", "|---|---|", f"| step accuracy | {_fmt(s['overall'])} |",
+              f"| right tool on the first call (routing) | {_fmt(s['routing'])} |",
+              f"| right arguments, given the right tool | {_fmt(s['args_given_tool'])} |",
+              f"| final answer, given the results | {_fmt(s['answer_step'])} |"]
+    if s.get("abstain_recall"):
+        lines.append(f"| says NONE when no tool fits | {_fmt(s['abstain_recall'])} |")
+    lines.append(f"| says NONE when a tool does fit | {_fmt(s['false_abstain'])} |")
+    if s.get("hallucinated_tool"):
+        lines.append(f"| calls a tool that is not in the catalog | {_fmt(s['hallucinated_tool'])} |")
+    lines.append(f"| unreadable output | {_fmt(s['invalid'])} |")
+    lines.append(f"| episodes with every step right | {_fmt(s['episodes_complete'])} |")
+    lines.append(f"| generated tokens per step | mean {t['mean']:.1f}, p95 {t['p95']:.0f} ({t['source']}) |")
+    for k, v in s["by_kind"].items():
+        lines.append(f"| step accuracy, {k} | {_fmt(v)} |")
+    sizes = sorted(s["routing_by_n_tools"], key=int)
+    lines += ["", "routing (right tool first) by catalog size", "",
+              "| tools in catalog | " + " | ".join(sizes) + " |", "|---|" + "---|" * len(sizes),
+              "| routing | " + " | ".join(f"{s['routing_by_n_tools'][k]['rate']*100:.0f}%" for k in sizes) + " |"]
+    return "\n".join(lines) + "\n"
+
+
+def toolcall_online_markdown(s: dict, title: str = "Tool calling, online") -> str:
+    lines = [f"## {title}", "", "| metric | value |", "|---|---|", f"| task success | {_fmt(s['success'])} |"]
+    for k, v in s["by_kind"].items():
+        lines.append(f"| success, {k} | {_fmt(v)} |")
+    for k, v in s["by_n_tools"].items():
+        lines.append(f"| success, {k} tools in catalog | {_fmt(v)} |")
+    if s["extra_calls_per_episode"] is not None:
+        lines.append(f"| extra calls per episode | {s['extra_calls_per_episode']:.2f} |")
+    lines.append(f"| unreadable calls per episode | {s['invalid_per_episode']:.2f} |")
+    lines.append(f"| calls to a missing tool per episode | {s['hallucinated_per_episode']:.2f} |")
+    lines.append(f"| ran out of calls | {_fmt(s['hit_call_limit'])} |")
+    return "\n".join(lines) + "\n"

@@ -232,3 +232,76 @@ Limits:
   a prediction file has no `n_tokens`.
 - If a model is later trained on these problems, generate its training items with a
   different `--seed` and never from the evaluation item file.
+
+## 11. Tool-calling benchmark
+
+The model sees a catalog of tools with one-line descriptions and a task. It must
+pick the right tool, give the right arguments, carry results from one call into the
+next, or say NONE when nothing fits. The tools are small deterministic functions
+(arithmetic, unit conversion, dates, text, a capital-city lookup, a key-value
+store), so every gold answer comes from running the calls. Seeded, standard library
+only, nothing private.
+
+```bash
+python -m tinymoe.bench toolcall-gen --out ep.jsonl --sizes 3 6 10 14 --n 5   # also writes ep.steps.jsonl
+python -m tinymoe.bench toolcall-baseline --steps ep.steps.jsonl --kind always-none --out p.jsonl
+python -m tinymoe.bench toolcall-score --steps ep.steps.jsonl --pred p.jsonl --run-id demo \
+    --out-json results/tools-demo.json
+python -m tinymoe.bench toolcall-compare --a results/tools-a.json --b results/tools-b.json
+python -m tinymoe.bench toolcall-run --episodes ep.jsonl --agent keyword      # online mode
+```
+
+What the model reads and writes (one line per turn):
+
+```
+You can use these tools:
+- convert(value, from, to): Convert a whole number between units (m, km, g, kg, ml, l, min, h, d, w).
+- weekday(date): Return the day of the week for a date (YYYY-MM-DD).
+...
+Task: How many metres is 3 kilometres?
+Next:                      ->  convert(value=3, from=km, to=m)
+Call: convert(value=3, from=km, to=m)
+Result: 3000
+Next:                      ->  Answer: 3000
+```
+
+Episode kinds: `single` (one call), `chain2` and `chain3` (the last call needs earlier
+results, for example add days to a date and then ask the weekday), and `none`
+(nothing in the catalog applies, e.g. "Tell me a joke"; the right line is `NONE`).
+Axes: **catalog size** (3, 6, 10, 14 tools, so routing is tested under load) and
+**rename** (tool names replaced by ids such as `tool_482`, so the description must be
+read rather than the name recognised).
+
+Two ways to score:
+- **Step mode** (offline, files): every turn is an item whose prompt holds the gold
+  history; the model predicts the next line. Scoring is exact: the tool must match,
+  the arguments must match (any order, quoted or not, positional or named; numbers
+  compare as numbers), and answers compare case-insensitively.
+- **Online mode** (`run_episode`): the agent's own calls are executed and the results
+  fed back; success means the final answer is right. Also reports extra calls,
+  unreadable calls, calls to a tool that is not in the catalog, and running out of
+  calls. A real model plugs in as a function from prompt text to output text.
+
+Reported: step accuracy; **routing** (right tool on the first call), overall and by
+catalog size; arguments given the right tool; the final-answer step; NONE when
+nothing fits against NONE when a tool does fit; calls to a tool that is not in the
+catalog; unreadable output; tasks with every step right; tokens per step. Pairs are
+compared with a paired bootstrap that checks a fingerprint of each prompt.
+
+Diagnostics: `oracle` (ceiling), `empty` (floor), `always-none` (scores 100% on NONE
+tasks and 0% elsewhere, so it exposes the share of NONE items), `first-tool` (calls
+the first listed tool with no arguments, about 1 in the catalog size on routing),
+and the online `keyword` agent, which picks a tool by word overlap with the
+descriptions and pulls numbers and dates out of the task with regular expressions.
+It solves about half the single-call tasks and almost no chains, which is the check
+that keyword matching cannot pass this benchmark.
+
+Limits:
+- Synthetic: 14 tools, template tasks, a fixed output syntax. It shows whether a
+  model can route and chain in this form, not that it can use real APIs.
+- A NONE task is easy to spot when the catalog is unrelated to it; there are no
+  near-miss refusals yet.
+- Tools return exact whole-number results by construction. Rounding, units that do
+  not divide evenly and error recovery are not tested.
+- If a model is trained on tool calls, generate its training episodes with a different
+  `--seed` and never from the evaluation files.

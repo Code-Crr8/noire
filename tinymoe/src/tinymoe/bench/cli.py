@@ -11,6 +11,8 @@ memory-gen / memory-baseline / memory-score / memory-compare
           needle-in-a-haystack memory benchmark (see docs/BENCHMARK.md)
 reasoning-gen / reasoning-baseline / reasoning-score / reasoning-compare
           multi-step reasoning benchmark (see docs/BENCHMARK.md)
+toolcall-gen / toolcall-baseline / toolcall-score / toolcall-compare / toolcall-run
+          tool-calling benchmark (see docs/BENCHMARK.md)
 """
 
 from __future__ import annotations
@@ -258,6 +260,72 @@ def cmd_reasoning_compare(a) -> int:
     return 0
 
 
+def cmd_toolcall_gen(a) -> int:
+    from collections import Counter
+
+    from . import toolcall as T
+
+    eps = T.generate(kinds=a.kinds, sizes=a.sizes, renames=a.renames, n=a.n, seed=a.seed)
+    D.write_jsonl(a.out, eps)
+    steps_out = a.steps_out or str(a.out).replace(".jsonl", "") + ".steps.jsonl"
+    steps = T.make_steps(eps)
+    D.write_jsonl(steps_out, steps)
+    print(f"wrote {len(eps)} episodes to {a.out} {dict(Counter(e['kind'] for e in eps))}")
+    print(f"wrote {len(steps)} steps to {steps_out}")
+    return 0
+
+
+def cmd_toolcall_baseline(a) -> int:
+    from . import toolcall as T
+
+    steps = D.load_jsonl(a.steps)
+    D.write_jsonl(a.out, T.baseline_preds(steps, a.kind))
+    print(f"wrote {len(steps)} {a.kind} predictions to {a.out}")
+    return 0
+
+
+def cmd_toolcall_score(a) -> int:
+    from . import toolcall as T
+    from .report import toolcall_markdown
+
+    steps = D.load_jsonl(a.steps)
+    s = T.score_agent(steps, _load_preds(a.pred), allow_missing=a.allow_missing)
+    run_id = a.run_id or datetime.now(timezone.utc).strftime("tools-%Y%m%d-%H%M%S")
+    s["meta"] = {"run_id": run_id, "steps_sha256": D.sha256_file(a.steps),
+                 "created": datetime.now(timezone.utc).isoformat()}
+    print(toolcall_markdown(s, title=run_id))
+    if a.out_json:
+        Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n")
+    return 0
+
+
+def cmd_toolcall_compare(a) -> int:
+    from . import toolcall as T
+
+    sa, sb = json.loads(Path(a.a).read_text()), json.loads(Path(a.b).read_text())
+    if sa["meta"]["steps_sha256"] != sb["meta"]["steps_sha256"]:
+        print("The two runs were scored on different step files.")
+        return 1
+    r = T.compare_agent(sa, sb, n_boot=a.n_boot, seed=a.seed)
+    print(f"verdict (A vs B): {r['verdict']}")
+    print(f"step accuracy A-B = {r['diff']*100:+.1f} pts, 95% CI [{r['ci'][0]*100:+.1f}, {r['ci'][1]*100:+.1f}] over {r['n']} steps")
+    return 0
+
+
+def cmd_toolcall_run(a) -> int:
+    from . import toolcall as T
+    from .report import toolcall_online_markdown
+
+    eps = D.load_jsonl(a.episodes)
+    results = [T.run_episode(e, T.make_agent(a.agent, e)) for e in eps]
+    s = T.summarize_online(results)
+    print(toolcall_online_markdown(s, title=a.run_id or f"online: {a.agent}"))
+    if a.out_json:
+        Path(a.out_json).write_text(json.dumps({"summary": s, "episodes": results}) + "\n")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tinymoe.bench", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -350,6 +418,41 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--n-boot", type=int, default=2000)
     p.add_argument("--seed", type=int, default=0)
     p.set_defaults(fn=cmd_reasoning_compare)
+
+    p = sub.add_parser("toolcall-gen", help="generate tool-calling episodes and their per-turn steps")
+    p.add_argument("--out", required=True, help="episodes JSONL (the steps file is written next to it)")
+    p.add_argument("--steps-out")
+    p.add_argument("--kinds", nargs="+", default=["single", "chain2", "chain3", "none"],
+                   choices=["single", "chain2", "chain3", "none"])
+    p.add_argument("--sizes", nargs="+", type=int, default=[3, 6, 10, 14], help="tools in the catalog")
+    p.add_argument("--renames", nargs="+", type=int, default=[0, 1], help="1 replaces tool names with tool_123 ids")
+    p.add_argument("--n", type=int, default=5)
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(fn=cmd_toolcall_gen)
+    p = sub.add_parser("toolcall-baseline", help="diagnostic step predictions (oracle, empty, always-none, first-tool)")
+    p.add_argument("--steps", required=True)
+    p.add_argument("--kind", choices=["oracle", "empty", "always-none", "first-tool"], required=True)
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_toolcall_baseline)
+    p = sub.add_parser("toolcall-score", help="score step predictions (teacher forced)")
+    p.add_argument("--steps", required=True)
+    p.add_argument("--pred", required=True)
+    p.add_argument("--run-id")
+    p.add_argument("--out-json")
+    p.add_argument("--allow-missing", action="store_true")
+    p.set_defaults(fn=cmd_toolcall_score)
+    p = sub.add_parser("toolcall-compare", help="paired verdict between two tool-calling score files")
+    p.add_argument("--a", required=True)
+    p.add_argument("--b", required=True)
+    p.add_argument("--n-boot", type=int, default=2000)
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(fn=cmd_toolcall_compare)
+    p = sub.add_parser("toolcall-run", help="run a baseline agent online: its calls are executed and fed back")
+    p.add_argument("--episodes", required=True)
+    p.add_argument("--agent", choices=["oracle", "keyword", "none"], required=True)
+    p.add_argument("--run-id")
+    p.add_argument("--out-json")
+    p.set_defaults(fn=cmd_toolcall_run)
 
     args = ap.parse_args(argv)
     try:

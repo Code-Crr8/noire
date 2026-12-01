@@ -43,6 +43,12 @@ Status: planning agreed; benchmark, data generator and time-box skeleton are bui
    whether looping (stage 3), n-gram memory (stage 4) and sleep (stage 5) change what
    the model can recall, and how the 24M and ternary models compare.
 
+6. Reasoning (`docs/BENCHMARK.md` section 10): accuracy against the number of steps for
+   running totals, variable chains, ordering and if-then rules, with and without
+   distractors; steps solved; tokens per correct answer. This is the metric the
+   looping stage (3) is meant to move: does a looped core solve more steps at the
+   same parameter count, and what does it cost in tokens?
+
 Decoding: greedy, no repetition penalty. A loop counts as a wrong answer.
 
 ## Roadmap (each stage must beat its control to stay)

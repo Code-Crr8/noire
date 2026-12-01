@@ -117,3 +117,37 @@ def memory_markdown(s: dict, title: str = "Memory benchmark") -> str:
                     cells.append("-" if not c or c["rate"] is None else f"{c['rate']*100:.0f}")
                 lines.append(f"| {L} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
+
+
+def reasoning_markdown(s: dict, title: str = "Reasoning benchmark") -> str:
+    meta = s.get("meta", {})
+    lines = [f"## {title}", ""]
+    if meta:
+        lines += [f"run `{meta.get('run_id')}` (items sha256 {str(meta.get('items_sha256'))[:12]})", ""]
+    ac = s.get("above_chance")
+    t = s["tokens"]
+    lines += ["| metric | value |", "|---|---|", f"| accuracy | {_fmt(s['overall'])} |",
+              f"| chance level (mean over items) | {s['chance']*100:.0f}% |",
+              f"| accuracy above chance | {'n/a' if ac is None else f'{ac*100:.0f}%'} |"]
+    for fam, v in s["by_family"].items():
+        lines.append(f"| {fam} | {_fmt(v)} |")
+    dr = s["depth_reached"]
+    lines.append(f"| depth reached (accuracy >= {dr['threshold']*100:.0f}% at every step count up to it) | "
+                 + ", ".join(f"{f}: {'none' if k is None else k}" for f, k in dr["by_family"].items()) + " |")
+    lines.append(f"| generated tokens per answer | mean {t['mean']:.1f}, p95 {t['p95']:.0f} ({t['source']}) |")
+    if t["per_correct"] is not None:
+        lines.append(f"| tokens per correct answer | {t['per_correct']:.1f} |")
+    lines.append(f"| hit the token cap | {_fmt(s['loop_rate'])} |")
+    if s["step_recall"]["mean"] is not None:
+        lines.append(f"| intermediate steps found in the output | {s['step_recall']['mean']*100:.0f}% (n={s['step_recall']['n']}) |")
+    fams = list(s["by_family"])
+    ks = sorted({int(k) for k in s["by_k"]})
+    lines += ["", "accuracy by family (rows) and steps k (columns)", "",
+              "| family | " + " | ".join(str(k) for k in ks) + " |", "|---|" + "---|" * len(ks)]
+    for f in fams:
+        cells = []
+        for k in ks:
+            c = s["grid"].get(f"{f}|{k}")
+            cells.append("-" if not c or c["rate"] is None else f"{c['rate']*100:.0f}")
+        lines.append(f"| {f} | " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"

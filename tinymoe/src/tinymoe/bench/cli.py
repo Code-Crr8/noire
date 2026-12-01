@@ -9,6 +9,8 @@ overlap   leakage check of an eval file against training text
 baseline  write identity or oracle predictions (floor / ceiling)
 memory-gen / memory-baseline / memory-score / memory-compare
           needle-in-a-haystack memory benchmark (see docs/BENCHMARK.md)
+reasoning-gen / reasoning-baseline / reasoning-score / reasoning-compare
+          multi-step reasoning benchmark (see docs/BENCHMARK.md)
 """
 
 from __future__ import annotations
@@ -207,6 +209,55 @@ def cmd_memory_compare(a) -> int:
     return 0
 
 
+def cmd_reasoning_gen(a) -> int:
+    from collections import Counter
+
+    from . import reasoning as R
+
+    items = R.generate(families=a.families, ks=a.steps, distractors=a.distractors, n=a.n, fmt=a.format, seed=a.seed)
+    D.write_jsonl(a.out, items)
+    print(f"wrote {len(items)} items to {a.out}: {dict(Counter(i['family'] for i in items))}")
+    return 0
+
+
+def cmd_reasoning_baseline(a) -> int:
+    from . import reasoning as R
+
+    items = D.load_jsonl(a.items)
+    D.write_jsonl(a.out, R.baseline_preds(items, a.kind))
+    print(f"wrote {len(items)} {a.kind} predictions to {a.out}")
+    return 0
+
+
+def cmd_reasoning_score(a) -> int:
+    from . import reasoning as R
+    from .report import reasoning_markdown
+
+    items = D.load_jsonl(a.items)
+    s = R.score_reasoning(items, _load_preds(a.pred), allow_missing=a.allow_missing, threshold=a.threshold)
+    run_id = a.run_id or datetime.now(timezone.utc).strftime("reason-%Y%m%d-%H%M%S")
+    s["meta"] = {"run_id": run_id, "items_sha256": D.sha256_file(a.items),
+                 "created": datetime.now(timezone.utc).isoformat()}
+    print(reasoning_markdown(s, title=run_id))
+    if a.out_json:
+        Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n")
+    return 0
+
+
+def cmd_reasoning_compare(a) -> int:
+    from . import reasoning as R
+
+    sa, sb = json.loads(Path(a.a).read_text()), json.loads(Path(a.b).read_text())
+    if sa["meta"]["items_sha256"] != sb["meta"]["items_sha256"]:
+        print("The two runs were scored on different item files.")
+        return 1
+    r = R.compare_reasoning(sa, sb, n_boot=a.n_boot, seed=a.seed)
+    print(f"verdict (A vs B): {r['verdict']}")
+    print(f"accuracy A-B = {r['diff']*100:+.1f} pts, 95% CI [{r['ci'][0]*100:+.1f}, {r['ci'][1]*100:+.1f}] over {r['n']} items")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tinymoe.bench", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -269,6 +320,36 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--n-boot", type=int, default=2000)
     p.add_argument("--seed", type=int, default=0)
     p.set_defaults(fn=cmd_memory_compare)
+
+    p = sub.add_parser("reasoning-gen", help="generate multi-step reasoning items (difficulty = steps)")
+    p.add_argument("--out", required=True)
+    p.add_argument("--families", nargs="+", default=["totals", "vars", "order", "rules"],
+                   choices=["totals", "vars", "order", "rules"])
+    p.add_argument("--steps", nargs="+", type=int, default=[1, 2, 3, 4, 5, 6])
+    p.add_argument("--distractors", nargs="+", type=int, default=[0, 2])
+    p.add_argument("--n", type=int, default=10, help="items per family, step count and distractor setting")
+    p.add_argument("--format", choices=["direct", "cot"], default="direct")
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(fn=cmd_reasoning_gen)
+    p = sub.add_parser("reasoning-baseline", help="diagnostic predictions (oracle, empty, shortcut)")
+    p.add_argument("--items", required=True)
+    p.add_argument("--kind", choices=["oracle", "empty", "shortcut"], required=True)
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_reasoning_baseline)
+    p = sub.add_parser("reasoning-score", help="score predictions on reasoning items")
+    p.add_argument("--items", required=True)
+    p.add_argument("--pred", required=True)
+    p.add_argument("--run-id")
+    p.add_argument("--out-json")
+    p.add_argument("--threshold", type=float, default=0.8)
+    p.add_argument("--allow-missing", action="store_true")
+    p.set_defaults(fn=cmd_reasoning_score)
+    p = sub.add_parser("reasoning-compare", help="paired verdict between two reasoning score files")
+    p.add_argument("--a", required=True)
+    p.add_argument("--b", required=True)
+    p.add_argument("--n-boot", type=int, default=2000)
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(fn=cmd_reasoning_compare)
 
     args = ap.parse_args(argv)
     try:

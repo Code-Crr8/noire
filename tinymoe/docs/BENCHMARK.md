@@ -174,3 +174,61 @@ Limits:
   show general long-context ability.
 - If a model is later trained on this task, generate its training items with a
   different `--seed` and never from the evaluation item file.
+
+## 10. Reasoning benchmark (multi-step problems)
+
+Problems whose difficulty is the number of dependent steps. Seeded, standard
+library only, nothing private. Every generated item is re-solved by an independent
+solver that reads only the problem text, and generation stops if the two ever
+disagree, so the gold answers are checked.
+
+```bash
+python -m tinymoe.bench reasoning-gen --out items.jsonl --steps 1 2 3 4 5 6 \
+    --distractors 0 2 --n 10 --format direct
+python -m tinymoe.bench reasoning-baseline --items items.jsonl --kind shortcut --out shortcut.jsonl
+python -m tinymoe.bench reasoning-score --items items.jsonl --pred shortcut.jsonl \
+    --run-id shortcut --out-json results/reason-shortcut.json
+python -m tinymoe.bench reasoning-compare --a results/reason-a.json --b results/reason-b.json
+```
+
+| Family | Example | Answer |
+|---|---|---|
+| totals | "Ann has 12 apples. Ann finds 3 more. Ann gives away 2. How many apples does Ann have now?" | a number |
+| vars | "a = 7. b = a + 4. c = b - 3. What is c?" | a number |
+| order | "Ann is taller than Bob. Bob is taller than Cy. Who is the shortest?" (statements shuffled) | a name |
+| rules | "If the lamp is on, then the room is bright. The lamp is on. Is it true that the room is bright?" | yes or no |
+
+Axes: **steps k** (the number of dependent steps needed) and **distractors**
+(irrelevant sentences: another person's events, unused variables, a second ordering
+with a different adjective, unrelated rules). In `rules`, half the answers are "no",
+reached by removing one link from the chain; rules never run backwards.
+
+Formats: `direct` (the prompt ends with "Answer:") and `cot` (the prompt ends with
+"Work it out step by step." and the gold text is a scratchpad ending "Answer: X").
+The scorer reads the text after the last "Answer:" if there is one, otherwise the
+first word or number, so both formats are scored the same way. Numbers compare as
+numbers.
+
+Reported: accuracy with a 95% interval, the mean **chance level** and accuracy
+above chance, accuracy per family, per step count and per distractor setting, the
+**steps solved** (the largest k such that accuracy is at least 80% at every step
+count up to it, per family), generated tokens per answer and **tokens per correct
+answer** (what thinking out loud costs), the share that hit the token cap, and for
+step-by-step answers the share of gold intermediate results found in the output.
+`reasoning-compare` is a paired bootstrap over the same items and checks a
+fingerprint of each prompt, not only the id.
+
+Diagnostics: `oracle` writes the gold steps (ceiling), `empty` answers nothing
+(floor), `shortcut` uses naive heuristics (the last number in the text, the first
+person named, "yes"). Shortcuts score at or below chance beyond one step, which is
+the check that the problems cannot be solved by pattern alone.
+
+Limits:
+- Synthetic templates with small numbers and a small vocabulary. It shows whether a
+  model can chain steps in this form, not general reasoning.
+- Chance differs by family (50% for yes/no, 1 in k+1 for names, a few percent for
+  numbers); read scores next to the chance line.
+- A trained tokenizer will count more tokens than the word-count fallback used when
+  a prediction file has no `n_tokens`.
+- If a model is later trained on these problems, generate its training items with a
+  different `--seed` and never from the evaluation item file.

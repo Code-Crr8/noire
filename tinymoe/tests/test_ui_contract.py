@@ -86,6 +86,25 @@ class UiContractTests(unittest.TestCase):
         self.assertEqual(fps[0], fps[1])
         self.assertEqual(fps[0], fps[2])
 
+    def test_demo_reasoning_runs_are_real_scorer_output(self):
+        runs, table = embedded("DEMO_REASON"), embedded("DEMO_REASON_ITEMS")
+        self.assertEqual(len(runs), 3)
+        need = {"overall", "chance", "above_chance", "by_family", "by_k", "grid", "depth_reached",
+                "tokens", "loop_rate", "step_recall", "rows", "meta", "n"}
+        row_need = {"id", "fp", "family", "k", "distractors", "correct", "pred", "answer", "tokens", "chance"}
+        for r in runs:
+            self.assertTrue(need <= set(r), need - set(r))
+            self.assertTrue(row_need <= set(r["rows"][0]), row_need - set(r["rows"][0]))
+            self.assertTrue(all(row["id"] in table for row in r["rows"]))  # text is looked up by id
+        self.assertEqual(len({r["meta"]["items_sha256"] for r in runs}), 1)
+        by = {r["meta"]["run_id"]: r for r in runs}
+        self.assertEqual(by["oracle (ceiling)"]["overall"]["rate"], 1.0)
+        self.assertEqual(by["empty (floor)"]["overall"]["rate"], 0.0)
+        self.assertLess(by["shortcut (diagnostic)"]["overall"]["rate"], 0.35)
+        from tinymoe.bench.reasoning import solve
+        for item in list(table.values())[::7]:  # the embedded problems still solve to their gold answers
+            self.assertEqual(solve(item["problem"], item["question"]), item["cot"].splitlines()[-1].split(": ")[1].lower())
+
     def test_training_log_fields_the_ui_reads(self):
         rows = embedded("DEMO_LOG")
         start = [r for r in rows if r.get("event") == "start"]

@@ -192,3 +192,23 @@ def toolcall_online_markdown(s: dict, title: str = "Tool calling, online") -> st
     lines.append(f"| calls to a missing tool per episode | {s['hallucinated_per_episode']:.2f} |")
     lines.append(f"| ran out of calls | {_fmt(s['hit_call_limit'])} |")
     return "\n".join(lines) + "\n"
+
+
+def nextjs_markdown(s: dict, title: str = "Next.js benchmark") -> str:
+    meta = s.get("meta", {})
+    lines = [f"## {title}", ""]
+    if meta:
+        lines += [f"run `{meta.get('run_id')}` (items sha256 {str(meta.get('items_sha256'))[:12]})", ""]
+    lines += ["| metric | value |", "|---|---|", f"| all checks pass (pass@1) | {_fmt(s['pass'])} |",
+              f"| static checks pass | {_fmt(s['static_pass'])} |"]
+    if s.get("render_pass"):
+        lines.append(f"| render checks pass | {_fmt(s['render_pass'])} |")
+    lines += [f"| mean share of checks passed | {s['mean_fraction']*100:.0f}% |",
+              f"| output in the requested file format | {_fmt(s['format_ok'])} |",
+              f"| syntax looks sound | {_fmt(s['syntax_ok'])} |", f"| wrapped code in markdown fences | {_fmt(s['fences'])} |"]
+    for k, v in s["by_kind"].items():
+        lines.append(f"| pass@1, {k} | {_fmt(v)} |")
+    lines += ["", "checks passed by family", "", "| family | passed |", "|---|---|"]
+    for f, v in s["by_family"].items():
+        lines.append(f"| {f} | {_fmt(v)} |")
+    return "\n".join(lines) + "\n"

@@ -125,6 +125,27 @@ class UiContractTests(unittest.TestCase):
         self.assertTrue(0.0 < kw["overall"]["rate"] < 0.7)
         self.assertTrue(all(p.endswith("Next:") and "You can use these tools:" in p for p in prompts.values()))
 
+    def test_demo_nextjs_runs_are_real_scorer_output(self):
+        runs = embedded("DEMO_NEXT")
+        self.assertEqual(len(runs), 4)
+        need = {"pass", "static_pass", "render_pass", "mean_fraction", "format_ok", "syntax_ok", "by_kind",
+                "by_family", "by_extras", "rows", "meta", "n", "has_render"}
+        row_need = {"id", "fp", "kind", "extras", "n_checks", "n_pass", "pass", "static_pass", "spec", "output", "checks"}
+        for r in runs:
+            self.assertTrue(need <= set(r), need - set(r))
+            self.assertTrue(row_need <= set(r["rows"][0]), row_need - set(r["rows"][0]))
+            self.assertTrue({"id", "family", "desc", "passed"} <= set(r["rows"][0]["checks"][0]))
+        self.assertEqual(len({r["meta"]["items_sha256"] for r in runs}), 1)
+        by = {r["meta"]["run_id"]: r for r in runs}
+        ref = by["reference solutions (ceiling)"]
+        self.assertEqual((ref["pass"]["rate"], ref["static_pass"]["rate"], ref["render_pass"]["rate"]), (1.0, 1.0, 1.0))
+        self.assertEqual(by["empty (floor)"]["pass"]["rate"], 0.0)
+        self.assertEqual(by["minimal page, ignores details"]["pass"]["rate"], 0.0)
+        self.assertTrue(0.0 < by["legacy Pages-Router habits"]["pass"]["rate"] < 0.5)
+        # a ceiling run's outputs are the reference solutions
+        for row in ref["rows"]:
+            self.assertTrue(row["output"].startswith("// file: "))
+
     def test_training_log_fields_the_ui_reads(self):
         rows = embedded("DEMO_LOG")
         start = [r for r in rows if r.get("event") == "start"]

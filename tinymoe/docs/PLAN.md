@@ -54,6 +54,10 @@ Status: planning agreed; benchmark, data generator and time-box skeleton are bui
    same decision a mixture-of-experts router makes, so it is also a useful early signal
    for stage 6.
 
+8. Next.js (`docs/BENCHMARK.md` section 12): can the model write a correct Next.js 16
+   App Router file; pass rate against the number of requirements, and which check
+   families fail. Static checks always; a real React render check when Node is installed.
+
 Decoding: greedy, no repetition penalty. A loop counts as a wrong answer.
 
 ## Roadmap (each stage must beat its control to stay)

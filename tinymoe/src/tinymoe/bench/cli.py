@@ -13,6 +13,8 @@ reasoning-gen / reasoning-baseline / reasoning-score / reasoning-compare
           multi-step reasoning benchmark (see docs/BENCHMARK.md)
 toolcall-gen / toolcall-baseline / toolcall-score / toolcall-compare / toolcall-run
           tool-calling benchmark (see docs/BENCHMARK.md)
+nextjs-gen / nextjs-baseline / nextjs-render / nextjs-score / nextjs-compare
+          Next.js frontend benchmark (see docs/BENCHMARK.md)
 """
 
 from __future__ import annotations
@@ -326,6 +328,66 @@ def cmd_toolcall_run(a) -> int:
     return 0
 
 
+def cmd_nextjs_gen(a) -> int:
+    from collections import Counter
+
+    from . import nextjs as X
+
+    items = X.generate(kinds=a.kinds, extras=a.extras, n=a.n, seed=a.seed)
+    D.write_jsonl(a.out, items)
+    print(f"wrote {len(items)} items to {a.out} {dict(Counter(i['kind'] for i in items))}")
+    return 0
+
+
+def cmd_nextjs_baseline(a) -> int:
+    from . import nextjs as X
+
+    items = D.load_jsonl(a.items)
+    D.write_jsonl(a.out, X.baseline_preds(items, a.kind))
+    print(f"wrote {len(items)} {a.kind} predictions to {a.out}")
+    return 0
+
+
+def cmd_nextjs_render(a) -> int:
+    from . import nextjs as X
+
+    items = D.load_jsonl(a.items)
+    res = X.run_render(items, _load_preds(a.pred))
+    D.write_jsonl(a.out, res.values())
+    ok = sum(1 for r in res.values() if r.get("ok"))
+    print(f"rendered {len(res)} items, {ok} without error -> {a.out}")
+    return 0
+
+
+def cmd_nextjs_score(a) -> int:
+    from . import nextjs as X
+    from .report import nextjs_markdown
+
+    items = D.load_jsonl(a.items)
+    render = {r["id"]: r for r in D.load_jsonl(a.render)} if a.render else None
+    s = X.score_nextjs(items, _load_preds(a.pred), render=render, allow_missing=a.allow_missing)
+    run_id = a.run_id or datetime.now(timezone.utc).strftime("next-%Y%m%d-%H%M%S")
+    s["meta"] = {"run_id": run_id, "items_sha256": D.sha256_file(a.items), "created": datetime.now(timezone.utc).isoformat()}
+    print(nextjs_markdown(s, title=run_id))
+    if a.out_json:
+        Path(a.out_json).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out_json).write_text(json.dumps(s, ensure_ascii=False) + "\n")
+    return 0
+
+
+def cmd_nextjs_compare(a) -> int:
+    from . import nextjs as X
+
+    sa, sb = json.loads(Path(a.a).read_text()), json.loads(Path(a.b).read_text())
+    if sa["meta"]["items_sha256"] != sb["meta"]["items_sha256"]:
+        print("The two runs were scored on different item files.")
+        return 1
+    r = X.compare_nextjs(sa, sb, n_boot=a.n_boot, seed=a.seed)
+    print(f"verdict (A vs B): {r['verdict']}")
+    print(f"pass@1 A-B = {r['diff']*100:+.1f} pts, 95% CI [{r['ci'][0]*100:+.1f}, {r['ci'][1]*100:+.1f}] over {r['n']} items")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tinymoe.bench", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -453,6 +515,38 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--run-id")
     p.add_argument("--out-json")
     p.set_defaults(fn=cmd_toolcall_run)
+
+    p = sub.add_parser("nextjs-gen", help="generate Next.js frontend tasks with reference solutions")
+    p.add_argument("--out", required=True)
+    p.add_argument("--kinds", nargs="+", default=["static-page", "client-counter", "dynamic-route", "route-handler", "layout-metadata", "server-fetch", "error-boundary", "nav-active", "use-existing"])
+    p.add_argument("--extras", nargs="+", type=int, default=[0, 1, 2, 3], help="extra requirements on page-like tasks")
+    p.add_argument("--n", type=int, default=3)
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(fn=cmd_nextjs_gen)
+    p = sub.add_parser("nextjs-baseline", help="diagnostic outputs (oracle, empty, minimal, legacy)")
+    p.add_argument("--items", required=True)
+    p.add_argument("--kind", choices=["oracle", "empty", "minimal", "legacy"], required=True)
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_nextjs_baseline)
+    p = sub.add_parser("nextjs-render", help="render tier: bundle and render predictions with Node (needs npm install in tools/nextrender)")
+    p.add_argument("--items", required=True)
+    p.add_argument("--pred", required=True)
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_nextjs_render)
+    p = sub.add_parser("nextjs-score", help="score predictions: static checks, plus render checks with --render")
+    p.add_argument("--items", required=True)
+    p.add_argument("--pred", required=True)
+    p.add_argument("--render", help="results file from nextjs-render")
+    p.add_argument("--run-id")
+    p.add_argument("--out-json")
+    p.add_argument("--allow-missing", action="store_true")
+    p.set_defaults(fn=cmd_nextjs_score)
+    p = sub.add_parser("nextjs-compare", help="paired verdict between two Next.js score files")
+    p.add_argument("--a", required=True)
+    p.add_argument("--b", required=True)
+    p.add_argument("--n-boot", type=int, default=2000)
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(fn=cmd_nextjs_compare)
 
     args = ap.parse_args(argv)
     try:

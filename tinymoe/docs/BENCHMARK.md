@@ -305,3 +305,81 @@ Limits:
   not divide evenly and error recovery are not tested.
 - If a model is trained on tool calls, generate its training episodes with a different
   `--seed` and never from the evaluation files.
+
+## 12. Next.js benchmark
+
+Can a model write a correct Next.js 16 (App Router, TypeScript) file from a short
+spec? Each task names the file to create, sometimes shows an existing component, and
+asks for the complete file. Seeded, standard library only for the static tier.
+
+```bash
+python -m tinymoe.bench nextjs-gen --out next.jsonl --extras 0 1 2 3 --n 3
+python -m tinymoe.bench nextjs-baseline --items next.jsonl --kind legacy --out legacy.jsonl
+python -m tinymoe.bench nextjs-score --items next.jsonl --pred legacy.jsonl --run-id legacy \
+    --out-json results/next-legacy.json                       # static checks only
+
+# optional render tier (needs Node): one-time install of react, react-dom and esbuild
+(cd tools/nextrender && npm install)
+python -m tinymoe.bench nextjs-render --items next.jsonl --pred legacy.jsonl --out legacy.render.jsonl
+python -m tinymoe.bench nextjs-score --items next.jsonl --pred legacy.jsonl \
+    --render legacy.render.jsonl --run-id legacy --out-json results/next-legacy.json
+python -m tinymoe.bench nextjs-compare --a results/next-a.json --b results/next-b.json
+```
+
+The model replies with complete files, each starting with a line `// file: <path>`.
+
+| Task | What it asks for |
+|---|---|
+| static-page | A server-component page with an h1, a paragraph, a list of N items and a `next/link` link home |
+| client-counter | A client component with `useState`: "Count: 0", a button that adds a step, a reset button |
+| dynamic-route | `app/<section>/[slug]/page.tsx` where `params` is a Promise (Next.js 15 and later) |
+| route-handler | `app/api/<name>/route.ts` exporting `GET` that returns a given JSON body |
+| layout-metadata | The root layout with exported `metadata`, `<html lang>`, and `<main>` around the children |
+| server-fetch | An async server component that fetches a URL and renders a list, with no client hooks |
+| error-boundary | `error.tsx` as a client component using the `error` and `reset` props |
+| nav-active | A client nav with `usePathname` from `next/navigation` and an "active" class |
+| use-existing | A page that imports and uses a provided `components/Button.tsx` through the `@/` alias |
+
+Difficulty axis: **extra requirements** (0 to 3) on page-like tasks: wrap in
+`<main className="...">`, add an `<h2>`, end with a `<footer>`. Each is one more check.
+
+**Static tier** (about 8 to 19 checks per task). Families: file location, exports,
+`"use client"` rules, imports (`next/link`, `next/navigation`, `react`), required
+text, structure, outdated patterns avoided (`next/router`, `getServerSideProps`,
+raw `<a href="/...">`, `res.json`, `useEffect` in a server component) and syntax
+sanity (balanced brackets and JSX tags, no markdown fences, no placeholder
+comments). A task passes only if every check passes. Replies in markdown fences are
+parsed and reported separately instead of being failed. A reply with one file at the
+wrong path is scored on its content, so "right code, wrong place" shows up as a failed
+path check only; a reply with several files and none at the expected path scores zero.
+
+**Render tier** (optional). `tools/nextrender` bundles each reply with esbuild,
+stubs `next/link`, `next/image` and `next/navigation`, and renders it with React
+(`renderToStaticMarkup`), awaiting async server components. It checks the HTML (text,
+element counts, hrefs, the active link), a route handler's JSON and status, the
+fetched URL, and the exported `metadata`.
+
+Reported: share of tasks where every check passes, static pass, render pass, mean
+share of checks passed, output format, syntax soundness, pass rate per task type, per
+number of extra requirements and per check family (the failure analysis), tokens per
+reply. `nextjs-compare` is a paired bootstrap that checks a fingerprint of each prompt.
+
+Diagnostics: `oracle` (the reference solution), `empty`, `minimal` (a valid but
+generic page at the right path) and `legacy` (the reference with Pages-Router habits
+put back: no `"use client"`, `next/router`, raw anchors, un-awaited `params`, a
+`handler(req, res)` route). Every reference solution passes every static check, and
+all of them were bundled and rendered in React 19 with every render check passing, so
+the checks are known to be satisfiable. They are verified in the test suite when the
+render tier is installed.
+
+Limits:
+- No `next build` or type-check: the render tier proves the code is valid TSX that
+  renders, not that it type-checks against Next's types or that routing works.
+- The stubs are simple: no real navigation, caching, streaming or server actions.
+- The JSX balance check is a tag scanner, not a parser, and the comparison `a <b`
+  (no space) is read as a tag.
+- Interaction is not tested: the counter is checked by its initial render and its
+  handlers, not by clicking.
+- The tasks are small and templated. They say little about building a real app.
+- If a model is trained on these tasks, generate its training items with a different
+  `--seed` and never from the evaluation file.

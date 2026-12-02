@@ -192,5 +192,17 @@ Decided:
   Risks: a wrong plan corrupts everything after it, plans cost tokens, and the planner
   needs compositional training data. Token-level top-1 stays as a comparison arm.
 
+- The router is a **tree model** (user's choice, refining the plan above): a small
+  orchestrator that breaks the question into sub-questions with dependencies
+  (`{step1}` placeholders), writes each sub-prompt in the exact format its expert was
+  trained on, sends it to one expert, and composes the final answer from the results.
+  A linear plan is the tree with no branching. It is a language model, not a gate in
+  a layer, so it is trained last on gold trees from the generators and is the part
+  retrained whenever an expert (and its prompt format) is added. Slice 0 uses depth 2
+  (decompose, solve, compose) with two or three nodes. Measures: tree accuracy,
+  sub-prompt validity (the sub-prompt alone, given to the expert, is answered right),
+  composition accuracy, and the oracle gap at each level. Per-token top-1 stays as a
+  comparison arm. Gate G2 becomes this tree audit.
+
 Still open: Python and CUDA versions, whether the 3080 drives the monitor, which
 grammar and Dutch datasets and their licences, and the explicit "go" to build.

@@ -34,7 +34,10 @@ Status: planning agreed; benchmark, data generator and time-box skeleton are bui
 ## Direction update (2026-12-02): the whiteboard plan
 
 The user's whiteboard ("One frozen trunk, many plug-in experts") is the plan being
-researched. It extends the stages below: Phase 1 and 2 are stages 1 and 2; Alpha is the
+researched. Its experts are examples and the first build is deliberately tiny: slice 0
+(English trunk, a grammar expert and an arithmetic expert, a router, then a Dutch expert
+added by retraining the router only; about 6 to 7 GPU hours), see `docs/RESEARCH.md`
+section 5. It extends the stages below: Phase 1 and 2 are stages 1 and 2; Alpha is the
 MoE stage (about 16 experts plus a shared expert, router last); beta is an n-gram
 profile per expert (counts, not a learned table); charley is looping; delta is image
 and audio; echo is the per-expert sleep. Findings, risks and the benchmark map are in

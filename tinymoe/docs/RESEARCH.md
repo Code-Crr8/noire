@@ -104,27 +104,65 @@ Built means it exists in `tinymoe` and has a UI tab.
 | Echo, sleep | Learns new things, forgets less | none yet | continual tasks and forgetting matrix |
 | MTP | Draft acceptance and speed | none | acceptance rate measurement (speed was dropped as a goal) |
 
-## 5. Suggested order of work (for discussion)
+## 5. Start small: slice 0
 
-1. Pick the base with the benchmark comparison (Phase 1 vs 2), as already planned.
-2. Settle looping in the trunk before any expert is trained, or decide experts will be
-   retrained after looping.
-3. Probe frozen against trainable attention with one expert.
-4. Build the missing generators that cost nothing in GPU time (math subskills, a code
-   benchmark for Python and JavaScript, the sorting benchmark, the router audit).
-5. Train experts in order of how cheaply they can be verified: arithmetic, logic,
-   languages, then code specialists.
-6. Router last, then the forgetting matrix after every added expert.
-7. Looping (if not already in the trunk), then MTP as an experiment, then n-gram
-   cross-checks, and last multimodal and sleep.
+The experts on the whiteboard are examples. The first build proves the mechanism with
+as few parts as possible, and everything else waits for it to pass its gates. The
+benchmarks it needs already exist.
 
-## 6. Open questions for the user
+**What is in it**
+- One 24M fp16 trunk, English only, general text, then frozen (the board's Phase 1).
+  Tokenizer of about 8k tokens, since there is one language.
+- The trunk's own feedforward layers act as the always-on shared expert (BTX style).
+- Two experts, each trained alone as an FFN-only add-on to the frozen trunk:
+  A. **Grammar** (benchmark: grammar, needs your real sentences)
+  B. **Arithmetic** (benchmark: reasoning, running totals and variable chains)
+- A top-1 router per layer, trained last with the experts frozen.
+- Later in the slice, one third expert added by retraining only the router:
+  C. **Dutch to and from English** (benchmark: translation, `--langs nl`).
 
-- Should looping move into the trunk (Phase 1/2), or do you want to test it as a retrofit?
-- Which trunk languages exactly: English, Dutch, French (as drawn)? The translation
-  benchmark's tables are not reviewed by a native speaker; can you review Dutch and
-  French items?
-- Is "add-on to the code expert" a low-rank residual added on top of the code expert?
-- How is "flaws" defined in the sleep phase: failed benchmark items, your own mistakes,
-  or user feedback?
-- Which data sources are acceptable for math, code and Dutch/French text (licences)?
+These three are a suggestion because each has a built, checkable benchmark and the
+domains are easy to tell apart. Swap them freely.
+
+**Gates, each decided on the benchmark with the usual rule (non-overlapping 95% intervals)**
+
+| Gate | Question | Pass when |
+|---|---|---|
+| G0 | Is the trunk a usable base? | It writes coherent English and the benchmark floors are recorded |
+| G1 | Does each expert help alone? | Expert A beats the trunk on grammar, expert B on reasoning |
+| G2 | Does the merged model keep that? | Each score is within the interval of its expert alone, and the router sends the right domain to the right expert (router audit) |
+| G3 | Can a third expert be added cleanly? | After retraining only the router, A and B are unchanged within their intervals, their weights are bit-identical, and C beats the trunk on translation |
+
+**Cost.** One trunk session, three expert sessions, two router sessions and the
+evaluations: roughly 6 to 7 GPU hours in sessions under one hour each, against the
+many tens of hours of the full board. A failed gate stops everything after it.
+
+**What is left out, on purpose:** the ternary base (Phase 2), looping, n-gram
+profiles, the skip option, MTP heads, image and audio, sleep, and every other expert.
+Each is added later by the same pattern: one change, one benchmark, one gate.
+
+**Why this also settles the looping problem for now.** With two or three experts,
+adding looping later and retraining them costs a few sessions instead of sixteen. The
+rule still holds: loop the trunk before building many experts. But slice 0 does not
+need the decision.
+
+**Still to build for the slice** (no GPU needed unless noted): the router audit (which
+expert each token used, by domain), the forgetting check (weight hashes and benchmark
+intervals before and after adding an expert), and, on the GPU machine, the MoE merge
+and router training. PyTorch is not installed in the build container, so those need
+your machine.
+
+## 6. Later, in order of how cheaply they can be checked
+
+Dutch and French experts, then a ternary base (kill rule), then looping, then more
+skill experts (algebra, geometry and so on, with new generators), code specialists,
+the n-gram cross-check, MTP as an experiment, and last image and audio and sleep.
+
+## 7. Open questions for the user
+
+- Are Grammar and Arithmetic the right first two experts, and Dutch the third?
+- Can you provide the real sentences for the grammar benchmark (300+ with
+  corrections for test, 100-200 for dev, about 300 already correct)? Without them the
+  grammar gate cannot be run; the arithmetic expert can go first.
+- Can you review Dutch translation items (the tables have not been checked by a native speaker)?
+- Which text sources and licences are acceptable for the English trunk?

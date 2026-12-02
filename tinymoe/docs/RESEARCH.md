@@ -1,0 +1,130 @@
+# Research notes: "One frozen trunk, many plug-in experts"
+
+Date: 2026-12-02. Source of the plan: the user's whiteboard (read-only; not modified).
+Method: web searches per component. Most papers were seen as abstracts or search
+snippets, not read in full; each claim below says what it rests on. Nothing here has
+been run on a model: no model has been trained yet.
+
+## 1. The plan, as read from the board
+
+- **Roadmap:** Phase 1 24M fp16 base, Phase 2 100M ternary base, then Alpha (text
+  experts and router), beta (n-gram profile per expert), charley (loop the layers N
+  times, shared weights), delta (image and audio), echo (daily "sleep": each expert
+  learns from its own flaws). A note asks to compare the two bases through the
+  benchmark, with pros and cons.
+- **Architecture:** a frozen trunk (embeddings and attention) trained on general text
+  in three languages plus code. In each layer a router chooses among: skip (zero
+  output), an always-on shared multilingual expert, skill experts (arithmetic,
+  algebra, geometry and trigonometry, calculus and analysis, logic, general code,
+  with Flutter, Rust, JavaScript, Python and Go as add-ons to the code expert) and
+  language experts (English, Dutch, French, Grammar). Output is the shared expert
+  plus the chosen experts, summed. An LM head and MTP heads (next 2 to 4 tokens) sit on top.
+- **Training order:** trunk, then freeze; each expert alone as an add-on to the frozen
+  trunk; routers last with experts frozen, on mixed data including pure grammar; an
+  optional short joint fine-tune; encoders and projectors alone, then the router again;
+  a new expert later means retraining the router only.
+- That is about 16 experts plus the shared one, two modalities, MTP heads, looping and
+  a nightly update loop.
+
+## 2. How much of it is established
+
+| Piece | Evidence | Status |
+|---|---|---|
+| Train experts separately from one shared seed, then combine into an MoE | [Branch-Train-MiX](https://arxiv.org/abs/2403.07816): FFNs become experts, other weights averaged, then router fine-tuning. [Branch-Train-Merge](https://arxiv.org/pdf/2208.03306) before it | Established (large models). BTX fine-tunes the router; whether it also freezes the experts was not checked |
+| Language-specific experts | [X-ELM](https://arxiv.org/abs/2401.10440) (EMNLP 2024): per-cluster experts beat a dense model at equal compute, new experts added without forgetting; 1.7B seed, up to 21B tokens | Established at 1.7B. Not tested near 24M-100M |
+| Always-on shared expert plus routed experts | [DeepSeekMoE](https://arxiv.org/abs/2401.06066): shared experts hold common knowledge and reduce redundancy among routed ones | Established |
+| Skip / zero output | [MoE++](https://arxiv.org/abs/2410.07348) (ICLR 2025): zero, copy and constant experts let simple tokens use less compute; authors report 1.1-2.1x expert throughput | Established idea; the numbers are the authors' own |
+| Router-only training over frozen, independently trained experts | [TT-LoRA MoE](https://arxiv.org/pdf/2504.21190), [LoRA-Mixer](https://arxiv.org/pdf/2507.00029) (plug-and-play regime), [hard-routed reasoning LoRAs](https://arxiv.org/pdf/2606.31413) | Established for LoRA experts. Snippets only |
+| Adding an expert later by retraining only the router | [Nexus](https://arxiv.org/abs/2408.15901): domain-aware router; authors report 18.8% relative gain when extending with one new expert on limited data | Plausible; needs the router built for it (Nexus changes the router design) |
+| New language without forgetting: freeze the base, train new experts, replay under 1% | [MoE-LPR](https://ojs.aaai.org/index.php/AAAI/article/download/34805/36960), [DeltaMoE](https://arxiv.org/html/2605.18083v1), [Neutral residues](https://arxiv.org/html/2410.02744v1) | Established pattern; none is Dutch- or tiny-model-specific |
+| Ternary experts with a full-precision router | [MoTE](https://arxiv.org/pdf/2506.14435): BitNet-style ternary experts, router kept in BF16; other router-aware quantization papers align the quantized router to the full-precision one | Established practice: keep the router out of the ternary part |
+| Layer sharing combined with experts | [MoEUT](https://arxiv.org/abs/2405.16039) (NeurIPS 2024): shared layers plus MoE slightly outperform standard Transformers at less compute; layer sharing was found crucial | Established, but trained that way from the start |
+| Adding looping to an already trained model | [Retrofitted recurrence](https://arxiv.org/abs/2511.07384): works with a curriculum of recurrences; [training-free looping](https://arxiv.org/pdf/2605.23872): naive reapplication of a block usually hurts | Needs training. See section 3, point 1 |
+| MTP heads | [Gloeckle et al.](https://arxiv.org/abs/2404.19737): worse than next-token at small sizes, better at scale; [curriculum paper](https://arxiv.org/pdf/2505.22757): small models struggle, no self-speculative gain with its reverse curriculum; a Korean small-model study found about 2 points lower | Evidence points against MTP at 24M-100M |
+| Frozen LM, train only a projector for images or audio | LLaVA-style stage 1 (projector only, image-caption pairs); one 2026 audio preprint, [2608.18132](https://arxiv.org/pdf/2608.18132), single unreplicated result | Established for vision at 1-3B+; audio evidence thin |
+| n-gram profile per expert, used to sort data and cross-check the router | I found no paper doing exactly this. Related: [Engram](https://arxiv.org/abs/2601.07372) (a learned hashed n-gram table inside the model), TF-IDF cluster routing in X-ELM/BTM | Novel as stated; untested |
+| Each expert learns from its own flaws daily | [Google sleep framework](https://arxiv.org/abs/2606.03979) (read as a pasted blog, paper not read): fast memory consolidated into new low-rank experts by distillation plus an edit-similarity reward, with "dreaming" | Related, not the same: it consolidates new facts rather than correcting errors |
+| Update only the experts a task uses | The user cited ESFT; my search did not find it. MoE-LPR, DeltaMoE above do a version of this | Unverified here |
+
+## 3. Problems with the plan as drawn
+
+These are my own assessments from the evidence above and from how the pieces interact.
+
+1. **Looping after the experts breaks "train each expert alone".** Phase charley
+   loops the layers N times with shared weights, but every expert was trained against
+   a trunk that runs once. Retrofitting recurrence works only with training, and naive
+   reuse of a block hurts. Either loop the trunk in Phase 1/2 so every expert is
+   trained inside the loop (as MoEUT does), or accept retraining the experts. Of
+   everything on the board this is the most expensive thing to get wrong.
+2. **Frozen attention limits what an expert can learn.** Experts only change FFNs. A
+   trunk trained on general text may lack the features a code or Dutch expert needs.
+   Check with a cheap probe before training 16 experts: one expert on the frozen trunk
+   against the same expert with attention also trainable.
+3. **The tokenizer is now a major decision.** Three languages plus code in a small
+   vocabulary gives long token sequences; a large vocabulary makes the embedding table
+   a big part of a 24M model (32k tokens x 384 dimensions is about 12M parameters).
+   Measure tokens per word per language and per code language before training.
+4. **MTP heads: expect no gain at this size.** Cheap to try last, and easy to drop.
+5. **Ternary and the router:** keep the router (and the shared expert) in higher
+   precision, as MoTE does. The board does not say. The quantization question for
+   Phase 2 is separate and already has a kill rule.
+6. **Compute is large.** About 16 experts at roughly one session each, plus the shared
+   expert, routers, two modalities and the trunk. At about 50M tokens per session for a
+   100M ternary model (an estimate, to be replaced by the benchmark) the trunk alone
+   needs many sessions. Order matters so a failed gate stops early.
+7. **Two-level experts need a definition.** "Flutter, Rust, JavaScript... add-ons to
+   the general code expert" is a hierarchy: a specialist presumably adds a low-rank
+   residual to the code expert's output when selected. No literature found on that
+   exact shape; define it before building.
+8. **The n-gram sorter is easy for languages, unknown for skills.** Dutch against
+   French is a solved kind of problem; algebra against calculus text may not be. It
+   needs its own measurement.
+9. **Multimodal (delta) is the largest unknown.** The encoders can outweigh the whole
+   language model, there are no experts for image tokens, and no benchmark exists. Do
+   it last, and only after text works.
+10. **Sleep (echo) needs a definition of "flaws".** Our benchmarks make verifiable
+    rewards possible, but training on the benchmark's own generators invites
+    overfitting to its templates. Use different seeds and keep real data in the test.
+
+## 4. Which benchmark measures which phase
+
+Built means it exists in `tinymoe` and has a UI tab.
+
+| Phase | What it must show | Built | Gap |
+|---|---|---|---|
+| 1 vs 2 (24M fp16 vs 100M ternary) | Same accuracy at equal bytes; kill rule | grammar, memory, reasoning, tool calling, translation (fr, nl), Next.js | per-domain perplexity script (`eval_lm.py`) |
+| Alpha, arithmetic / logic experts | Expert beats the trunk on its skill with no loss elsewhere | reasoning (`totals`, `vars`, `order`, `rules`); tool calling (calculator tools) | dedicated algebra, geometry/trigonometry and calculus generators |
+| Alpha, code experts | Per-language pass rate | Next.js (covers JavaScript/TypeScript) | Python (stdlib execution), Rust, Go, Flutter; at least Python and JavaScript runnable |
+| Alpha, language experts | Translation and fluency | translation with `--langs fr nl` (English is the other side); grammar (needs your real sentences) | Dutch and French fluency beyond templates; Spanish and German exist but are not in the plan |
+| Alpha, router | Chooses the right expert; no collapse | tool-calling routing against catalog size is an analogue | a router audit: expert use per domain, agreement with oracle domain labels |
+| Alpha, adding an expert | No damage to the others | forgetting suite is planned, not written | forgetting matrix across all built benchmarks |
+| Beta, n-gram | Sorts raw text correctly; agrees with the router | generators label every item by language and domain | a sorting benchmark: classify mixed text into language and skill |
+| Charley, looping | More steps solved at equal parameters | reasoning accuracy against steps, memory chain items | none; decide placement first (section 3.1) |
+| Delta, image and audio | Captioning or classification | none | new synthetic image and audio sets |
+| Echo, sleep | Learns new things, forgets less | none yet | continual tasks and forgetting matrix |
+| MTP | Draft acceptance and speed | none | acceptance rate measurement (speed was dropped as a goal) |
+
+## 5. Suggested order of work (for discussion)
+
+1. Pick the base with the benchmark comparison (Phase 1 vs 2), as already planned.
+2. Settle looping in the trunk before any expert is trained, or decide experts will be
+   retrained after looping.
+3. Probe frozen against trainable attention with one expert.
+4. Build the missing generators that cost nothing in GPU time (math subskills, a code
+   benchmark for Python and JavaScript, the sorting benchmark, the router audit).
+5. Train experts in order of how cheaply they can be verified: arithmetic, logic,
+   languages, then code specialists.
+6. Router last, then the forgetting matrix after every added expert.
+7. Looping (if not already in the trunk), then MTP as an experiment, then n-gram
+   cross-checks, and last multimodal and sleep.
+
+## 6. Open questions for the user
+
+- Should looping move into the trunk (Phase 1/2), or do you want to test it as a retrofit?
+- Which trunk languages exactly: English, Dutch, French (as drawn)? The translation
+  benchmark's tables are not reviewed by a native speaker; can you review Dutch and
+  French items?
+- Is "add-on to the code expert" a low-rank residual added on top of the code expert?
+- How is "flaws" defined in the sleep phase: failed benchmark items, your own mistakes,
+  or user feedback?
+- Which data sources are acceptable for math, code and Dutch/French text (licences)?

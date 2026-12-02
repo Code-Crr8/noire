@@ -31,6 +31,17 @@ Status: planning agreed; benchmark, data generator and time-box skeleton are bui
 - Test data: your real mistakes, never used in training or in generating errors.
   Dev picks checkpoints; the test set is locked and scored with `--final`.
 
+## Direction update (2026-12-02): the whiteboard plan
+
+The user's whiteboard ("One frozen trunk, many plug-in experts") is the plan being
+researched. It extends the stages below: Phase 1 and 2 are stages 1 and 2; Alpha is the
+MoE stage (about 16 experts plus a shared expert, router last); beta is an n-gram
+profile per expert (counts, not a learned table); charley is looping; delta is image
+and audio; echo is the per-expert sleep. Findings, risks and the benchmark map are in
+`docs/RESEARCH.md`. The main one: looping placed after the experts breaks "train each
+expert alone", so decide its place before training any expert. The Roadmap tab in the
+UI shows which built benchmark measures each phase.
+
 ## Metrics
 
 1. Exact match on sentences with an error (headline 1).

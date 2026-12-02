@@ -177,5 +177,20 @@ Decided:
   fused attention (`torch.compile` optional, Triton is not official on Windows),
   atomic checkpoints with `os.replace`, batch sized from free VRAM.
 
+- Routing design (user's choice): an **explicit multi-step plan**, as in tool calling.
+  The model first writes a plan in plain text ("step 1: arithmetic, step 2: dutch"),
+  then each step runs with exactly one expert active, and steps pass results to each
+  other as text. This replaces per-token, per-layer top-1 as the main router and
+  fixes mixing mid-answer: experts never have to cooperate inside a layer. Tags are
+  plain words, not new special tokens, so a new expert needs only planner training.
+  Planning ability must come from the trunk or a small planner trained last, because
+  the trunk is otherwise frozen. The tool-calling benchmark (right tool first, chains,
+  NONE) already measures this kind of decision; a composition benchmark with gold plans
+  from the generators is still to build. Measures: plan accuracy (right experts in the
+  right order), step handoff correctness, both-correct rate against each expert alone,
+  and the oracle gap (score with the learned plan against the gold plan forced).
+  Risks: a wrong plan corrupts everything after it, plans cost tokens, and the planner
+  needs compositional training data. Token-level top-1 stays as a comparison arm.
+
 Still open: Python and CUDA versions, whether the 3080 drives the monitor, which
 grammar and Dutch datasets and their licences, and the explicit "go" to build.

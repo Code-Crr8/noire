@@ -45,6 +45,9 @@ and audio; echo is the per-expert sleep. Findings, risks and the benchmark map a
 expert alone", so decide its place before training any expert. The Roadmap tab in the
 UI shows which built benchmark measures each phase.
 
+Routing decision (2026-12-02): experts are chosen by an explicit written plan, one expert
+per step, steps handing results over as text; see `docs/RESEARCH.md` section 7.
+
 ## Metrics
 
 1. Exact match on sentences with an error (headline 1).

@@ -114,12 +114,13 @@ benchmarks it needs already exist.
 - One 24M fp16 trunk, English only, general text, then frozen (the board's Phase 1).
   Tokenizer of about 8k tokens, since there is one language.
 - The trunk's own feedforward layers act as the always-on shared expert (BTX style).
-- Two experts, each trained alone as an FFN-only add-on to the frozen trunk:
-  A. **Grammar** (benchmark: grammar, needs your real sentences)
-  B. **Arithmetic** (benchmark: reasoning, running totals and variable chains)
-- A top-1 router per layer, trained last with the experts frozen.
-- Later in the slice, one third expert added by retraining only the router:
-  C. **Dutch to and from English** (benchmark: translation, `--langs nl`).
+- Experts, each trained alone as an FFN-only add-on to the frozen trunk, in this order:
+  A. **Arithmetic** (benchmark: reasoning, running totals and variable chains; no
+     outside data, easiest to see a result)
+  B. **Dutch to and from English** (benchmark: translation, `--langs nl`)
+  C. **Grammar** (benchmark: grammar; needs the user's real sentences, so it goes last)
+- A top-1 router per layer, trained last with the experts frozen. Expert C is added by
+  retraining only the router (gate G3).
 
 These three are a suggestion because each has a built, checkable benchmark and the
 domains are easy to tell apart. Swap them freely.
@@ -129,9 +130,9 @@ domains are easy to tell apart. Swap them freely.
 | Gate | Question | Pass when |
 |---|---|---|
 | G0 | Is the trunk a usable base? | It writes coherent English and the benchmark floors are recorded |
-| G1 | Does each expert help alone? | Expert A beats the trunk on grammar, expert B on reasoning |
+| G1 | Does each expert help alone? | Each expert beats the trunk on its own benchmark (arithmetic on reasoning, Dutch on translation) |
 | G2 | Does the merged model keep that? | Each score is within the interval of its expert alone, and the router sends the right domain to the right expert (router audit) |
-| G3 | Can a third expert be added cleanly? | After retraining only the router, A and B are unchanged within their intervals, their weights are bit-identical, and C beats the trunk on translation |
+| G3 | Can a third expert be added cleanly? | After retraining only the router, A and B are unchanged within their intervals, their weights are bit-identical, and the added expert beats the trunk on its benchmark |
 
 **Cost.** One trunk session, three expert sessions, two router sessions and the
 evaluations: roughly 6 to 7 GPU hours in sessions under one hour each, against the
@@ -158,11 +159,23 @@ Dutch and French experts, then a ternary base (kill rule), then looping, then mo
 skill experts (algebra, geometry and so on, with new generators), code specialists,
 the n-gram cross-check, MTP as an experiment, and last image and audio and sleep.
 
-## 7. Open questions for the user
+## 7. Decisions (2026-12-02) and what is still open
 
-- Are Grammar and Arithmetic the right first two experts, and Dutch the third?
-- Can you provide the real sentences for the grammar benchmark (300+ with
-  corrections for test, 100-200 for dev, about 300 already correct)? Without them the
-  grammar gate cannot be run; the arithmetic expert can go first.
-- Can you review Dutch translation items (the tables have not been checked by a native speaker)?
-- Which text sources and licences are acceptable for the English trunk?
+Decided:
+- Order of experts: Arithmetic first (no outside data, exact scoring, easiest to see a
+  result), Dutch second (the user reviews it), Grammar last (needs a dataset the user
+  finds on Hugging Face).
+- The user is Dutch. Dutch review is theirs; Dutch is also their native language for
+  the grammar benchmark (general error lists only, never their own sentences).
+- Data: personal use, open-source preferred. Record every source and licence in
+  `data/SOURCES.md`; check each dataset card before use.
+- Tokenizer trained on English plus about 10% Dutch, and the trunk text gets about 10%
+  Dutch, so a frozen trunk is not blind to Dutch. If G3 still fails, that is a result
+  about frozen trunks, not a bug.
+- Machine: Windows, Ryzen 3700X, RTX 3080 10 GB, 32 GB RAM, plenty of disk. The user
+  runs the code: `setup.ps1` plus one `run.ps1` per stage, eager PyTorch with built-in
+  fused attention (`torch.compile` optional, Triton is not official on Windows),
+  atomic checkpoints with `os.replace`, batch sized from free VRAM.
+
+Still open: Python and CUDA versions, whether the 3080 drives the monitor, which
+grammar and Dutch datasets and their licences, and the explicit "go" to build.

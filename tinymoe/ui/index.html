@@ -1279,10 +1279,10 @@ const MILES = [
   ["M11", "Add and update experts", "todo", "Selective update vs update everything", "~26–35 h"],
 ];
 const INPUTS = [
-  ["machine", "Machine details", "OS, CPU, RAM, free disk, Python and CUDA versions, and whether the 3080 also drives your monitor."],
-  ["eval", "Your real mistakes with corrections", "At least 300 for test, 100–200 for dev, about 300 already-correct sentences, plus your native language."],
-  ["run", "How the code gets run", "You run it and paste results back, or attach your computer to the session."],
-  ["licence", "Data licences you accept", "For example CC BY-SA, ODC-By, CDLA-Sharing."],
+  ["machine", "Machine details", "Windows, Ryzen 3700X, RTX 3080 10 GB, 32 GB RAM, plenty of disk. Still to confirm: Python and CUDA versions, and whether the 3080 also drives your monitor."],
+  ["run", "How the code gets run", "Decided: you run it on Windows (setup.ps1 and one run.ps1 per stage) and paste results back."],
+  ["licence", "Data licences you accept", "Decided: personal use, open-source preferred; every source and licence recorded in data/SOURCES.md."],
+  ["eval", "Your real mistakes with corrections", "Needed only for the grammar expert, which now comes last: you search Hugging Face; at least 300 for test, 100-200 for dev, about 300 already-correct sentences. Native language: Dutch."],
 ];
 const COVERAGE = [
   ["1 vs 2", "24M fp16 against 100M ternary", "Grammar, memory, reasoning, tool calling, translation, Next.js", "Per-domain perplexity script"],
@@ -1314,7 +1314,7 @@ function renderRoadmap() {
       h("div", { class: "grid cols-2", style: "margin-top:12px" },
         h("div", {}, h("b", {}, "Phase 1 · fp16"), h("p", { class: "muted", style: "font-size:.88rem;margin:4px 0 10px" }, "24M parameters, 16-bit weights, d=384, 12 layers."), h("div", { class: "sizebar", style: "width:100%" }, "≈ 48 MB")),
         h("div", {}, h("b", {}, "Phase 2 · ternary"), h("p", { class: "muted", style: "font-size:.88rem;margin:4px 0 10px" }, "≈215M parameters at 1.76 bits each, d=1024, 16 layers, ternary embeddings."), h("div", { class: "sizebar", style: "width:97%" }, "≈ 46–47 MB")))),
-    h("div", { class: "card" }, h("h3", {}, "Your whiteboard plan: which benchmark measures each phase"), h("p", { class: "faint", style: "font-size:.82rem;margin:4px 0 4px" }, "The experts on the board are examples. The first build is slice 0: an English trunk, a grammar expert, an arithmetic expert, a router, then a Dutch expert added by retraining only the router (about 6 to 7 GPU hours). Details and sources in docs/RESEARCH.md. Nothing has been trained, so none of these are results."),
+    h("div", { class: "card" }, h("h3", {}, "Your whiteboard plan: which benchmark measures each phase"), h("p", { class: "faint", style: "font-size:.82rem;margin:4px 0 4px" }, "The experts on the board are examples. The first build is slice 0: an English trunk (with about 10% Dutch), an arithmetic expert, a Dutch expert, a router, and the grammar expert last (about 6 to 7 GPU hours). Order chosen for the easiest result to see. Details and sources in docs/RESEARCH.md. Nothing has been trained, so none of these are results."),
       h("div", { class: "scroll-x", style: "margin-top:8px" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Phase", "What it must show", "Already measured by", "Still missing"].map(t => h("th", {}, t)))),
         h("tbody", {}, COVERAGE.map(r => h("tr", {}, h("td", { style: "font-weight:600;white-space:nowrap" }, r[0]), h("td", { style: "font-size:.88rem;max-width:30ch" }, r[1]), h("td", { style: "font-size:.88rem;max-width:34ch" }, r[2]), h("td", { style: "font-size:.88rem;max-width:30ch;color:" + (r[3] === "Decide where looping goes first" ? "var(--warn)" : "var(--fg-2)") }, r[3]))))))),
     h("div", { class: "card" }, h("h3", {}, "Stages and gates"),

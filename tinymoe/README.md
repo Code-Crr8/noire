@@ -18,7 +18,7 @@ The agreed plan is in `docs/PLAN.md`.
 | Grammar error generator and dataset builder | done on a demo corpus; needs a real clean-sentence corpus and your review of samples |
 | Time-box, checkpoint, resume and data-order skeleton | done and tested with a fake clock; model hooks not written |
 | Web UI (review samples, compare results, watch a run, roadmap) | done, `ui/index.html` |
-| Tokenizer, fp16 24M model, training script | not started (needs PyTorch and the GPU) |
+| Tokenizer, fp16 24M model, training script | not started; waiting for "go". Target: Windows, RTX 3080, you run it (`setup.ps1`, `run.ps1`) |
 | Ternary model, looping, n-gram memory, sleep, MoE | not started |
 
 Everything so far is standard-library Python and runs without a GPU. The one optional

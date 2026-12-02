@@ -118,9 +118,10 @@ experts (selective update vs update everything).
   rendering), Engram (abstract-level). Read the primary sources before stages 2, 4, 5.
 - Measured numbers replace every estimate here (tokens/s, GPU hours, sizes).
 
-## Open inputs (needed before any GPU work)
+## Open inputs
 
-Machine details (OS, CPU, RAM, free disk, Python and CUDA versions, whether the 3080
-drives the monitor); your real mistakes with corrections (300+ test, 100-200 dev,
-about 300 already-correct sentences) and your native language; whether code is run by
-you or on an attached machine; which data licenses you accept.
+Decided: Windows, Ryzen 3700X, RTX 3080 10 GB, 32 GB RAM, plenty of disk; the user runs
+the code; personal use with open-source preferred; the user is Dutch. Expert order:
+arithmetic, Dutch, grammar. Still needed: Python and CUDA versions, whether the 3080
+drives the monitor, a grammar dataset found on Hugging Face (real mistakes with
+corrections: 300+ test, 100-200 dev, about 300 already correct), and the "go" to build.
